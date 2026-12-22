@@ -14,7 +14,7 @@ function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降解析度,再
   if (raw > 0.5) { perfN = perfS = 0; return; }
   perfN++; perfS += raw; if (perfS < 1.2) return;
   const avg = perfS / perfN; fpsShow = 1 / avg; perfN = perfS = 0;
-  if (OPT.fx !== 'auto' || inUI()) return;
+  if (OPT.fx !== 'auto' || inUI() || fxJobs.length) return;
   if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoRes > 0.75) autoRes -= 0.13; else if (autoL > 0) autoL--; else if (autoRes > 0.55) autoRes -= 0.1; else return; applyFx(); }
   else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 2) autoL++; else if (autoRes < 1) autoRes = Math.min(1, autoRes + 0.13); applyFx(); } }
 }
@@ -28,7 +28,7 @@ function fxAdd(o) { if (G.fx.length < 90) { o.t = o.T = o.T || 0.2; G.fx.push(o)
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
 const shake = v => { if (OPT.shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
 function num(x, y, s, c, big) { if (G.nums.length >= Q.nums) G.nums.shift(); G.nums.push({ x: x + rand(-10, 10), y, s: String(s), c, t: 0.7, big: big || 0 }); }
-function boomFx(x, y, r, c = ['#ffe14d', '#ff8a2a', '#ff4a2a']) { fxAdd({ k: 'boom', x, y, r, T: 0.28 }); ringFx(x, y, r * 1.15, '#ffd98a'); burst(x, y, 14, c, r * 3.4, 9, 0.5); burst(x, y, 6, '#5a5060', r * 1.4, 14, 0.8); if (Q.glow) burst(x, y, 6, '#ff9a3d', r * 2, 34, 0.4, 1); shake(r / 16); sfx('boom'); }
+function boomFx(x, y, r, c = ['#ffe14d', '#ff8a2a', '#ff4a2a']) { ringFx(x, y, r * 1.1, '#ffd98a', 0.3, 5); if (pfx(c[0] === '#c8b090' ? 'slam' : r < 85 ? 'boomS' : r < 160 ? 'boomM' : 'boomL', x, y)) burst(x, y, 8, c, r * 3.4, 8, 0.45); else { fxAdd({ k: 'boom', x, y, r, T: 0.28 }); burst(x, y, 14, c, r * 3.4, 9, 0.5); burst(x, y, 6, '#5a5060', r * 1.4, 14, 0.8); } shake(r / 16); sfx('boom'); }
 function toast(s, c = '#fff', T = 3.2) { G.toasts.push({ s, c, t: T }); if (G.toasts.length > 5) G.toasts.shift(); }
 function banner(a, b = '', c = '#ffe14d', T = 2.4) { G.banner = { a, b, c, t: T, T }; }
 function updateFx(dt) {
@@ -75,10 +75,11 @@ const inRoom = (r, o, m = 0) => o.x > r.x + m && o.x < r.x + r.pw - m && o.y > r
 const CH = 8, hash = (x, y, s = 0) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function chunk(m, cx, cy) {
   const key = cy * 1000 + cx; let c = m.chunks.get(key); if (c) { m.chunks.delete(key); m.chunks.set(key, c); return c; }
-  const k = clamp(PX, 0.75, 1.5), S = CH * TILE; c = document.createElement('canvas'); c.width = c.height = Math.ceil(S * k);
-  const g = c.getContext('2d'); g.scale(k, k); g.translate(-cx * S, -cy * S); g.lineJoin = 'round'; g.lineCap = 'round';
+  const S = CH * TILE, n = S * ART, F = 3; if (scr.width < n * F || scr.height < n * F) { scr.width = Math.max(scr.width, n * F); scr.height = Math.max(scr.height, n * F); }
+  const g = SG; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.scale(ART * F, ART * F); g.translate(-cx * S, -cy * S); g.lineJoin = 'round'; g.lineCap = 'round';
   g.fillStyle = m.th.v; g.fillRect(cx * S, cy * S, S, S);
   for (let y = cy * CH - 1; y <= cy * CH + CH; y++) for (let x = cx * CH - 1; x <= cx * CH + CH; x++) drawTile(g, m, x, y);
+  c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').putImageData(crunch(g.getImageData(0, 0, n * F, n * F).data, n, n, F), 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   m.chunks.set(key, c); if (m.chunks.size > 36) m.chunks.delete(m.chunks.keys().next().value); return c;
 }
 function drawTile(g, m, x, y) {
@@ -164,7 +165,7 @@ function breakProp(o, p) {
 function hitProps(x, y, r, p) { for (const o of G.props) if (o.brk && !o.gone && Math.hypot(o.x - x, o.y - 18 - y) < r + o.r) breakProp(o, p); else if (o.ball && Math.hypot(o.x - x, o.y - y) < r + o.r) { const a = Math.atan2(o.y - y, o.x - x); o.vx = Math.cos(a) * 600; o.vy = Math.sin(a) * 600; } else if (o.k === 'dummy' && Math.hypot(o.x - x, o.y - 30 - y) < r + o.r + 8 && !(o.hitT > 0)) { o.hitT = 0.12; if (p) { const c = chance(p.s.crit / 100); num(o.x, o.y - 80, fmt(p.s.atk * WPN[p.wid].d * (c ? 1 + p.s.critD / 100 : 1)), c ? '#ffd02e' : '#fff', c); sfx(c ? 'crit' : 'hit'); } } }
 function openChest(p, o) {
   if (o.mimic) { rmProp(o); const e = spawnEnemy('mimic', o.x, o.y); e.st = 0.5; banner('是寶箱怪!', '打倒它會掉好東西', '#ff6472', 1.8); sfx('roar'); return; }
-  o.open = 1; o.art = 'chestopen'; o.lab = ''; SV.stat.chests++; sfx('chest'); burst(o.x, o.y - 30, 24, ['#ffe14d', '#fff', '#ffb53d'], 320, 7, 0.8, 0, 260);
+  o.open = 1; o.art = 'chestopen'; o.lab = ''; SV.stat.chests++; sfx('chest'); pfx('collect', o.x, o.y - 6); burst(o.x, o.y - 30, 18, ['#ffe14d', '#fff', '#ffb53d'], 320, 7, 0.8, 0, 260);
   for (let i = 0; i < 8; i++) drop('coin', o.x, o.y + 20); for (let i = 0; i < (o.n || 1); i++) dropItem(o.x + rand(-30, 30), o.y + 44, o.min || 0); if (chance(0.6)) drop('stone', o.x, o.y + 30); if (chance(0.35)) drop('heal', o.x, o.y + 30);
 }
 function rescue(p, o) {

@@ -29,13 +29,13 @@ const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK T
 const OUT = '#1c1424';
 let VW = 1280, VH = 720, PX = 1, US = 1, UX = 0, UY = 0;
 let resScale = 1;
+const ART = 0.375; // 1 個邏輯單位 = 幾個像素點(畫面大約 270 點高)
+let PN = 3;        // 1 個像素點放大成幾個螢幕像素(一定是整數)
 function resize() {
-  const w = Math.max(320, innerWidth), h = Math.max(240, innerHeight), asp = w / h;
-  if (asp >= 4 / 3) { VH = 720; VW = 720 * asp; if (VW > 1700) { VW = 1700; VH = VW / asp; } }
-  else { VW = 960; VH = VW / asp; }
-  const full = Math.min(h * (window.devicePixelRatio || 1) / VH, 1.5);
-  const px = Math.max(0.5, full * resScale);
-  const bw = Math.round(VW * px), bh = Math.round(VH * px);
+  const w = Math.max(320, innerWidth), h = Math.max(240, innerHeight), asp = w / h, dev = h * (window.devicePixelRatio || 1);
+  VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
+  const want = dev / VH / ART, n0 = clamp(Math.round(want), 2, 4); if (want > 1.5 && want < 4.5) VH = dev / (n0 * ART); VW = VH * asp;
+  PN = clamp(Math.round(n0 * resScale), 2, n0); const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
   if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
   if (Math.abs(px - PX) > 0.001) { PX = px; textCache.clear(); }
   US = Math.min(VW / 1280, VH / 720); UX = (VW - 1280 * US) / 2; UY = (VH - 720 * US) / 2;
@@ -46,19 +46,21 @@ function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 const textCache = new Map();
 const mctx = document.createElement('canvas').getContext('2d');
 function measure(str, size) { mctx.font = 'bold ' + size + 'px ' + FONT; return mctx.measureText(str).width; }
+let TK = 1; // 目前文字的放大倍率
 function textSprite(str, size, color, stroke) {
-  const key = size + '|' + color + '|' + stroke + '|' + str;
+  const key = size + '|' + color + '|' + stroke + '|' + TK.toFixed(3) + '|' + str;
   let s = textCache.get(key);
   if (s) { textCache.delete(key); textCache.set(key, s); return s; }
-  const k = PX * Math.max(US, 1), pad = stroke ? size * 0.16 + 1 : 1;
+  const st = size * TK >= 34 ? 2 : 1, k = TK / st, pad = stroke ? size * 0.16 + 1 : 1; // 大字用粗像素,小字保持清楚
   const w = measure(str, size) + pad * 2, h = size * 1.35 + pad * 2;
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(h * k));
   const g = c.getContext('2d');
-  g.scale(k, k); g.font = 'bold ' + size + 'px ' + FONT; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  if (stroke) { g.lineWidth = size < 17 ? size * 0.22 : size * 0.3; g.strokeStyle = stroke; g.strokeText(str, pad, h / 2); }
-  g.fillStyle = color; g.fillText(str, pad, h / 2);
-  s = { c, w, h };
+  const face = f => { g.save(); g.scale(k, k); g.font = 'bold ' + size + 'px ' + FONT; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (f) { g.fillStyle = color; g.fillText(str, pad, h / 2); } else { g.lineWidth = size < 17 ? size * 0.22 : size * 0.3; g.strokeStyle = stroke; g.strokeText(str, pad, h / 2); } g.restore(); };
+  const hard = () => { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 3; i < a.length; i += 4) a[i] = a[i] > 110 ? 255 : 0; return d; };
+  if (st > 1) { const keep = []; for (const f of stroke ? [0, 1] : [1]) { g.clearRect(0, 0, c.width, c.height); face(f); keep.push(hard()); } const o = keep[0].data; if (keep[1]) { const t = keep[1].data; for (let i = 0; i < t.length; i += 4) if (t[i + 3]) { o[i] = t[i]; o[i + 1] = t[i + 1]; o[i + 2] = t[i + 2]; o[i + 3] = 255; } } g.putImageData(keep[0], 0, 0); }
+  else { if (stroke) face(0); face(1); }
+  s = { c, w, h, st, k: TK };
   textCache.set(key, s);
   if (textCache.size > 700) textCache.delete(textCache.keys().next().value);
   return s;
@@ -66,8 +68,10 @@ function textSprite(str, size, color, stroke) {
 // align: 0 左, 0.5 中, 1 右;y 為文字中線
 function txt(str, x, y, size = 18, color = '#fff', align = 0.5, stroke = OUT) {
   str = String(str); if (!str) return 0;
-  const s = textSprite(str, size, color, stroke || '');
-  X.drawImage(s.c, x - s.w * align, y - s.h / 2, s.w, s.h);
+  if (WM) { TXQ.push([str, x, y, size, color, align, stroke]); return 0; }
+  const s = textSprite(str, size, color, stroke || ''), m = X.getTransform();
+  if (Math.abs(m.a - s.k) < 0.004 && !m.b) { X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(s.c, Math.round((x - s.w * align) * m.a + m.e), Math.round((y - s.h / 2) * m.a + m.f), s.c.width * s.st, s.c.height * s.st); X.setTransform(m); }
+  else { X.imageSmoothingEnabled = true; X.drawImage(s.c, x - s.w * align, y - s.h / 2, s.c.width * s.st / s.k, s.c.height * s.st / s.k); }
   return s.w;
 }
 const wrapCache = new Map();

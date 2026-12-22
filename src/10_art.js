@@ -3,23 +3,19 @@ const SPK = 2; // 快取解析度倍率
 const sprCache = new Map();
 function spr(key, w, h, fn, ox = 0.5, oy = 0.5) {
   let s = sprCache.get(key); if (s) return s;
-  const c = document.createElement('canvas'); c.width = Math.ceil(w * SPK); c.height = Math.ceil(h * SPK);
-  const g = c.getContext('2d'); g.scale(SPK, SPK); g.translate(w * ox, h * oy); g.lineJoin = 'round'; g.lineCap = 'round';
-  g.lineWidth = 3; g.strokeStyle = OUT; fn(g);
-  s = { c, w, h, ox: w * ox, oy: h * oy }; sprCache.set(key, s); return s;
+  s = { key, w, h, ox: w * ox, oy: h * oy, fn, get c() { // 高解析原圖(只在圖案裡再畫圖案時用到)
+    if (this.hi) return this.hi; const c = this.hi = document.createElement('canvas'); c.width = Math.ceil(w * SPK); c.height = Math.ceil(h * SPK);
+    const g = c.getContext('2d'); g.scale(SPK, SPK); g.translate(this.ox, this.oy); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = OUT; fn(g); return c;
+  } }; sprCache.set(key, s); return s;
 }
 function tinted(key, s, color, alpha = 1) {
   const k = key + '#' + color; let r = sprCache.get(k); if (r) return r;
-  const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height;
-  const g = c.getContext('2d'); g.drawImage(s.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = alpha; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
-  r = { c, w: s.w, h: s.h, ox: s.ox, oy: s.oy }; sprCache.set(k, r); return r;
+  r = { base: s, tint: color, ta: alpha, w: s.w, h: s.h, ox: s.ox, oy: s.oy }; sprCache.set(k, r); return r;
 }
-function ds(s, x, y, sx = 1, sy = sx, rot = 0) {
-  if (!rot && sx > 0) { X.drawImage(s.c, x - s.ox * sx, y - s.oy * sy, s.w * sx, s.h * sy); return; }
-  X.save(); X.translate(x, y); if (rot) X.rotate(rot); X.scale(sx, sy); X.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); X.restore();
-}
+function ds(s, x, y, sx = 1, sy = sx, rot = 0) { if (WM) dsWorld(s, x, y, sx, sy, rot); else dsUI(s, x, y, sx, sy, rot); }
 const el = (g, x, y, rx, ry, f, st = 1) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); if (f) { g.fillStyle = f; g.fill(); } if (st) g.stroke(); };
 const rr = (g, x, y, w, h, r, f, st = 1) => {
+  if (g === X) { if (WM) prect(x, y, w, h, f || 'rgba(0,0,0,0)', st ? X.strokeStyle : null); else steprr(x, y, w, h, r, f, st); return; }
   r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   if (f) { g.fillStyle = f; g.fill(); } if (st) g.stroke();
 };
@@ -28,7 +24,8 @@ const ln = (g, pts, col, w = 3) => { g.save(); g.strokeStyle = col; g.lineWidth 
 const bar = (g, pts, col, w) => { ln(g, pts, OUT, w + 5); ln(g, pts, col, w); }; // 有黑邊的粗線
 const star = (g, x, y, r, f, n = 5, k = 0.48, st = 1) => { const p = []; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r * k : r; p.push(x + Math.cos(a) * q, y + Math.sin(a) * q); } po(g, p, f, st); };
 const heart = (g, x, y, r, f) => { g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.8, y - r * 1.3, x, y - r * 0.4); g.bezierCurveTo(x + r * 0.8, y - r * 1.3, x + r * 1.7, y - r * 0.2, x, y + r); g.closePath(); g.fillStyle = f; g.fill(); g.stroke(); };
-const gt = (g, s, x, y, size, col, st = OUT) => { g.save(); g.font = 'bold ' + size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (st) { g.strokeStyle = st; g.lineWidth = size * 0.28; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); g.restore(); };
+let SIGN = null; // 招牌上的字另外用清楚的文字畫
+const gt = (g, s, x, y, size, col, st = OUT) => { if (SIGN && size > 20) { SIGN.push([s, x, y, size, col]); return; } g.save(); g.font = 'bold ' + size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (st) { g.strokeStyle = st; g.lineWidth = size * 0.28; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); g.restore(); };
 const flame = (g, x, y, s) => { po(g, [x - 9 * s, y, x - 11 * s, y - 10 * s, x - 5 * s, y - 14 * s, x - 3 * s, y - 24 * s, x + 4 * s, y - 15 * s, x + 9 * s, y - 18 * s, x + 11 * s, y - 7 * s, x + 7 * s, y], '#ff7a1a'); po(g, [x - 5 * s, y - 1, x - 5 * s, y - 7 * s, x, y - 14 * s, x + 5 * s, y - 7 * s, x + 4 * s, y - 1], '#ffe14d', 0); };
 const bolt = (g, x, y, s, f = '#ffe14d') => po(g, [x + 3 * s, y - 14 * s, x - 9 * s, y + 2 * s, x - 1 * s, y + 2 * s, x - 4 * s, y + 14 * s, x + 9 * s, y - 3 * s, x + 1 * s, y - 3 * s], f);
 const skull = (g, x, y, s) => { rr(g, x - 6 * s, y + 3 * s, 12 * s, 8 * s, 2 * s, '#f4f1e4'); el(g, x, y - 1 * s, 11 * s, 9 * s, '#f4f1e4'); el(g, x - 4 * s, y, 2.8 * s, 3 * s, OUT, 0); el(g, x + 4 * s, y, 2.8 * s, 3 * s, OUT, 0); };
@@ -269,7 +266,7 @@ const ART_P = {
   spikes0: [60, 40, g => { rr(g, -26, -30, 52, 30, 3, '#5a5568'); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) el(g, -16 + i * 16, -22 + j * 13, 4, 3, OUT, 0); }],
   spikes1: [60, 58, g => { rr(g, -26, -30, 52, 30, 3, '#5a5568'); for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) po(g, [-22 + i * 16, -17 + j * 13, -16 + i * 16, -42 + j * 13, -10 + i * 16, -17 + j * 13], '#e8ecf5'); }],
   vent: [60, 44, g => { rr(g, -25, -32, 50, 32, 14, '#4a3a40'); for (const y of [-24, -16, -8]) ln(g, [-14, y, 14, y], '#ff8a2a', 3); }],
-  sign: [60, 60, g => { bar(g, [0, 0, 0, -24], '#8a5a2c', 6); g.lineWidth = 3; rr(g, -24, -48, 48, 27, 4, '#e8c690'); gt(g, '?', 0, -34, 20, '#7a4a22', null); }],
+  sign: [60, 60, g => { bar(g, [0, 0, 0, -24], '#8a5a2c', 6); g.lineWidth = 3; rr(g, -24, -48, 48, 27, 4, '#e8c690'); gt(g, '?', 0, -33, 27, '#7a4a22', null); }],
   dummy: [64, 86, g => { bar(g, [0, 0, 0, -30], '#8a5a2c', 7); bar(g, [-24, -38, 24, -38], '#e8c690', 9); g.lineWidth = 3; rr(g, -14, -50, 28, 30, 8, '#e8c690'); el(g, 0, -62, 14, 13, '#f0d8a8'); ln(g, [-7, -66, -3, -62], OUT, 2.5); ln(g, [-3, -66, -7, -62], OUT, 2.5); ln(g, [7, -66, 3, -62], OUT, 2.5); ln(g, [3, -66, 7, -62], OUT, 2.5); g.save(); g.translate(0, -36); g.scale(0.42, 0.42); target(g); g.restore(); }],
   hoop: [90, 130, g => { rr(g, -4, -70, 8, 70, 2, '#6b7084'); rr(g, -36, -122, 72, 50, 4, '#fff'); rr(g, -14, -100, 28, 20, 1, null); el(g, 0, -76, 17, 6, null); g.save(); g.strokeStyle = '#ff8a2a'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, -76, 17, 6, 0, 0, TAU); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2; for (const x of [-14, -5, 5, 14]) { g.beginPath(); g.moveTo(x, -72); g.lineTo(x * 0.6, -52); g.stroke(); } g.restore(); }],
   b_shop: [230, 200, g => { rr(g, -90, -100, 180, 100, 4, '#f6e2b8'); rr(g, -76, -62, 152, 40, 3, '#8a5a2c'); for (const [i, x] of [-52, -18, 18, 52].entries()) { g.save(); g.translate(x, -44); g.scale(0.52, 0.52); [ART_E.cap, ART_E.tshirt, ART_I.food, ART_E.clover][i](g); g.restore(); } for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(-104 + i * 26, -124); g.lineTo(-78 + i * 26, -124); g.lineTo(-78 + i * 26, -92); g.arc(-91 + i * 26, -92, 13, 0, Math.PI); g.closePath(); g.fillStyle = i % 2 ? '#fff' : '#e8323e'; g.fill(); g.stroke(); } rr(g, -52, -170, 104, 42, 6, '#ffcf2e'); gt(g, '商店', 0, -148, 28, '#fff'); }],
