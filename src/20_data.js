@@ -9,7 +9,11 @@ const STAT = {
   aspd: { n: '攻速', d: '攻擊得更快', w: 3, af: [4, 10], pct: 1 }, mspd: { n: '移速', d: '跑得更快', w: 2, af: [3, 7], pct: 1 }, crit: { n: '暴擊率', d: '有機會打出更高傷害', w: 4, af: [3, 7], pct: 1 }, critD: { n: '暴擊傷害', d: '暴擊時多打多少', w: 1.2, af: [10, 24], pct: 1 },
   life: { n: '吸血', d: '造成傷害時回復生命', w: 9, af: [0.5, 1.5], pct: 1 }, dodge: { n: '閃避', d: '有機會完全不受傷', w: 4, af: [2, 5], pct: 1 }, pick: { n: '撿取範圍', d: '從更遠的地方吸東西', w: 0.5, af: [12, 30], pct: 1 }, luck: { n: '幸運', d: '更容易掉好東西', w: 1.5, af: [4, 10] },
   fire: { n: '火', d: '點燃敵人,持續燒傷', w: 2, af: [6, 14], pct: 1 }, ice: { n: '冰', d: '讓敵人變慢,有機會結冰', w: 2, af: [6, 14], pct: 1 }, thunder: { n: '雷', d: '有機會閃電連鎖', w: 2, af: [6, 14], pct: 1 }, poison: { n: '毒', d: '中毒可以一直疊加', w: 2, af: [6, 14], pct: 1 },
-  regen: { n: '回血', d: '每秒回復生命', w: 12, af: [0.3, 0.8] }, cdr: { n: '大招冷卻', d: '大招更快準備好', w: 1.5, af: [4, 9], pct: 1 }, area: { n: '範圍', d: '攻擊範圍更大', w: 2, af: [5, 10], pct: 1 }, exp: { n: '經驗', d: '升級更快', w: 1.5, af: [5, 10], pct: 1 }, gold: { n: '金幣', d: '撿到更多金幣', w: 0.8, af: [8, 18], pct: 1 },
+  regen: { n: '回血', d: '每秒回復生命', w: 12, af: [0.3, 0.8] }, cdr: { n: '冷卻縮減', d: '技能和大招更快準備好', w: 1.5, af: [4, 9], pct: 1 }, area: { n: '範圍', d: '攻擊範圍更大', w: 2, af: [5, 10], pct: 1 }, exp: { n: '經驗', d: '升級更快', w: 1.5, af: [5, 10], pct: 1 }, gold: { n: '金幣', d: '撿到更多金幣', w: 0.8, af: [8, 18], pct: 1 },
+  basic: { n: '普攻傷害', d: '普通攻擊更痛', w: 2, af: [6, 14], pct: 1 }, skd: { n: '技能傷害', d: '技能更痛', w: 2, af: [6, 14], pct: 1 }, ultd: { n: '大招傷害', d: '大招更痛', w: 1, af: [10, 22], pct: 1 }, boss: { n: '獵王', d: '對頭目和菁英的傷害', w: 1.4, af: [8, 18], pct: 1 },
+  exec: { n: '處決', d: '對生命低於 30% 的敵人傷害', w: 1, af: [12, 26], pct: 1 }, first: { n: '先制', d: '對生命 90% 以上的敵人傷害', w: 1, af: [12, 26], pct: 1 }, run: { n: '疾行', d: '移動時的傷害', w: 1.6, af: [5, 12], pct: 1 }, stand: { n: '穩重', d: '站著不動時的傷害', w: 0.8, af: [10, 20], pct: 1 },
+  rng: { n: '射程', d: '武器打得更遠', w: 1.4, af: [5, 12], pct: 1 }, red: { n: '減傷', d: '受到的所有傷害減少', w: 5, af: [2, 5], pct: 1 }, refl: { n: '反彈', d: '受傷時,用攻擊力的百分比反擊附近敵人', w: 0.3, af: [40, 90], pct: 1 }, healb: { n: '治療加成', d: '所有補血的效果', w: 0.8, af: [8, 20], pct: 1 },
+  killh: { n: '收割', d: '每打倒一個敵人回復生命', w: 9, af: [0.4, 1], lv: 1 }, dcd: { n: '衝刺冷卻', d: '衝刺更快準備好', w: 1.2, af: [5, 12], pct: 1 },
 };
 const STATK = Object.keys(STAT);
 const statStr = (k, v) => { const s = STAT[k], q = Math.abs(v) < 10 && v % 1 ? (Math.round(v * 10) / 10) : Math.round(v); return s.n + ' +' + fmt2(q) + (s.pct ? '%' : ''); };
@@ -55,14 +59,21 @@ const EQP = {
   battery: E_('acc', '電池', 'thunder', 16, 'aspd', 4, 'mage'), flamegem: E_('acc', '火焰寶石', 'fire', 18, 'atk', 1), poisonvial: E_('acc', '毒藥小瓶', 'poison', 18, 'area', 4), gloves: E_('acc', '拳擊護具', 'aspd', 10, 'atk', 1), backpack: E_('acc', '大背包', 'gold', 24, 'hp', 12), trophy: E_('acc', '冠軍獎盃', 'atk', 2, 'exp', 9), whistle: E_('acc', '哨子', 'cdr', 10, 'mspd', 5), dice: E_('acc', '骰子', 'crit', 5, 'luck', 10), thorn: E_('acc', '刺蝟', 'def', 5, 'hp', 12),
 };
 const SETS = {
-  base: { n: '棒球套裝', b2: ['critD', 25], b3: ['atk%', 20] }, hunt: { n: '獵人套裝', b2: ['aspd', 12], b3: ['crit', 12] }, hoop: { n: '籃球套裝', b2: ['mspd', 10], b3: ['area', 20] }, ninja: { n: '忍者套裝', b2: ['dodge', 7], b3: ['crit', 15] },
-  knight: { n: '騎士套裝', b2: ['def', 12], b3: ['hp%', 30] }, mage: { n: '魔法套裝', b2: ['area', 12], b3: ['thunder', 40] }, dragon: { n: '龍族套裝', b2: ['fire', 25], b3: ['atk%', 30] },
+  base: { n: '棒球套裝', b2: ['critD', 25], b3: ['atk%', 20] }, hunt: { n: '獵人套裝', b2: ['aspd', 12], b3: ['basic', 30] }, hoop: { n: '籃球套裝', b2: ['mspd', 10], b3: ['run', 25] }, ninja: { n: '忍者套裝', b2: ['dodge', 7], b3: ['exec', 45] },
+  knight: { n: '騎士套裝', b2: ['red', 10], b3: ['hp%', 30] }, mage: { n: '魔法套裝', b2: ['cdr', 12], b3: ['skd', 40] }, dragon: { n: '龍族套裝', b2: ['fire', 25], b3: ['atk%', 30] },
 };
 const setStr = b => b[0] === 'atk%' ? '攻擊 +' + b[1] + '%' : b[0] === 'hp%' ? '生命 +' + b[1] + '%' : statStr(b[0], b[1]);
 // 傳說以上才有的特殊能力
 const SPECIAL = {
   boom: { n: '爆炸', d: '打倒敵人有 20% 機率爆炸' }, zap: { n: '雷神', d: '每 6 秒從天上劈下閃電' }, guard: { n: '守護', d: '每 12 秒擋住一次傷害' }, rage: { n: '狂暴', d: '生命低於一半時傷害 +35%' }, rich: { n: '發財', d: '打倒敵人有機會多掉金幣' },
   frost: { n: '冰封', d: '受傷時凍住周圍敵人' }, vamp: { n: '嗜血', d: '打倒敵人回復 1% 生命' }, giant: { n: '巨人殺手', d: '對頭目和菁英傷害 +30%' }, swift: { n: '疾風', d: '衝刺冷卻減少 35%' }, double: { n: '連擊', d: '攻擊有 18% 機率再打一次' },
+  reset: { n: '連發', d: '自己放技能時,25% 機率馬上可以再放' }, echo: { n: '迴響', d: '放大招時,所有技能立刻準備好' }, last: { n: '不屈', d: '每一關一次,倒地前留住 1 滴血並無敵 3 秒' }, burst: { n: '震地', d: '衝刺結束時震飛周圍敵人' },
+};
+// 強化被動:裝備強化到 +5、+10、+15 各長出一個,不同裝備的同一種可以疊加(最多算 3 個)
+const TRAIT = {
+  combo: { n: '連殺', d: '每打倒一個敵人傷害 +2%,最多 20%,4 秒沒打倒就歸零' }, dashb: { n: '突襲', d: '衝刺後 2 秒內傷害 +20%' }, full: { n: '從容', d: '生命 95% 以上時傷害 +12%' }, crowd: { n: '人來瘋', d: '附近每有一個敵人傷害 +2%,最多 20%' },
+  clutch: { n: '硬撐', d: '生命低於 30% 時受到的傷害 -20%' }, cheal: { n: '施法回春', d: '放技能時回復 3% 生命' }, ushield: { n: '大招護體', d: '放大招時得到 1 層護盾' }, killcd: { n: '越戰越勇', d: '打倒敵人時技能冷卻 -0.12 秒' },
+  room: { n: '有備而來', d: '每進一個戰鬥房間得到 1 層護盾' }, ember: { n: '灼熱暴擊', d: '暴擊會點燃敵人' }, chill: { n: '寒冰暴擊', d: '暴擊會讓敵人變慢,有機會凍住' }, food: { n: '大胃王', d: '補血道具的效果 +50%' },
 };
 const BASE = {};
 for (const k in WPN) BASE[k] = Object.assign({ slot: 'weapon', kind: 'weapon' }, WPN[k]);
@@ -70,14 +81,14 @@ for (const k in EQP) BASE[k] = Object.assign({ kind: 'eq' }, EQP[k]);
 const BASEK = Object.keys(BASE);
 
 const HEROES = {
-  batter: { n: '棒球員', like: '近戰', w: 'bat', st: { hp: 20, atk: 1 }, u: '全壘打', ud: '用力一揮,周圍敵人全部打飛', c: '#e8323e', cost: 0 },
-  archer: { n: '弓箭手', like: '遠程', w: 'bow', st: { crit: 8, aspd: 5 }, u: '箭雨', ud: '天上落下大量箭矢', c: '#4c9a3f', cost: 0 },
-  hooper: { n: '籃球員', like: '遠程', w: 'basketball', st: { mspd: 8, hp: 10 }, u: '灌籃', ud: '跳到敵人最多的地方重重砸下', c: '#ff8a2a', cost: 0 },
-  ninja: { n: '忍者', like: '遠程', w: 'shuriken', st: { dodge: 8, mspd: 6 }, u: '影分身', ud: '叫出三個分身一起打 10 秒', c: '#5a68c0', cost: 0 },
-  mage: { n: '魔法師', like: '魔法', w: 'lightning', st: { area: 12, thunder: 10 }, u: '雷電風暴', ud: '閃電連續劈向所有敵人', c: '#9a62f0', cost: 1500 },
-  chef: { n: '廚師', like: '近戰', w: 'pan', st: { hp: 30, regen: 0.5 }, u: '大火快炒', ud: '噴出一圈火焰,還會掉出食物', c: '#f0f0f0', cost: 1500 },
-  engineer: { n: '工程師', like: '遠程', w: 'machinegun', st: { def: 6, aspd: 5 }, u: '機關砲塔', ud: '放下兩座自動砲塔 14 秒', c: '#ffcf2e', cost: 3000 },
-  nurse: { n: '護理師', like: '魔法', w: 'poison', st: { regen: 1, cdr: 8 }, u: '急救治療', ud: '全隊回血、救起隊友並無敵 4 秒', c: '#ff9ac4', cost: 3000 },
+  batter: { n: '棒球員', s: 'bowl', like: '近戰', w: 'bat', st: { hp: 20, atk: 1 }, u: '全壘打', ud: '用力一揮,周圍敵人全部打飛', c: '#e8323e', cost: 0 },
+  archer: { n: '弓箭手', s: 'boom', like: '遠程', w: 'bow', st: { crit: 8, aspd: 5 }, u: '箭雨', ud: '天上落下大量箭矢', c: '#4c9a3f', cost: 0 },
+  hooper: { n: '籃球員', s: 'orbit', like: '遠程', w: 'basketball', st: { mspd: 8, hp: 10 }, u: '灌籃', ud: '跳到敵人最多的地方重重砸下', c: '#ff8a2a', cost: 0 },
+  ninja: { n: '忍者', s: 'star', like: '遠程', w: 'shuriken', st: { dodge: 8, mspd: 6 }, u: '影分身', ud: '叫出三個分身一起打 10 秒', c: '#5a68c0', cost: 0 },
+  mage: { n: '魔法師', s: 'meteor', like: '魔法', w: 'lightning', st: { area: 12, thunder: 10 }, u: '雷電風暴', ud: '閃電連續劈向所有敵人', c: '#9a62f0', cost: 1500 },
+  chef: { n: '廚師', s: 'trail', like: '近戰', w: 'pan', st: { hp: 30, regen: 0.5 }, u: '大火快炒', ud: '噴出一圈火焰,還會掉出食物', c: '#f0f0f0', cost: 1500 },
+  engineer: { n: '工程師', s: 'drone', like: '遠程', w: 'machinegun', st: { def: 6, aspd: 5 }, u: '機關砲塔', ud: '放下兩座自動砲塔 14 秒', c: '#ffcf2e', cost: 3000 },
+  nurse: { n: '護理師', s: 'cloud', like: '魔法', w: 'poison', st: { regen: 1, cdr: 8 }, u: '急救治療', ud: '全隊回血、救起隊友並無敵 4 秒', c: '#ff9ac4', cost: 3000 },
 };
 const HEROK = Object.keys(HEROES);
 
@@ -128,13 +139,16 @@ const SKILLS = {
   atk: { n: '力量', i: 'atk', st: ['atk%', 12], d: () => '攻擊 +12%' }, aspd: { n: '手速', i: 'aspd', st: ['aspd', 10], d: () => '攻速 +10%' }, multi: { n: '多重攻擊', i: 'multi', max: 3, st: ['multi', 1], d: () => '遠程多射 1 發,近戰範圍變大' }, pierce: { n: '穿透', i: 'pierce', max: 3, st: ['pierce', 1], d: () => '子彈多穿過 1 個敵人' },
   crit: { n: '精準', i: 'crit', st: ['crit', 7], d: () => '暴擊率 +7%' }, critD: { n: '致命', i: 'critD', st: ['critD', 25], d: () => '暴擊傷害 +25%' }, hp: { n: '強壯', i: 'hp', st: ['hp%', 15], d: () => '最大生命 +15%,並回血' }, def: { n: '硬皮', i: 'def', st: ['def%', 20], d: () => '防禦 +20%,另加 5 點' }, mspd: { n: '跑步', i: 'mspd', max: 4, st: ['mspd', 7], d: () => '移速 +7%' },
   pick: { n: '磁力', i: 'pick', max: 4, st: ['pick', 30], d: () => '撿取範圍 +30%' }, regen: { n: '回復', i: 'regen', st: ['regen%', 0.5], d: () => '每秒回復 0.5% 生命' }, life: { n: '吸血', i: 'life', max: 4, st: ['life', 1], d: () => '吸血 +1%' }, luck: { n: '好運', i: 'luck', max: 4, st: ['luck', 12], d: () => '幸運 +12' }, area: { n: '擴大', i: 'area', st: ['area', 10], d: () => '所有範圍 +10%' },
-  elem: { n: '元素之力', i: 'star', st: ['elem', 8], d: () => '火、冰、雷、毒都 +8%' }, dodge: { n: '靈活', i: 'dodge', max: 4, st: ['dodge', 5], d: () => '閃避 +5%' }, exp: { n: '用功', i: 'exp', max: 4, st: ['exp', 12], d: () => '經驗 +12%' }, dash: { n: '衝撞', i: 'dash', max: 3, st: ['dashd', 1], d: () => '衝刺會撞傷敵人,冷卻 -15%' }, thorn: { n: '尖刺', i: 'thorn', max: 4, st: ['thorn', 1], d: () => '碰到你的敵人會受傷' }, ult: { n: '大招精通', i: 'clock', max: 4, st: ['cdr', 12], d: () => '大招冷卻 -12%,傷害 +15%' },
+  elem: { n: '元素之力', i: 'star', st: ['elem', 8], d: () => '火、冰、雷、毒都 +8%' }, dodge: { n: '靈活', i: 'dodge', max: 4, st: ['dodge', 5], d: () => '閃避 +5%' }, exp: { n: '用功', i: 'exp', max: 4, st: ['exp', 12], d: () => '經驗 +12%' }, dash: { n: '衝撞', i: 'dash', max: 3, st: ['dashd', 1], d: () => '衝刺會撞傷敵人,冷卻 -15%' }, thorn: { n: '尖刺', i: 'thorn', max: 4, st: ['thorn', 1], d: () => '碰到你的敵人會受傷' }, ult: { n: '大招精通', i: 'clock', max: 4, st: ['cdr', 12], d: () => '技能和大招冷卻 -12%,大招傷害 +15%' },
+  skd: { n: '秘術', i: 'skd', st: ['skd', 15], d: () => '技能傷害 +15%' }, basic: { n: '重拳', i: 'basic', st: ['basic', 15], d: () => '普通攻擊傷害 +15%' }, boss: { n: '獵王', i: 'boss', max: 4, st: ['boss', 18], d: () => '對頭目和菁英傷害 +18%' }, exec: { n: '處決', i: 'exec', max: 4, st: ['exec', 25], d: () => '對生命低於 30% 的敵人傷害 +25%' },
+  first: { n: '先制', i: 'first', max: 4, st: ['first', 25], d: () => '對生命 90% 以上的敵人傷害 +25%' }, run: { n: '疾風步', i: 'run', max: 4, st: ['run', 13], d: () => '移動時傷害 +13%' }, rng: { n: '千里眼', i: 'rng', max: 4, st: ['rng', 12], d: () => '武器攻擊距離 +12%' }, red: { n: '鐵壁', i: 'red', max: 4, st: ['red', 5], d: () => '受到的傷害 -5%' },
+  killh: { n: '收割', i: 'killh', max: 4, st: ['killh%', 0.4], d: () => '每打倒一個敵人回復 0.4% 生命' }, low: { n: '絕境', i: 'low', max: 3, st: ['low', 30], d: () => '生命越少傷害越高,最多再 +30%' }, glass: { n: '狂戰士', i: 'glass', max: 3, st: ['atk%', 24], st2: ['hp%', -8], d: () => '攻擊 +24%,但是最大生命 -8%' },
 };
 for (const k in SKILLS) SKILLS[k].max = SKILLS[k].max || (SKILLS[k].act ? 6 : 5);
 const MAXACT = 6;
 
 // 訓練館永久強化
-const GYM = [['hp', '生命', 3, '%'], ['atk', '攻擊', 3, '%'], ['def', '防禦', 3, '%'], ['aspd', '攻速', 1.5, '%'], ['mspd', '移速', 1, '%'], ['crit', '暴擊率', 1, '%'], ['pick', '撿取範圍', 8, '%'], ['luck', '幸運', 3, ''], ['gold', '金幣', 5, '%'], ['exp', '經驗', 3, '%']];
+const GYM = [['hp', '生命', 3, '%'], ['atk', '攻擊', 3, '%'], ['def', '防禦', 3, '%'], ['aspd', '攻速', 1.5, '%'], ['mspd', '移速', 1, '%'], ['crit', '暴擊率', 1, '%'], ['pick', '撿取範圍', 8, '%'], ['luck', '幸運', 3, ''], ['gold', '金幣', 5, '%'], ['exp', '經驗', 3, '%'], ['skd', '技能傷害', 3, '%'], ['cdr', '冷卻縮減', 1, '%']];
 const GYMMAX = 10, gymCost = l => Math.round(60 * Math.pow(1.55, l) / 10) * 10;
 
 const ACH = [

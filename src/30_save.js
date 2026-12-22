@@ -25,8 +25,10 @@ function cleanSave(o) {
     if (!it || typeof it.b !== 'string' || !has(BASE, it.b) || !Number.isInteger(it.id) || it.id < 1 || ids.has(it.id)) continue;
     ids.add(it.id);
     const a = (Array.isArray(it.a) ? it.a : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && has(STAT, q[0]) && typeof q[1] === 'number' && isFinite(q[1])).slice(0, 6).map(q => [q[0], clamp(q[1], 0, 5000)]);
-    s.items.push({ id: it.id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, 60, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 });
+    const q = [...new Set(Array.isArray(it.q) ? it.q : [])].filter(k => typeof k === 'string' && has(TRAIT, k)).slice(0, 3);
+    s.items.push({ q, id: it.id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, 60, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 });
   }
+  for (const it of s.items) growTrait(it); // 舊存檔裡已經強化過的裝備補上被動
   s.nid = Math.max(1, ...[...ids].map(i => i + 1));
   for (const h of HEROK) {
     const L = obj(obj(o.lv)[h]); s.lv[h] = { l: int(L.l, 1, 60, 1), x: int(L.x, 0, 1e7, 0) }; s.own[h] = HEROES[h].cost ? (obj(o.own)[h] ? 1 : 0) : 1; s.eq[h] = {};
@@ -81,7 +83,7 @@ function undoImport() { try { const t = localStorage.getItem(SAVE_BAK); if (!t) 
 const hasUndo = () => { try { return !!localStorage.getItem(SAVE_BAK); } catch (e) { return false; } };
 
 // 設定和存檔分開存(每台電腦不同)
-const OPT = { fx: 'auto', sfx: 0.6, mus: 0.35, mute: false, shake: true, labels: true };
+const OPT = { fx: 'auto', sfx: 0.6, mus: 0.35, mute: false, shake: true, labels: true, atk: 'auto', skill: 'manual' };
 function loadOpt() { try { const o = JSON.parse(localStorage.getItem('monster-brawl-opt') || '{}'); for (const k in OPT) if (typeof o[k] === typeof OPT[k]) OPT[k] = o[k]; } catch (e) { } syncOpt(); }
 function syncOpt() { VOL.sfx = OPT.sfx; VOL.mus = OPT.mus; VOL.mute = OPT.mute; applyVol(); }
 function saveOpt() { syncOpt(); try { localStorage.setItem('monster-brawl-opt', JSON.stringify(OPT)); } catch (e) { } }
@@ -114,7 +116,7 @@ function makeItem(lv, o = {}) {
 }
 const itemName = it => BASE[it.b].n + (it.p ? ' +' + it.p : '');
 function itemPower(it) {
-  let s = 0; for (const [k, v] of itemStats(it)) s += v * STAT[k].w; for (const [k, v] of it.a) s += v * STAT[k].w;
+  let s = (it.q || []).length * 20; for (const [k, v] of itemStats(it)) s += v * STAT[k].w; for (const [k, v] of it.a) s += v * STAT[k].w;
   return Math.round(s * (it.s ? 1.12 : 1));
 }
 const ownerOf = id => HEROK.find(h => SLOTS.some(([s]) => SV.eq[h][s] === id));
@@ -126,6 +128,8 @@ const salvageValue = it => Math.max(1, Math.round([1, 2, 5, 12, 30, 80][it.r] * 
 const sellValue = it => Math.round(12 * itemMul(it) * (1 + it.r * 0.6));
 const buyValue = it => Math.round(70 * itemMul(it) * (1 + it.r * 0.9) / 5) * 5;
 function removeItem(it) { SV.items = SV.items.filter(i => i !== it); }
+const traitMax = it => Math.floor(it.p / 5);
+function growTrait(it) { let k = null; it.q = (it.q || []).slice(0, traitMax(it)); while (it.q.length < traitMax(it)) { k = pick(Object.keys(TRAIT).filter(t => !it.q.includes(t))); it.q.push(k); } return k; }
 const forgeCost = it => ({ c: Math.round(30 * (1 + it.l * 0.35) * (it.p + 1) * (1 + it.r * 0.35)), s: Math.ceil((it.p + 1) * (1 + it.r * 0.4) * 0.8) });
 const forgeRate = it => it.p < 5 ? 1 : it.p < 8 ? 0.85 : it.p < 11 ? 0.65 : it.p < 13 ? 0.5 : 0.35;
 function equipItem(h, it) { const sl = BASE[it.b].slot, o = ownerOf(it.id), old = SV.eq[h][sl]; if (o && o !== h) { if (sl === 'weapon' && old) SV.eq[o][sl] = old; else delete SV.eq[o][sl]; } SV.eq[h][sl] = it.id; }
@@ -133,12 +137,12 @@ function equipItem(h, it) { const sl = BASE[it.b].slot, o = ownerOf(it.id), old 
 // 角色總屬性。run:關卡內的加成 {屬性:值}
 function heroStats(h, run = {}) {
   const s = {}; for (const k of STATK) s[k] = 0;
-  const H = HEROES[h], L = SV.lv[h].l - 1, sets = {}, sp = new Set();
+  const H = HEROES[h], L = SV.lv[h].l - 1, sets = {}, tr = {}, sp = new Set();
   let atkP = 0, hpP = 0, defP = 0;
   s.hp = 100 + L * 7; s.atk = 6 + L * 0.9; s.def = 2 + L * 0.8; s.crit = 5; s.critD = 50; s.regen = 0.2;
   const add = (k, v) => { if (k === 'atk%') atkP += v; else if (k === 'hp%') hpP += v; else if (k === 'def%') { defP += v; s.def += v / 4; } else if (k in s) s[k] += v; };
   for (const k in H.st) add(k, H.st[k]);
-  for (const [sl] of SLOTS) { const it = itemById(SV.eq[h][sl]); if (!it) continue; for (const [k, v] of itemStats(it)) add(k, v); for (const [k, v] of it.a) add(k, v); if (it.s) sp.add(it.s); const q = BASE[it.b].set; if (q) sets[q] = (sets[q] || 0) + 1; }
+  for (const [sl] of SLOTS) { const it = itemById(SV.eq[h][sl]); if (!it) continue; for (const [k, v] of itemStats(it)) add(k, v); for (const [k, v] of it.a) add(k, v); if (it.s) sp.add(it.s); for (const t of it.q || []) tr[t] = Math.min(3, (tr[t] || 0) + 1); const q = BASE[it.b].set; if (q) sets[q] = (sets[q] || 0) + 1; }
   for (const q in sets) { if (sets[q] >= 2) add(...SETS[q].b2); if (sets[q] >= 3) add(...SETS[q].b3); }
   for (const g of GYM) { const v = (SV.gym[g[0]] || 0) * g[2]; if (g[0] === 'hp') hpP += v; else if (g[0] === 'atk') atkP += v; else if (g[0] === 'def') defP += v; else s[g[0]] += v; }
   for (const k in run) add(k, run[k]);
@@ -146,8 +150,8 @@ function heroStats(h, run = {}) {
   s.hp *= 1 + hpP / 100; s.atk *= 1 + atkP / 100; s.def *= 1 + defP / 100;
   const w = itemById(SV.eq[h].weapon); s.liked = w && BASE[w.b].k === H.like; if (s.liked) s.atk *= 1.15;
   s.regen += s.hp * (run['regen%'] || 0) / 100;
-  s.dodge = Math.min(s.dodge, 55); s.cdr = Math.min(s.cdr, 60); s.life = Math.min(s.life, 12);
-  s.sp = sp; s.sets = sets; s.multi = run.multi || 0; s.pierce = run.pierce || 0; s.dashd = run.dashd || 0; s.thorn = run.thorn || 0;
+  s.dodge = Math.min(s.dodge, 55); s.cdr = Math.min(s.cdr, 60); s.red = Math.min(s.red, 40); s.dcd = Math.min(s.dcd, 50); s.killh += s.hp * (run['killh%'] || 0) / 100; s.low = run.low || 0; s.life = Math.min(s.life, 12);
+  s.sp = sp; s.tr = tr; s.sets = sets; s.multi = run.multi || 0; s.pierce = run.pierce || 0; s.dashd = run.dashd || 0; s.thorn = run.thorn || 0;
   return s;
 }
 function heroPower(h) { const s = heroStats(h); let p = 0; for (const k of STATK) p += s[k] * STAT[k].w; return Math.round(p); }

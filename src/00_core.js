@@ -99,7 +99,7 @@ function para(str, x, y, size, color, maxw, align = 0, lh = 1.4, stroke = OUT) {
 
 // ---------- 輸入 ----------
 const keys = Object.create(null), pressed = Object.create(null);
-const mouse = { x: 0, y: 0, moved: false, click: false, wheel: 0 };
+const mouse = { x: 0, y: 0, fx: 0.5, fy: 0.5, down: false, moved: false, click: false, wheel: 0 };
 const KEYFALL = { ' ': 'Space', Enter: 'Enter', Escape: 'Escape', '/': 'Slash', '.': 'Period', Tab: 'Tab' };
 function codeOf(e) {
   if (e.code && e.code !== 'Unidentified') return e.code;
@@ -115,24 +115,26 @@ addEventListener('keydown', e => {
   keys[c] = true;
 });
 addEventListener('keyup', e => { keys[codeOf(e)] = false; });
-function clearInput() { for (const k in keys) keys[k] = false; for (const k in pressed) delete pressed[k]; }
+function clearInput() { mouse.down = false; for (const k in keys) keys[k] = false; for (const k in pressed) delete pressed[k]; }
 addEventListener('blur', () => { clearInput(); if (typeof onBlur === 'function') onBlur(); });
 function mousePos(e) {
+  mouse.fx = e.clientX / innerWidth; mouse.fy = e.clientY / innerHeight;
   mouse.x = ((e.clientX / innerWidth) * VW - UX) / US;
   mouse.y = ((e.clientY / innerHeight) * VH - UY) / US;
 }
 addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; });
-addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; initAudio(); } });
+addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; initAudio(); } });
+addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
 addEventListener('wheel', e => { mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
-addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => { e.preventDefault(); mouse.right = true; });
 addEventListener('resize', resize);
 const anyKey = list => list.some(k => keys[k]);
 const anyPressed = list => list.some(k => pressed[k]);
 const KM = [
-  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], dash: ['Space'], act: ['KeyE'], ult: ['KeyQ'] },
-  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], dash: ['Enter', 'NumpadEnter', 'Numpad0'], act: ['Slash', 'Numpad1'], ult: ['Period', 'Numpad2'] },
+  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], dash: ['Space'], act: ['KeyE'], ult: ['KeyQ'], atk: ['KeyG'], sk: [['Digit1'], ['Digit2'], ['Digit3'], ['Digit4']] },
+  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], dash: ['Enter', 'NumpadEnter', 'Numpad0'], act: ['Slash', 'Numpad1'], ult: ['Period', 'Numpad2'], atk: ['Comma', 'Numpad3'], sk: [['KeyK', 'Numpad4'], ['KeyL', 'Numpad5'], ['Semicolon', 'Numpad6'], ['Quote', 'Numpad7']] },
 ];
-const KMSOLO = {}; for (const k in KM[0]) KMSOLO[k] = KM[0][k].concat(KM[1][k]);
+const KMSOLO = {}; for (const k in KM[0]) KMSOLO[k] = k === 'sk' ? KM[0].sk.map((a, i) => a.concat(KM[1].sk[i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
 
 // ---------- 音效與音樂(全部由程式合成) ----------
 let AC = null, sfxGain, musGain, noiseBuf;
