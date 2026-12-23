@@ -116,7 +116,7 @@ function codeOf(e) {
 addEventListener('keydown', e => {
   const c = codeOf(e);
   if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(c)) return;
-  e.preventDefault(); initAudio(); if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
+  e.preventDefault(); initAudio(); if (!e.repeat && cmdKey(c)) return; if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
   if (!keys[c]) pressed[c] = true;
   keys[c] = true;
 });

@@ -132,7 +132,7 @@ function codeOf(e) {
 addEventListener('keydown', e => {
   const c = codeOf(e);
   if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(c)) return;
-  e.preventDefault(); initAudio(); if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
+  e.preventDefault(); initAudio(); if (!e.repeat && cmdKey(c)) return; if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
   if (!keys[c]) pressed[c] = true;
   keys[c] = true;
 });
@@ -3247,7 +3247,7 @@ const P = {
     dim(); panel(290, 50, 700, 620, '設定'); let y = 88; const row = (n, id, opts, cur, set) => { txt(n, 326, y + 23, 21, '#fff', 0); opts.forEach(([v, l], i) => btn(id + i, 500 + i * (460 / opts.length), y, 460 / opts.length - 4, 46, l, () => { set(v); saveOpt(); }, { size: 18, c: cur === v ? '#e07a3a' : '#51466e' })); y += 49; };
     row('敵人強度', 'hd', [['easy', '弱'], ['normal', '標準'], ['hard', '強']], OPT.hard, v => OPT.hard = v); row('普通攻擊', 'at', [['auto', '自動'], ['manual', '手動(傷害+20%)']], OPT.atk, v => OPT.atk = v); row('放技能', 'sk', [['manual', '自己按'], ['auto', '自動放']], OPT.skill, v => OPT.skill = v);
     row('特效', 'fx', [['auto', '自動'], ['0', '低'], ['1', '中'], ['2', '高']], OPT.fx, v => { OPT.fx = v; applyFx(); }); const vol = [[0, '關'], [0.3, '小'], [0.6, '中'], [1, '大']]; row('音效', 'sv', vol, OPT.sfx, v => OPT.sfx = v); row('音樂', 'mv', [[0, '關'], [0.2, '小'], [0.35, '中'], [0.8, '大']], OPT.mus, v => OPT.mus = v); row('靜音', 'mu', [[false, '有聲音'], [true, '全部靜音']], OPT.mute, v => OPT.mute = v); row('畫面震動', 'sh', [[true, '開'], [false, '關']], OPT.shake, v => OPT.shake = v); row('文字標籤', 'lb', [[true, '顯示'], [false, '隱藏']], OPT.labels, v => OPT.labels = v);
-    txt('電腦很慢就選「低」;選「自動」會自己調整(目前:' + (Q.n) + ',約 ' + Math.round(fpsShow) + ' 張/秒)', 640, y + 14, 15, '#cfc6e6'); btn('full', 400, 588, 230, 54, '全螢幕 開/關', fullscreen, { c: '#3a7bd0', size: 19 }); btn('back', 650, 588, 230, 54, '完成', closeUI, { c: '#4caf50' });
+    txt('電腦很慢就選「低」;選「自動」會自己調整(目前:' + (Q.n) + ',約 ' + Math.round(fpsShow) + ' 張/秒)', 640, y + 14, 15, '#cfc6e6'); btn('cmd', 318, 588, 200, 54, '開發人員指令', cmdOpen, { c: '#51466e', size: 18 }); btn('full', 534, 588, 200, 54, '全螢幕 開/關', fullscreen, { c: '#3a7bd0', size: 18 }); btn('back', 750, 588, 212, 54, '完成', closeUI, { c: '#4caf50' });
   },
   pause() {
     dim(); panel(140, 70, 1000, 580, '暫停'); const h = curHero(), R = G.run; btn('back', 180, 130, 280, 62, '繼續遊戲', closeUI, { c: '#4caf50' }); btn('bag', 180, 206, 280, 56, '背包 / 換裝備', () => pushUI('bag', { p: ui.hero }), { icon: 'bag', size: 20 }); btn('hlp', 180, 274, 280, 56, '操作說明', () => pushUI('help'), { c: '#51466e', size: 20 }); btn('set', 180, 342, 280, 56, '設定', () => pushUI('settings'), { c: '#51466e', size: 20 }); btn('quit', 180, 480, 280, 56, R ? '放棄關卡,回基地' : '回到標題畫面', () => pushUI('confirm', R ? { t: '要放棄這一關嗎?', s: '撿到的裝備和金幣都會保留', yes: '回基地', fn: () => { G.ui = null; ui.stack = []; endRun(false); } } : { t: '回到標題畫面?', s: '進度已經自動存在這台電腦', yes: '回標題', fn: () => { saveGame(); toTitle(); } }), { c: '#c0455a', size: 20 });
@@ -3400,6 +3400,40 @@ function treePads(p, x, y, W, H) {
   A.forEach((k, i) => { if (!k) return; const [a, b] = tp ? tp.tk[i] : solo ? [W / 2 + (i - 1.5) * 58, H - 74] : [x + 24 + i * 50, y1], r = tp ? 29 : solo ? 24 : 19; padBtn(a, b, r, icon(TNODE[k].i), N[i], p.tcd[k] || 0, treeCd(p, k), TREEB[TNODE[k].b][2], { on: tbOn(p, k) }); });
 }
 
+// ===== 75_cmd.js =====
+// ---------- 開發人員指令:按 / 打開輸入框(雙人時 / 是 2P 的互動鍵,改按 ` );手機在「設定」裡開 ----------
+const CMDMAX = 1e9; // 金幣上限,和存檔檢查一樣
+const cmdHint = '例如:/give 1000 money(輸入法要切成英文)';
+let cmdOn = false, cmdBox = null, cmdIn = null, cmdMsg = null;
+// 執行一行指令;回傳 [成功嗎, 要顯示的字]
+function runCmd(line) {
+  const s = line.normalize('NFKC').trim().replace(/^\/+\s*/, '').replace(/\s+/g, ' '), m = /^give (\S+) money$/i.exec(s);
+  if (!m) return [false, '看不懂這個指令。' + cmdHint];
+  const v = m[1].replace(/,/g, ''); if (!/^\d+$/.test(v) || !+v) return [false, '數字要是大於 0 的整數,例如:/give 1000 money'];
+  const n = Math.min(+v, CMDMAX - SV.coins); if (n <= 0) return [false, '金幣已經到上限了'];
+  SV.coins += n; saveGame(); return [true, '金幣 +' + n.toLocaleString('en-US') + '(現在有 ' + SV.coins.toLocaleString('en-US') + ')'];
+}
+function cmdBuild() {
+  const el = (tag, css, o = {}) => Object.assign(document.createElement(tag), o, { style: css + ';font-family:' + FONT.replace(/"/g, "'") });
+  const btnCss = c => 'height:46px;padding:0 18px;font-size:18px;color:#fff;background:' + c + ';border:3px solid #1e1428;border-radius:8px;cursor:pointer';
+  cmdBox = el('div', 'position:fixed;inset:0;z-index:9;display:none;background:rgba(20,16,28,.55);touch-action:manipulation');
+  const box = el('form', 'margin:8vh auto 0;width:min(620px,92vw);box-sizing:border-box;padding:16px;background:#2f2742;border:4px solid #1e1428;border-radius:12px;color:#fff', { autocomplete: 'off' });
+  const row = el('div', 'display:flex;flex-wrap:wrap;gap:8px');
+  cmdIn = el('input', 'flex:1 1 260px;min-width:0;height:46px;box-sizing:border-box;padding:0 12px;font-size:20px;color:#fff;background:#14101c;border:3px solid #1e1428;border-radius:8px;outline:none;-webkit-user-select:text;user-select:text', { type: 'text', maxLength: 60, spellcheck: false, autocapitalize: 'off' });
+  cmdIn.setAttribute('autocorrect', 'off'); cmdIn.setAttribute('aria-label', '開發人員指令');
+  cmdMsg = el('div', 'margin-top:10px;font-size:16px;color:#ffe9a8');
+  const no = el('button', btnCss('#c0455a'), { type: 'button', textContent: '關閉', onclick: cmdClose });
+  row.append(cmdIn, el('button', btnCss('#4caf50'), { type: 'submit', textContent: '送出' }), no); box.append(row, cmdMsg); cmdBox.append(box); document.body.append(cmdBox);
+  box.addEventListener('submit', e => { e.preventDefault(); const [ok, s] = runCmd(cmdIn.value); if (ok) { cmdClose(); toast(s, '#ffe14d', 4); sfx('coin'); } else { cmdMsg.textContent = s; cmdMsg.style.color = '#ff8a8a'; sfx('no'); } });
+  // 打字和點擊都留在輸入框裡,不要傳給遊戲
+  for (const n of ['keydown', 'keyup', 'mousedown', 'mouseup', 'mousemove', 'wheel', 'contextmenu']) cmdBox.addEventListener(n, e => { e.stopPropagation(); if (n === 'keydown' && e.key === 'Escape' && !e.isComposing) cmdClose(); });
+  cmdBox.addEventListener('mousedown', e => { if (e.target === cmdBox) cmdClose(); });
+}
+function cmdOpen() { if (cmdOn) return; if (!cmdBox) cmdBuild(); cmdOn = true; clearInput(); for (const p of G.players) p.hold = null; cmdMsg.textContent = cmdHint; cmdMsg.style.color = '#ffe9a8'; cmdIn.value = '/'; cmdBox.style.display = 'block'; setTimeout(() => { if (cmdOn) { cmdIn.focus(); cmdIn.setSelectionRange(9, 9); } }, 0); }
+function cmdClose() { if (!cmdOn) return; cmdOn = false; cmdIn.blur(); cmdBox.style.display = 'none'; clearInput(); }
+// 這個按鍵是不是要打開輸入框
+const cmdKey = c => { if (cmdOn || c !== 'Backquote' && !(c === 'Slash' && (!SV.coop || G.scene === 'title'))) return cmdOn; cmdOpen(); return true; };
+
 // ===== 80_main.js =====
 // ---------- 主迴圈 ----------
 function fullscreen() { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('這個瀏覽器不能全螢幕,可以試試 F11', '#ff8a8a')); } } catch (e) { toast('這個瀏覽器不能全螢幕,可以試試 F11', '#ff8a8a'); } }
@@ -3423,7 +3457,7 @@ function crashed(e) {
 }
 function tick(raw) {
   perfTick(raw); if (fxJobs.length) bakeFx(G.scene === 'run' && !G.ui ? 3 : 9); const dt = Math.min(raw, 0.1); G.t0 += dt; ui.t += dt; G.toasts = G.toasts.filter(t => (t.t -= dt) > 0); if (G.banner && !G.ui && (G.banner.t -= dt) <= 0) G.banner = null;
-  hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
+  hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n && !cmdOn; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
   X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); drawHUD(); } if (G.ui) drawUI(); drawToasts(); musicTick();
   for (const k in pressed) delete pressed[k]; mouse.click = false; mouse.right = false; if (G.ui) { mouse.down = false; for (const p of G.players) p.hold = null; } mouse.moved = false; mouse.wheel = 0;
 }
