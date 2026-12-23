@@ -106,7 +106,7 @@ function renderWorld() {
     if (p.k === 1) { X.globalAlpha = k * 0.7; ds(glow(p.c, 32), p.x, p.y, p.s / 32); wPix(); continue; }
     const d = Math.max(1, Math.round((p.k === 2 ? p.s : p.s * 1.5 * (0.35 + k * 0.65)) * ART)), x = Math.round(p.x * ART + WTX - d / 2), y = Math.round(p.y * ART + WTY - d / 2); X.globalAlpha = k > 0.35 ? 1 : 0.55; X.fillStyle = p.c; if (d > 3) { X.fillRect(x + 1, y, d - 2, d); X.fillRect(x, y + 1, d, d - 2); } else X.fillRect(x, y, d, d); } wBase();
   X.globalAlpha = 1; for (const n of G.nums) { n.px = 0; if (n.t < 0.1 && G.t * 30 % 2 < 1) { n.px = 1; continue; } if (drawNum(n)) n.px = 1; }
-  wPix(); if (m.th.amb) { X.fillStyle = m.th.amb; X.fillRect(0, 0, W, H); } if (Q.glow) { const v = vign(); X.imageSmoothingEnabled = true; X.drawImage(v, fx - ox, fy - oy, aw, ah); X.imageSmoothingEnabled = false; } // 整片的光影在小畫布上疊,比在螢幕上疊快很多
+  wPix(); if (Q.glow) { const v = vign(); X.imageSmoothingEnabled = true; X.drawImage(v, fx - ox, fy - oy, aw, ah); X.imageSmoothingEnabled = false; } // 整片的光影在小畫布上疊,比在螢幕上疊快很多
   // 放大貼到螢幕,再畫清楚的文字
   WM = false; X = main; const k = PX * z / ART; X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.imageSmoothingEnabled = false; X.drawImage(WC, 0, 0, W, H, -(fx - ox) * k, -(fy - oy) * k, W * k, H * k);
   TK = PX; X.setTransform(PX * z, 0, 0, PX * z, PX * (VW / 2 - c.x * z + sx), PX * (VH / 2 - c.y * z + sy)); for (const q of TXQ) txt(...q); drawLabels(vis);
@@ -115,7 +115,7 @@ function renderWorld() {
   if (G.hit > 0) { X.globalAlpha = G.hit * 0.75; X.fillStyle = '#ff2a3a'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }
 }
 const LOW = { frost: 1, slam: 1, slamL: 1, heal: 1, magic: 1, gate: 1, acid: 1, pillar: 1, geyser: 1, smoke: 1, hand: 1, gold: 1, whirl: 1, rainbow: 1, wave: 1, leaf: 1 }; // 地面特效:畫在角色後面
-let vignC; function vign() { if (vignC) return vignC; vignC = document.createElement('canvas'); vignC.width = 320; vignC.height = 180; const g = vignC.getContext('2d'), q = g.createRadialGradient(160, 90, 90, 160, 90, 200); q.addColorStop(0, 'rgba(10,0,30,0)'); q.addColorStop(1, 'rgba(10,0,30,.42)'); g.fillStyle = q; g.fillRect(0, 0, 320, 180); return vignC; }
+let vignC; function vign() { if (vignC) return vignC; vignC = document.createElement('canvas'); vignC.width = 320; vignC.height = 180; const g = vignC.getContext('2d'), q = g.createRadialGradient(160, 90, 90, 160, 90, 200); q.addColorStop(0, 'rgba(10,0,30,0)'); q.addColorStop(1, 'rgba(10,0,30,.2)'); g.fillStyle = q; g.fillRect(0, 0, 320, 180); return vignC; }
 function drawZone(z) {
   const k = Math.min(1, z.t * 5, (z.T - z.t) * 3); if (z.k === 'peel') { ds(bspr('banana'), z.x, z.y - 6, 0.72 * Math.max(0.2, k)); return; }
   if (z.wat) { X.globalAlpha = 0.5 * k; pel(z.x, z.y, z.r, z.r * 0.72, '#2f8fe0'); X.globalAlpha = 0.9 * k; for (let i = 0; i < 4; i++) { const q = z.r * (1 - (z.t * 1.4 + i / 4) % 1); pel(z.x, z.y, q, q * 0.72, null, i % 2 ? '#c4f0ff' : '#6fd0ff', 1); } X.globalAlpha = 1; return; }
