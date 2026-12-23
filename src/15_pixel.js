@@ -50,8 +50,8 @@ function crunch(D, W, H, F, flat) { // F×F 個取樣點變成 1 個像素:挑�
   if (!flat) shade(O, W, H, lum); return img;
 }
 // 打光:每一塊顏色都當成立體的,左上受光、右下是偏紫的陰影,外框換成同色系的深色。這樣角色和特效才像同一套
-const RAMP = [[0.4, 0.36, 46, 18, 92], [0.68, 0.24, 64, 30, 120], [1, 0, 0, 0, 0], [1, 0.26, 255, 240, 190], [1, 0.52, 255, 250, 224]];
-const litOf = (c, k) => { const [m, t, r, g, b] = RAMP[k]; return (255 << 24 | Math.min(255, (c >> 16 & 255) * m * (1 - t) + b * t) << 16 | Math.min(255, (c >> 8 & 255) * m * (1 - t) + g * t) << 8 | Math.min(255, (c & 255) * m * (1 - t) + r * t)) >>> 0; };
+const RAMP = [[0.62, 0.55, 0.74], [0.82, 0.78, 0.9], 0, 0.3, 0.6]; // 陰影用乘的保留原本的顏色(白色會變淡紫,不會變灰);亮處往暖白靠
+const litOf = (c, k) => { const m = RAMP[k], r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255; return (k < 2 ? 255 << 24 | b * m[2] << 16 | g * m[1] << 8 | r * m[0] : 255 << 24 | b + (228 - b) * m * (b < 228) << 16 | g + (250 - g) * m * (g < 250) << 8 | r + (255 - r) * m) >>> 0; };
 let SID = new Int32Array(4096), SST = new Int32Array(4096), SRC = new Uint32Array(4096);
 function shade(O, W, H, lum) {
   const N = W * H; if (SID.length < N) { SID = new Int32Array(N); SST = new Int32Array(N); SRC = new Uint32Array(N); } SID.fill(0, 0, N); SRC.set(O);
@@ -63,8 +63,8 @@ function shade(O, W, H, lum) {
     while (h < n) { const i = SST[h++], x = i % W, y = i / W | 0; c = SRC[i]; if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (x) add(i - 1); if (x < W - 1) add(i + 1); if (y) add(i - W); if (y < H - 1) add(i + W); }
     if (n < 7) continue; const w = bx - ax + 1, hh = by - ay + 1, cx = (ax + bx) / 2, cy = (ay + by) / 2, big = Math.min(1, n / 40), thin = Math.min(w, hh) < 4;
     for (let k = 0; k < n; k++) { const i = SST[k], x = i % W, y = i / W | 0, up = y ? lum[i - W] : 0, lf = x ? lum[i - 1] : 0, dn = y < H - 1 ? lum[i + W] : 0, rt = x < W - 1 ? lum[i + 1] : 0;
-      let v = -((x - cx) / w * 0.9 + (y - cy) / hh * 1.5) * (thin ? 0.5 : 0.55 + big * 0.45) - ((y - y0) / gh - 0.45) * 0.3; if (!thin) { if (up < 2) v += edge(i - W, -W) ? 0.45 : 0.12; if (lf < 2) v += edge(i - 1, -1) ? 0.22 : 0; if (dn < 2) v -= edge(i + W, W) ? 0.42 : 0.1; if (rt < 2) v -= edge(i + 1, 1) ? 0.26 : 0; } v += (x + y & 1 ? 0.07 : -0.07) * big;
-      const t = v > 1 ? 4 : v > 0.52 ? 3 : v > -0.48 ? 2 : v > -1.05 || n < 60 ? 1 : 0; if (t !== 2) O[i] = litOf(SRC[i], t); } }
+      let v = -((x - cx) / w * 0.9 + (y - cy) / hh * 1.5) * (thin ? 0.5 : 0.55 + big * 0.45) - ((y - y0) / gh - 0.45) * 0.3; if (!thin) { if (up < 2) v += edge(i - W, -W) ? 0.45 : 0; if (lf < 2) v += edge(i - 1, -1) ? 0.22 : 0; if (dn < 2) v -= edge(i + W, W) ? 0.42 : 0; if (rt < 2) v -= edge(i + 1, 1) ? 0.26 : 0; }
+      const t = v > 1 ? 4 : v > 0.52 ? 3 : v > -0.56 || n < 14 ? 2 : v > -1.12 || n < 60 ? 1 : 0; if (t !== 2) O[i] = litOf(SRC[i], t); } }
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { if (lum[i] === 2 || SRC[i] >>> 24 !== 255) continue; const c = SRC[i]; if ((c & 255) + (c >> 8 & 255) + (c >> 16 & 255) > 150) continue; // 只換接近黑色的線
     let r = 0, g = 0, b = 0, n = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const X1 = x + u, Y1 = y + v; if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const j = Y1 * W + X1; if (lum[j] !== 2) continue; const q = SRC[j]; r += q & 255; g += q >> 8 & 255; b += q >> 16 & 255; n++; }
     if (!n) continue; const lit = y < H - 1 && lum[i + W] === 2 && !(y && lum[i - W] === 2), m = (lit ? 0.4 : 0.24) / n; O[i] = (255 << 24 | Math.min(255, b * m + 26) << 16 | Math.min(255, g * m + 6) << 8 | Math.min(255, r * m + 18)) >>> 0; }

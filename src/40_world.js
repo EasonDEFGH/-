@@ -83,17 +83,15 @@ function chunk(m, cx, cy) {
   if (m.chunks.size >= CHMAX) { const k = m.chunks.keys().next().value; c = m.chunks.get(k); m.chunks.delete(k); } else { c = document.createElement('canvas'); c.width = c.height = n; } const im = crunch(g.getImageData(0, 0, n * F, n * F).data, n, n, F, 1); floorTex(im, m, n, cx * n, cy * n); c.getContext('2d').putImageData(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   m.chunks.set(key, c); return c;
 }
-// 地板的質感:大片的深淺(偏冷的陰影、偏暖的亮處,交界用點點過渡)、每塊磚的亮邊和暗邊、零星的小顆粒
+// 地板:大片柔和的明暗,只調亮度不混灰、不加雜點,看起來才乾淨;關卡的色調也直接畫進地板,角色不會被蓋灰
 const NOISE = (x, y, q) => { const u = x / q, v = y / q, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b); return lerp(lerp(hash(i, j, q), hash(i + 1, j, q), s), lerp(hash(i, j + 1, q), hash(i + 1, j + 1, q), s), t); };
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function floorTex(im, m, n, ox, oy) {
-  const d = im.data, P = TILE * ART, soft = m.th.deco === 'grass' || m.th.deco === 'snow' || m.th.deco === 'sea' || m.th.deco === 'lava', NW = n / 4 + 1, V = new Float32Array(NW * NW);
-  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) V[j * NW + i] = NOISE(ox + i * 4, oy + j * 4, 46) * 0.65 + NOISE(ox + i * 4, oy + j * 4, 17) * 0.35;
+  const d = im.data, P = TILE * ART, th = m.th, soft = /grass|snow|sea|lava/.test(th.deco), A = th.amb ? th.amb.match(/[\d.]+/g).map(Number) : [0, 0, 0, 0], ia = 1 - A[3], NW = n / 8 + 1, V = new Float32Array(NW * NW);
+  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) V[j * NW + i] = NOISE(ox + i * 8, oy + j * 8, 72);
   for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k += 4) {
-    if (d[k] + d[k + 1] + d[k + 2] < 120) continue; const X1 = ox + x, Y1 = oy + y, t = tileAt(m, Math.floor(X1 / P), Math.floor(Y1 / P)), i = x >> 2, j = y >> 2, a = (x & 3) / 4, b = (y & 3) / 4, q = j * NW + i;
-    let v = (lerp(lerp(V[q], V[q + 1], a), lerp(V[q + NW], V[q + NW + 1], a), b) - 0.5) * 7 + (BAYER[(Y1 & 3) * 4 + (X1 & 3)] - 7.5) / 15; v = clamp(Math.round(v), -2, 2);
-    if (t) { const u = X1 % P, w = Y1 % P, h = hash(X1, Y1, 7); if (!soft || t >= 2) { if (w === 0) v += 1.6; else if (w === P - 1 || u === P - 1) v -= 1.6; else if (u === 0) v += 0.7; } if (h > 0.985) v += 1.6; else if (h < 0.02) v -= 1.6; }
-    if (v > 0) { const e = v * 0.05; d[k] += (255 - d[k]) * e; d[k + 1] += (246 - d[k + 1]) * e; d[k + 2] += (205 - d[k + 2]) * e; } else if (v < 0) { const e = -v * 0.062; d[k] += (44 - d[k]) * e; d[k + 1] += (28 - d[k + 1]) * e; d[k + 2] += (96 - d[k + 2]) * e; }
+    const i = x >> 3, j = y >> 3, a = (x & 7) / 8, b = (y & 7) / 8, q = j * NW + i; let f = 1 + (lerp(lerp(V[q], V[q + 1], a), lerp(V[q + NW], V[q + NW + 1], a), b) - 0.5) * 0.13;
+    if (!soft && (oy + y) % P === 0 && d[k] + d[k + 1] + d[k + 2] > 120 && tileAt(m, Math.floor((ox + x) / P), Math.floor((oy + y) / P))) f += 0.05;
+    d[k] = (d[k] * ia + A[0] * A[3]) * f; d[k + 1] = (d[k + 1] * ia + A[1] * A[3]) * f; d[k + 2] = (d[k + 2] * ia + A[2] * A[3]) * f;
   }
 }
 // 每一幀最多先做一塊快走到的地板,或一張等一下會用到的旋轉圖,避免走一走突然頓一下
