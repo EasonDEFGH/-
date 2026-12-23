@@ -1,0 +1,57 @@
+// 遊戲用到的 pixelfx 特效清單。重新打包的方法寫在 README。
+// 欄位:[模組, 選項, 開始秒, 結束秒, 每秒張數, 是否循環, 只留下面幾列(0 = 全部)]
+import { createFrame, clearFrame, createFx, composite } from 'pixelfx';
+import * as small from 'pixelfx/fx/explosions/small-explosion';
+import * as big from 'pixelfx/fx/explosions/big-explosion';
+import * as strike from 'pixelfx/fx/lightning/lightning-strike';
+import * as frost from 'pixelfx/fx/ice/frost-nova';
+import * as slam from 'pixelfx/fx/impacts/ground-slam';
+import * as crit from 'pixelfx/fx/impacts/crit-hit';
+import * as pillar from 'pixelfx/fx/fire/flame-pillar';
+import * as magic from 'pixelfx/fx/arcane/magic-circle-cast';
+import * as portal from 'pixelfx/fx/arcane/portal';
+import * as heal from 'pixelfx/fx/holy/heal-aoe';
+import * as rise from 'pixelfx/fx/holy/resurrection';
+import * as hole from 'pixelfx/fx/shadow/black-hole';
+import * as dark from 'pixelfx/fx/shadow/dark-explosion';
+import * as poof from 'pixelfx/fx/spawn/poof';
+import * as gate from 'pixelfx/fx/spawn/spawn-portal';
+import * as acid from 'pixelfx/fx/nature/acid-splash';
+import * as puddle from 'pixelfx/fx/nature/toxic-puddle';
+import * as collect from 'pixelfx/fx/pickups/collect-burst';
+import * as beam from 'pixelfx/fx/pickups/loot-beam';
+import * as campfire from 'pixelfx/fx/fire/campfire';
+// 下面 13 個來自 Leira PixelFX 的 70 特效包(MIT),放在 pixelfx 的 src/fx 裡一起打包
+import * as potion from 'pixelfx/fx/alchemy/potion-shatter';
+import * as geyser from 'pixelfx/fx/alchemy/toxic-geyser';
+import * as smoke from 'pixelfx/fx/alchemy/smoke-bomb';
+import * as crystal from 'pixelfx/fx/alchemy/crystal-growth';
+import * as wave from 'pixelfx/fx/ocean/tidal-wave';
+import * as nova from 'pixelfx/fx/cosmic/supernova';
+import * as confetti from 'pixelfx/fx/party/confetti-cannon';
+import * as hearts from 'pixelfx/fx/party/heart-burst';
+import * as disco from 'pixelfx/fx/party/disco-ball';
+import * as notes from 'pixelfx/fx/party/music-notes';
+import * as cog from 'pixelfx/fx/steampunk/cog-explosion';
+import * as lock from 'pixelfx/fx/cyber/target-lock';
+import * as hand from 'pixelfx/fx/horror/grave-rise';
+import * as wail from 'pixelfx/fx/horror/ghost-wail';
+import * as xslash from './fx-xslash.js';
+const ramp = (a, b, c, d) => ['#120c1c', a, b, c, d, '#fff4d8', '#ffffff', '#ffffff'];
+export const LIST = {
+  boomM: [small, { size: 1 }, 0, 1.35, 15], boomS: [small, { size: 0.65, seed: 3 }, 0, 1.05, 15], crit: [crit, {}, 0, 0.55, 20], strike: [strike, {}, 0.7, 1.8, 15],
+  slam: [slam, { reach: 62 }, 0, 1.6, 15], frost: [frost, { reach: 68 }, 0.6, 2.7, 14], poof: [poof, {}, 0, 1.1, 15], collect: [collect, {}, 0, 1, 14],
+  portal: [portal, {}, 0, 2.4, 12, 1], hole: [hole, {}, 0, 4, 10, 1], puddle: [puddle, { width: 32 }, 0, 4, 8, 1], acid: [acid, {}, 0.5, 1.7, 14],
+  beam2: [beam, { palette: ramp('#12305e', '#1f5fae', '#3f9bf0', '#a8d8ff') }, 0, 2.4, 10, 1, 72], beam3: [beam, {}, 0, 2.4, 10, 1, 84],
+  beam4: [beam, { palette: ramp('#5a2a08', '#b0600e', '#f0a024', '#ffe08a') }, 0, 2.4, 10, 1, 96], beam5: [beam, { palette: ramp('#5a0a18', '#b01c30', '#ff4a56', '#ffb0a8') }, 0, 2.4, 10, 1, 110],
+  gate: [gate, {}, 0.2, 3, 12], dark: [dark, {}, 0.7, 2.8, 14], boomL: [big, {}, 0, 2.5, 14], magic: [magic, {}, 1.9, 3.6, 14], pillar: [pillar, {}, 0.8, 3.4, 14],
+  heal: [heal, {}, 0.3, 2.1, 14], rise: [rise, {}, 0.8, 4.2, 12], slamL: [slam, { reach: 94, seed: 9 }, 0, 1.6, 15], camp: [campfire, {}, 0, 3, 10, 1],
+};
+// 只有用到的角色或頭目上場時才算,用完就釋放
+const TOXIC = ['#2a6418', '#2f6e18', '#34781a', '#3c881a', '#58b01e', '#8ee02a', '#d4ff6a', '#f8ffd8'], NIGHT = ['#0a0a1a', '#161a3a', '#262e62', '#3a4690', '#5a68c0', '#8a98e6', '#c4ccff', '#f4f6ff'], ICE = ['#060c22', '#0c2a5a', '#14508c', '#2080c0', '#40b0f0', '#7ad4ff', '#c4f0ff', '#ffffff'];
+export const MORE = {
+  potion: [potion, { palette: TOXIC }, 0.4, 1.9, 14], geyser: [geyser, { palette: TOXIC }, 0.35, 3, 12], smoke: [smoke, { palette: NIGHT }, 0.4, 2.8, 12], wave: [wave, {}, 0.5, 3, 12], nova: [nova, {}, 0.9, 2.9, 14],
+  confetti: [confetti, {}, 0.3, 3.2, 12], hearts: [hearts, {}, 0.5, 2.4, 14], disco: [disco, {}, 0, 4, 8, 1], notes: [notes, {}, 0, 3, 12, 1], cog: [cog, {}, 1, 3.2, 12], xslash: [xslash, {}, 0, 0.9, 24],
+  gold: [crystal, {}, 0.2, 3.2, 12], icecry: [crystal, { palette: ICE }, 0.2, 2.8, 12], lock: [lock, {}, 0.35, 1.5, 14], hand: [hand, {}, 0.4, 3.1, 12], wail: [wail, {}, 0.2, 2.2, 12],
+};
+export { createFrame, clearFrame, createFx, composite };
