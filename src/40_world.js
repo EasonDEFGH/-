@@ -10,13 +10,14 @@ const inUI = () => !!G.ui;
 const FXL = [{ parts: 90, nums: 18, glow: 0, res: 0.7, cap: 60, n: '低' }, { parts: 260, nums: 40, glow: 1, res: 0.9, cap: 85, n: '中' }, { parts: 650, nums: 80, glow: 1, res: 1, cap: 110, n: '高' }];
 let Q = FXL[2], autoL = 2, autoRes = 1, perfN = 0, perfS = 0, goodT = 0, lastDrop = 0, fpsShow = 60;
 function applyFx() { if (OPT.fx === 'auto') { Q = FXL[autoL]; setRes(autoRes); } else { Q = FXL[+OPT.fx]; setRes(Q.res); } }
+const keepAuto = () => { OPT.al = autoL; OPT.ar = autoRes; saveOpt(); }; // 記住這台電腦適合的畫質,下次一開場就順
 function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降解析度,再降特效
   if (raw > 0.5) { perfN = perfS = 0; return; }
   perfN++; perfS += raw; if (perfS < 1.2) return;
   const avg = perfS / perfN; fpsShow = 1 / avg; perfN = perfS = 0;
   if (OPT.fx !== 'auto' || inUI()) return;
-  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoRes > 0.75) autoRes -= 0.13; else if (autoL > 0) autoL--; else if (autoRes > 0.55) autoRes -= 0.1; else return; applyFx(); }
-  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 2) autoL++; else if (autoRes < 1) autoRes = Math.min(1, autoRes + 0.13); applyFx(); } }
+  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoRes > 0.75) autoRes -= 0.13; else if (autoL > 0) autoL--; else if (autoRes > 0.55) autoRes -= 0.1; else return; applyFx(); keepAuto(); }
+  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 2) autoL++; else if (autoRes < 1) autoRes = Math.min(1, autoRes + 0.13); applyFx(); keepAuto(); } }
 }
 
 // ---------- 粒子與特效 ----------
@@ -72,16 +73,23 @@ function setDoors(r, closed) { for (const [x, y, w, h] of r.doors) for (let j = 
 const inRoom = (r, o, m = 0) => o.x > r.x + m && o.x < r.x + r.pw - m && o.y > r.y + m && o.y < r.y + r.ph - m;
 
 // 地板先畫成一塊塊大圖快取
-const CH = 8, hash = (x, y, s = 0) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const CH = 4, CHMAX = 150, hash = (x, y, s = 0) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function chunk(m, cx, cy) {
   const key = cy * 1000 + cx; let c = m.chunks.get(key); if (c) { m.chunks.delete(key); m.chunks.set(key, c); return c; }
   const S = CH * TILE, n = S * ART, F = 3; if (scr.width < n * F || scr.height < n * F) { scr.width = Math.max(scr.width, n * F); scr.height = Math.max(scr.height, n * F); }
   const g = SG; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.scale(ART * F, ART * F); g.translate(-cx * S, -cy * S); g.lineJoin = 'round'; g.lineCap = 'round';
   g.fillStyle = m.th.v; g.fillRect(cx * S, cy * S, S, S);
   for (let y = cy * CH - 1; y <= cy * CH + CH; y++) for (let x = cx * CH - 1; x <= cx * CH + CH; x++) drawTile(g, m, x, y);
-  c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').putImageData(crunch(g.getImageData(0, 0, n * F, n * F).data, n, n, F), 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
-  m.chunks.set(key, c); if (m.chunks.size > 36) m.chunks.delete(m.chunks.keys().next().value); return c;
+  if (m.chunks.size >= CHMAX) { const k = m.chunks.keys().next().value; c = m.chunks.get(k); m.chunks.delete(k); } else { c = document.createElement('canvas'); c.width = c.height = n; } c.getContext('2d').putImageData(crunch(g.getImageData(0, 0, n * F, n * F).data, n, n, F), 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  m.chunks.set(key, c); return c;
 }
+// 每一幀最多先做一塊快走到的地板,或一張等一下會用到的旋轉圖,避免走一走突然頓一下
+const warmQ = [];
+function prewarm(m, x0, x1, y0, y1) {
+  for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if ((x < x0 || x > x1 || y < y0 || y > y1) && x >= 0 && y >= 0 && x * CH < m.w && y * CH < m.h && !m.chunks.has(y * 1000 + x)) { chunk(m, x, y); return; }
+  if (warmQ.length) warmQ.pop()();
+}
+function warmShots(p) { for (const ev of [0, 1]) { const W = WPN[ownId(p.h, ev)]; for (const w of [W, W.also, ev ? 0 : p.W2]) if (w && w.spr && ART_B[w.spr]) for (let r = 0; r < ROT; r++) warmQ.push(() => pix(bspr(w.spr), (w.sc || 1) * ART, (w.sc || 1) * ART, r * TAU / ROT)); } }
 function drawTile(g, m, x, y) {
   const t = tileAt(m, x, y), T = TILE, px = x * T, py = y * T, th = m.th, h = hash(x, y);
   if (t) {

@@ -39,8 +39,9 @@ function resize() {
   cv.style.width = sw + 'px'; cv.style.height = sh + 'px'; cv.style.transform = PORT ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : 'none';
   const w = Math.max(320, sw), h = Math.max(240, sh), asp = w / h, dev = h * (window.devicePixelRatio || 1);
   VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
-  const want = dev / VH / ART, n0 = clamp(Math.round(want), 2, 4); if (want > 1.5 && want < 4.5) VH = dev / (n0 * ART); VW = VH * asp;
-  PN = clamp(Math.round(n0 * resScale), 2, n0); const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
+  const want = dev / VH / ART, n0 = clamp(Math.round(want), 2, 4), cap = TOUCH ? 3 : 4;
+  if (want > 1.5 && want < 4.5) VH = dev / (n0 * ART); VW = VH * asp;
+  PN = clamp(Math.round(Math.min(n0, cap) * resScale), 2, n0); const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
   if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
   if (Math.abs(px - PX) > 0.001) { PX = px; textCache.clear(); }
   US = Math.min(VW / 1280, VH / 720); UX = (VW - 1280 * US) / 2; UY = (VH - 720 * US) / 2;
@@ -67,7 +68,7 @@ function textSprite(str, size, color, stroke) {
   else { if (stroke) face(0); face(1); }
   s = { c, w, h, st, k: TK };
   textCache.set(key, s);
-  if (textCache.size > 700) textCache.delete(textCache.keys().next().value);
+  if (textCache.size > (TOUCH ? 320 : 700)) textCache.delete(textCache.keys().next().value);
   return s;
 }
 // align: 0 左, 0.5 中, 1 右;y 為文字中線

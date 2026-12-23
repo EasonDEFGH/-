@@ -20,7 +20,7 @@ function startRun(stage, diff, endless) {
   SV.stat.runs++;
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
-  for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; ownW(p); } // 招牌技能一開場就會
+  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; ownW(p); warmShots(p); } // 招牌技能一開場就會
   music('fight'); if (!SV.tut.run) { SV.tut.run = 1; G.tutT = 14; }
 }
 const xpNeed = l => Math.round(7 + l * 5 + l * l * 0.26);
@@ -88,6 +88,7 @@ function renderWorld() {
   wPix(); X.imageSmoothingEnabled = false; X.globalAlpha = 1; X.fillStyle = m.th.v; X.fillRect(0, 0, W, H); wBase();
   const L = c.x - VW / 2 / z - 20, R = c.x + VW / 2 / z + 20, T = c.y - VH / 2 / z - 20, B = c.y + VH / 2 / z + 20, S = CH * TILE, vis = (o, p = 90) => o.x > L - p && o.x < R + p && o.y > T - p && o.y < B + p + 60;
   for (let y = Math.floor(T / S); y <= Math.floor(B / S); y++) for (let x = Math.floor(L / S); x <= Math.floor(R / S); x++) if (x >= 0 && y >= 0 && x * CH < m.w && y * CH < m.h) { const q = chunk(m, x, y); wPix(); X.drawImage(q, x * S * ART + WTX, y * S * ART + WTY); wBase(); }
+  prewarm(m, Math.floor(L / S), Math.floor(R / S), Math.floor(T / S), Math.floor(B / S));
   X.lineJoin = 'round'; X.lineCap = 'round'; const D = [];
   for (const o of G.props) { if (!vis(o, 160)) continue; if (o.flat || o.k === 'spikes' || o.k === 'vent') { const s = prop(o.k === 'spikes' ? (o.up ? 'spikes1' : 'spikes0') : o.k); if (o.k === 'spikes' && !o.up && o.t % 3.2 > 1.6) { prect(o.x - 28, o.y - 32, 56, 34, 'rgba(255,60,60,.28)'); } if (o.k === 'vent' && !o.up && o.t % 3.2 > 1.6) ds(glow('#ff5a2a', 32), o.x, o.y - 16); ds(s, o.x, o.y, 1, o.sq > 0 ? 0.6 + Math.abs(0.3 - o.sq) : 1); } else D.push([o.y, 0, o]); }
   for (const o of G.zones) if (vis(o)) drawZone(o); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
@@ -101,13 +102,13 @@ function renderWorld() {
   for (const b of G.es) if (vis(b)) { if (Q.glow) ds(glow(b.sp === 'evilice' || b.sp === 'iceball' ? '#6fd6ff' : b.sp === 'webb' ? '#ffffff' : '#ff3d6e'), b.x, b.y, b.r / 18); ds(bspr(b.sp), b.x, b.y, 1, 1, b.rot || 0.001); }
   for (const l of G.lobs) { if (l.h) { X.globalAlpha = 0.5; ds(sh, l.x, l.y + (l.h > 100 ? 14 : 0), 0.6); X.globalAlpha = 1; } ds(bspr(l.sp), l.x, l.y - l.z, l.sc, l.sc, l.h ? l.t * 9 : -0.9); }
   for (const f of G.fx) if (!LOW[f.key]) drawFx(f);
-  for (const p of G.parts) { if (!vis(p, 20)) continue; const k = p.t / p.T;
-    if (p.k === 1) { X.globalAlpha = k * 0.7; ds(glow(p.c, 32), p.x, p.y, p.s / 32); continue; }
-    const d = Math.max(1, Math.round((p.k === 2 ? p.s : p.s * 1.5 * (0.35 + k * 0.65)) * ART)), x = Math.round(p.x * ART + WTX - d / 2), y = Math.round(p.y * ART + WTY - d / 2); X.globalAlpha = k > 0.35 ? 1 : 0.55; wPix(); X.fillStyle = p.c; if (d > 3) { X.fillRect(x + 1, y, d - 2, d); X.fillRect(x, y + 1, d, d - 2); } else X.fillRect(x, y, d, d); wBase(); }
+  wPix(); for (const p of G.parts) { if (!vis(p, 20)) continue; const k = p.t / p.T;
+    if (p.k === 1) { X.globalAlpha = k * 0.7; ds(glow(p.c, 32), p.x, p.y, p.s / 32); wPix(); continue; }
+    const d = Math.max(1, Math.round((p.k === 2 ? p.s : p.s * 1.5 * (0.35 + k * 0.65)) * ART)), x = Math.round(p.x * ART + WTX - d / 2), y = Math.round(p.y * ART + WTY - d / 2); X.globalAlpha = k > 0.35 ? 1 : 0.55; X.fillStyle = p.c; if (d > 3) { X.fillRect(x + 1, y, d - 2, d); X.fillRect(x, y + 1, d, d - 2); } else X.fillRect(x, y, d, d); } wBase();
   X.globalAlpha = 1; for (const n of G.nums) { n.px = 0; if (n.t < 0.1 && G.t * 30 % 2 < 1) { n.px = 1; continue; } if (drawNum(n)) n.px = 1; }
+  wPix(); if (m.th.amb) { X.fillStyle = m.th.amb; X.fillRect(0, 0, W, H); } if (Q.glow) { const v = vign(); X.imageSmoothingEnabled = true; X.drawImage(v, fx - ox, fy - oy, aw, ah); X.imageSmoothingEnabled = false; } // 整片的光影在小畫布上疊,比在螢幕上疊快很多
   // 放大貼到螢幕,再畫清楚的文字
   WM = false; X = main; const k = PX * z / ART; X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.imageSmoothingEnabled = false; X.drawImage(WC, 0, 0, W, H, -(fx - ox) * k, -(fy - oy) * k, W * k, H * k);
-  X.setTransform(PX, 0, 0, PX, 0, 0); if (m.th.amb) { X.fillStyle = m.th.amb; X.fillRect(0, 0, VW, VH); } if (Q.glow) { const v = vign(); X.imageSmoothingEnabled = true; X.drawImage(v, 0, 0, VW, VH); }
   TK = PX; X.setTransform(PX * z, 0, 0, PX * z, PX * (VW / 2 - c.x * z + sx), PX * (VH / 2 - c.y * z + sy)); for (const q of TXQ) txt(...q); drawLabels(vis);
   for (const n of G.nums) if (!n.px) { X.globalAlpha = Math.min(1, n.t * 3); txt(n.s, n.x, n.y, n.big ? 25 : 17, n.c); } X.globalAlpha = 1; X.setTransform(PX, 0, 0, PX, 0, 0);
   if (G.hit > 0) { X.globalAlpha = G.hit * 0.75; X.fillStyle = '#ff2a3a'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }

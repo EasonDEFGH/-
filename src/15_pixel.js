@@ -1,20 +1,29 @@
 // ---------- 像素引擎 ----------
 // 世界先畫在低解析度畫布(1 邏輯單位 = ART 個像素點),再用整數倍放大;向量圖案會自動轉成乾淨的像素圖。
-const WC = document.createElement('canvas'), WX = WC.getContext('2d');
+const WC = document.createElement('canvas'), WX = WC.getContext('2d', { alpha: false });
 let WM = false, WTX = 0, WTY = 0; // WM:正在畫世界
 const TXQ = []; // 世界裡的文字放大後才畫,保持清晰
 const scr = document.createElement('canvas'), SG = scr.getContext('2d', { willReadFrequently: true });
-const NOPIX = { c: null, ox: 0, oy: 0 }, ROT = 24; let pixN = 0, pixGen = 0;
+const NOPIX = { c: null, ox: 0, oy: 0 }, ROT = 24; let pixGen = 0;
+// 圖集:很多小圖拼在同幾張大畫布上。畫布少,手機才不會爆記憶體,顯示卡也不用一直換圖
+function atlas(size, max, full) {
+  const A = { pages: [], put(w, h, draw) { // draw(g, x, y):把圖畫進分到的位置
+    if (w + 2 > size || h + 2 > size) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), 0, 0); return { c, x: 0, y: 0, w, h }; }
+    let P = null, S = null; for (const q of A.pages) { for (const s of q.sh) if (s.h >= h + 1 && s.h <= h * 1.35 + 6 && s.x + w + 1 <= size) { P = q; S = s; break; } if (!S && q.top + h + 1 <= size) { P = q; S = { y: q.top, h: Math.min(size - q.top, Math.ceil((h + 1) / 4) * 4), x: 0 }; q.top += S.h; q.sh.push(S); } if (S) break; }
+    if (!S) { if (max && A.pages.length >= max) { for (const q of A.pages) { q.g.clearRect(0, 0, size, size); q.sh = []; q.top = 0; } full(); } else { const c = document.createElement('canvas'); c.width = c.height = size; A.pages.push({ c, g: c.getContext('2d'), sh: [], top: 0 }); } return A.put(w, h, draw); }
+    const x = S.x, y = S.y; S.x += w + 1; draw(P.g, x, y); return { c: P.c, x, y, w, h };
+  } }; return A;
+}
+const SPA = atlas(512, 28, () => { pixGen++; digC.clear(); }), FXA = atlas(1024, 0), tmpC = document.createElement('canvas'), tmpG = tmpC.getContext('2d');
 function pix(s, kx, ky, rot = 0) { // kx, ky:每個邏輯單位要變成幾個像素點
   const ix = Math.round(kx * 40), iy = Math.round(ky * 40); if (!ix || !iy) return NOPIX;
   const r = rot ? ((Math.round(rot / TAU * ROT) % ROT) + ROT) % ROT : 0, key = ((ix + 2048) * 4096 + iy + 2048) * 32 + r;
   if (!s.px || s.pg !== pixGen) { s.px = new Map(); s.pg = pixGen; } let p = s.px.get(key); if (p) return p;
-  if (++pixN > 5000) { pixN = 0; pixGen++; s.px = new Map(); s.pg = pixGen; }
   if (s.base) { // 染色版
-    const b = pix(s.base, kx, ky, rot); if (!b.c) return NOPIX; const c = document.createElement('canvas'); c.width = b.c.width; c.height = b.c.height; const g = c.getContext('2d');
-    g.drawImage(b.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = s.ta; g.fillStyle = s.tint; g.fillRect(0, 0, c.width, c.height); p = { c, ox: b.ox, oy: b.oy };
+    const b = pix(s.base, kx, ky, rot); if (!b.c) return NOPIX; const { w, h } = b, g = tmpG; if (tmpC.width < w || tmpC.height < h) { tmpC.width = Math.max(tmpC.width, w); tmpC.height = Math.max(tmpC.height, h); }
+    g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(b.c, b.x, b.y, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = s.ta; g.fillStyle = s.tint; g.fillRect(0, 0, w, h); p = SPA.put(w, h, (q, x, y) => q.drawImage(tmpC, 0, 0, w, h, x, y, w, h)); p.ox = b.ox; p.oy = b.oy;
   } else p = pixelize(s, ix / 40, iy / 40, r * TAU / ROT);
-  s.px.set(key, p); return p;
+  if (s.pg !== pixGen) { s.px = new Map(); s.pg = pixGen; } s.px.set(key, p); return p;
 }
 function pixelize(s, kx, ky, a) {
   const ca = Math.cos(a), sa = Math.sin(a); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -22,7 +31,7 @@ function pixelize(s, kx, ky, a) {
   x0 = Math.floor(x0) - 1; y0 = Math.floor(y0) - 1; const W = Math.ceil(x1) + 1 - x0, H = Math.ceil(y1) + 1 - y0, F = W * H > 24000 ? 3 : 4, w = W * F, h = H * F;
   if (scr.width < w || scr.height < h) { scr.width = Math.max(scr.width, w); scr.height = Math.max(scr.height, h); }
   const g = SG; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(kx * ca * F, kx * sa * F, -ky * sa * F, ky * ca * F, -x0 * F, -y0 * F); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = OUT; g.globalAlpha = 1; SIGN = s.key && s.key.startsWith('p_b_') ? s.labs = [] : null; s.fn(g); SIGN = null; g.restore();
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.putImageData(crunch(g.getImageData(0, 0, w, h).data, W, H, F), 0, 0); return { c, ox: -x0, oy: -y0 };
+  const im = crunch(g.getImageData(0, 0, w, h).data, W, H, F), p = SPA.put(W, H, (q, x, y) => q.putImageData(im, x, y)); p.ox = -x0; p.oy = -y0; return p;
 }
 const OUTC = (255 << 24 | 0x24 << 16 | 0x14 << 8 | 0x1c) >>> 0, SR = new Uint8Array(16), SGN = new Uint8Array(16), SB = new Uint8Array(16), SK = new Uint16Array(16);
 function crunch(D, W, H, F) { // F×F 個取樣點變成 1 個像素:挑最多的顏色,不混色,邊緣才會乾淨
@@ -41,8 +50,8 @@ function crunch(D, W, H, F) { // F×F 個取樣點變成 1 個像素:挑最多�
   return img;
 }
 const wBase = () => X.setTransform(ART, 0, 0, ART, WTX, WTY), wPix = () => X.setTransform(1, 0, 0, 1, 0, 0);
-function dsWorld(s, x, y, sx, sy, rot) { const p = pix(s, sx * ART, sy * ART, rot); if (!p.c) return; wPix(); X.drawImage(p.c, Math.round(x * ART + WTX) - p.ox, Math.round(y * ART + WTY) - p.oy); wBase(); }
-function dsUI(s, x, y, sx, sy, rot) { const m = X.getTransform(), u = m.a, st = s.w * Math.abs(sx) * u > 130 && PN > 1 ? PN : PN > 2 && s.w * Math.abs(sx) * u > 30 ? 2 : 1, p = pix(s, sx * u / st, sy * u / st, rot); if (!p.c) return; X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(p.c, Math.round(x * u + m.e) - p.ox * st, Math.round(y * u + m.f) - p.oy * st, p.c.width * st, p.c.height * st); X.setTransform(m); }
+function dsWorld(s, x, y, sx, sy, rot) { const p = pix(s, sx * ART, sy * ART, rot); if (!p.c) return; wPix(); X.drawImage(p.c, p.x, p.y, p.w, p.h, Math.round(x * ART + WTX) - p.ox, Math.round(y * ART + WTY) - p.oy, p.w, p.h); wBase(); }
+function dsUI(s, x, y, sx, sy, rot) { const m = X.getTransform(), u = m.a, st = s.w * Math.abs(sx) * u > 130 && PN > 1 ? PN : PN > 2 && s.w * Math.abs(sx) * u > 30 ? 2 : 1, p = pix(s, sx * u / st, sy * u / st, rot); if (!p.c) return; X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(p.c, p.x, p.y, p.w, p.h, Math.round(x * u + m.e) - p.ox * st, Math.round(y * u + m.f) - p.oy * st, p.w * st, p.h * st); X.setTransform(m); }
 // 像素橢圓:f 填色、s 外框色、lw 外框粗(像素點)
 function pel(x, y, rx, ry, f, s, lw = 1) {
   const cx = Math.round(x * ART + WTX), cy = Math.round(y * ART + WTY), a = Math.max(0.6, rx * ART), b = Math.max(0.6, ry * ART), n = Math.floor(b), a2 = a - lw, b2 = b - lw; wPix();
@@ -64,11 +73,11 @@ function steprr(x, y, w, h, r, f, st) { pathrr(x, y, w, h, r); if (f) { X.fillSt
 const DIG = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100110010001000011111', 3: '11110000010000101110000010000111110', 4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '01110100001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010000101110', '+': '00000001000010011111001000010000000', '-': '00000000000000011111000000000000000', '.': '00000000000000000000000000110001100' };
 const digC = new Map();
 function digits(str, c, big) { // 每個字 5×7 點,加一圈黑邊
-  const key = str + c; let s = digC.get(key); if (s) return s; const cv2 = document.createElement('canvas'); cv2.width = str.length * 6 + 1; cv2.height = 9; const g = cv2.getContext('2d');
-  for (const o of [1, 0]) { g.fillStyle = o ? OUT : c; for (let i = 0; i < str.length; i++) { const d = DIG[str[i]]; for (let k = 0; k < 35; k++) if (d[k] === '1') { const x = i * 6 + k % 5 + 1, y = (k / 5 | 0) + 1; if (o) g.fillRect(x - 1, y - 1, 3, 3); else g.fillRect(x, y, 1, 1); } } }
-  if (digC.size > 500) digC.clear(); digC.set(key, cv2); return cv2;
+  const key = str + c; let s = digC.get(key); if (s) return s; s = SPA.put(str.length * 6 + 1, 9, (g, ax, ay) => {
+  for (const o of [1, 0]) { g.fillStyle = o ? OUT : c; for (let i = 0; i < str.length; i++) { const d = DIG[str[i]]; for (let k = 0; k < 35; k++) if (d[k] === '1') { const x = ax + i * 6 + k % 5 + 1, y = ay + (k / 5 | 0) + 1; if (o) g.fillRect(x - 1, y - 1, 3, 3); else g.fillRect(x, y, 1, 1); } } }
+  }); digC.set(key, s); return s;
 }
-function drawNum(n) { if (/^[\d+\-.]+$/.test(n.s)) { const c = digits(n.s, n.c), k = n.big && n.t > 0.58 ? 2 : 1; wPix(); X.drawImage(c, Math.round(n.x * ART + WTX - c.width * k / 2), Math.round(n.y * ART + WTY - 4.5 * k), c.width * k, 9 * k); wBase(); return true; } return false; }
+function drawNum(n) { if (/^[\d+\-.]+$/.test(n.s)) { const c = digits(n.s, n.c), k = n.big && n.t > 0.58 ? 2 : 1; wPix(); X.drawImage(c.c, c.x, c.y, c.w, 9, Math.round(n.x * ART + WTX - c.w * k / 2), Math.round(n.y * ART + WTY - 4.5 * k), c.w * k, 9 * k); wBase(); return true; } return false; }
 
 // ---------- pixelfx 特效:開場時分批算好,之後只要貼圖 ----------
 const FXC = {}; let fxJobs = Object.keys(PFX.LIST), fxJ = null;
@@ -84,7 +93,7 @@ function bakeFx(ms) {
 function cropFx(J) {
   const { w, h, oy, keep } = J, d = J.u.data; let x0 = w, y0 = h, x1 = -1, y1 = -1; const top = keep ? Math.max(0, oy - keep) : 0;
   for (let y = 0, j = 3; y < h; y++) for (let x = 0; x < w; x++, j += 4) { if (y < top) d[j] = 0; else if (keep && y < top + 30) d[j] *= Math.ceil((y - top + 1) / 6) / 5; if (d[j] < 14) { d[j] = 0; continue; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return null; const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').putImageData(J.u, -x0, -y0); return { c, x: x0 - J.ox, y: y0 - J.oy };
+  if (x1 < 0) return null; const W = x1 - x0 + 1, H = y1 - y0 + 1, p = FXA.put(W, H, (g, x, y) => g.putImageData(J.u, x - x0, y - y0, x0, y0, W, H)); return { c: p.c, sx: p.x, sy: p.y, w: W, h: H, x: x0 - J.ox, y: y0 - J.oy };
 }
-function fxDraw(key, x, y, t, sc = 1) { const F = FXC[key]; if (!F) return false; let i = Math.floor(t * F.fps); if (F.loop) i %= F.fr.length; const f = F.fr[i]; if (f) { wPix(); X.drawImage(f.c, Math.round(x * ART + WTX + f.x * sc), Math.round(y * ART + WTY + f.y * sc), Math.round(f.c.width * sc), Math.round(f.c.height * sc)); wBase(); } return true; }
+function fxDraw(key, x, y, t, sc = 1) { const F = FXC[key]; if (!F) return false; let i = Math.floor(t * F.fps); if (F.loop) i %= F.fr.length; const f = F.fr[i]; if (f) { wPix(); X.drawImage(f.c, f.sx, f.sy, f.w, f.h, Math.round(x * ART + WTX + f.x * sc), Math.round(y * ART + WTY + f.y * sc), Math.round(f.w * sc), Math.round(f.h * sc)); wBase(); } return true; }
 function pfx(key, x, y, sc = 1, T = 0) { const F = FXC[key]; if (!F) return false; if (Q === FXL[0] && G.fx.length > 30) return true; fxAdd({ k: 'pfx', key, x, y, sc, T: Math.min(T || F.T, Q === FXL[0] ? F.T * 0.6 : F.T) }); return true; }

@@ -44,7 +44,8 @@ function aimAt(p, H, R) {
 // 範圍的形狀。R:距離;c:以自己為中心的圈;s:落點的圈;w/as:直線的寬度和角度
 function shapeOf(p, k) {
   const am = areaMul(p), l = p.sk[k] || 0, S = l > 5, fan = (n, g) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * g), n = Math.ceil(l / 2) + (S ? 2 : 0);
-  if (k === 'ult') return { batter: { c: 250 * am }, archer: { R: 560 }, hooper: { R: 420, s: 210 * am }, ninja: { c: 75 }, mage: { R: 640 }, chef: { c: 170 * am }, engineer: { R: 460 }, nurse: { c: 260 } }[p.h];
+  if (k === 'ult') return { batter: { c: 250 * am }, archer: { R: 560 }, hooper: { R: 420, s: 210 * am }, ninja: { c: 75 }, mage: { R: 640 }, chef: { c: 170 * am }, engineer: { R: 460 }, nurse: { c: 260 },
+    priest: { c: 620 }, lumber: { c: 420 }, boxer: { c: 300 }, samurai: { c: 520 }, knight: { c: 420 }, pirate: { c: 560 }, scientist: { c: 300 + 88 * am }, fisher: { c: 480 }, farmer: { c: 400 }, magician: { c: 540 }, rocker: { c: 330 * am }, bee: { c: 420 }, astronaut: { c: 560 }, delivery: { c: 420 }, miner: { c: 560 } }[p.h] || { c: 300 };
   return { orbit: { c: 108 * am }, zap: { R: 460, s: 90 * am }, bomb: { R: 400, s: (S ? 150 : 95) * am }, peel: { c: 104 }, star: { R: 420 }, trail: { c: 56 + (S ? 40 : 27) * am }, frost: { c: (120 + l * 16) * am }, cloud: { c: (80 + l * 14) * am }, boom: { R: 235, w: 36, as: S ? fan(n, TAU / n) : fan(n, 0.4) },
     drone: { R: 420 }, meteor: { R: 460, s: 110 * am }, beam: { R: 600, w: (18 + l * 3) * am, as: S ? [0, TAU / 4, TAU / 2, TAU * 0.75] : l > 2 ? [0, TAU / 2] : [0] }, shield: { c: 130 * am }, bowl: { R: 520, w: 44 * am, as: fan(n, 0.35) } }[k];
 }
