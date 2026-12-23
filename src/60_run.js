@@ -159,7 +159,7 @@ const DRAW = [
     if (skillOn(p, 'drone')) { const n = p.sk.drone > 5 ? 4 : p.sk.drone > 3 ? 2 : 1; for (let i = 0; i < n; i++) { const a = G.t * 1.6 + i * TAU / n; ds(icon('drone'), p.x + Math.cos(a) * 52, p.y - 66 + Math.sin(a) * 16, 0.48); } } },
   o => { X.strokeStyle = OUT; X.lineWidth = 3; rr(X, o.x - 31, o.y - 62, 62, 54, 4, '#5a5568'); for (const x of [-19, 0, 19]) rr(X, o.x + x - 5, o.y - 72, 10, 66, 3, '#aeb8cc'); },
 ];
-const keyName = (p, w) => p.i || w === 2 ? { act: '/', dash: 'Enter', ult: '.', atk: ',', sk: ['K', 'L', ';', '\''] } : { act: 'E', dash: '空白鍵', ult: 'Q', atk: G.players.length > 1 ? 'G' : 'J', sk: ['1', '2', '3', '4'] };
+const keyName = (p, w) => TOUCH ? { act: '點', dash: '', ult: '', atk: '普攻', sk: ['', '', '', ''] } : p.i || w === 2 ? { act: '/', dash: 'Enter', ult: '.', atk: ',', sk: ['K', 'L', ';', '\''] } : { act: 'E', dash: '空白鍵', ult: 'Q', atk: G.players.length > 1 ? 'G' : 'J', sk: ['1', '2', '3', '4'] };
 function drawLabels(vis) {
   const near = o => G.players.some(p => Math.abs(p.x - o.x) < 210 && Math.abs(p.y - o.y) < 170);
   if (OPT.labels) { for (const o of G.props) if (o.lab && !o.bld && vis(o) && near(o) && !G.players.some(p => p.near === o)) txt(o.lab, o.x, o.y + 13, 14, o.k === 'barrel' ? '#ff9a8a' : '#fff'); let n = 0; for (const q of G.picks) if (q.k !== 'item' && vis(q) && (q.k[0] === 'x' || q.k === 'coin' ? n < 8 && G.players.some(p => dist(p, q) < 130) && ++n : true)) txt(PKN[q.k], q.x, q.y + 13, q.k[0] === 'x' || q.k === 'coin' ? 11 : 14, '#fff'); }

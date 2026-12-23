@@ -33,10 +33,11 @@ function castInput(p, K, dt) {
   if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
   if (anyKey(H.ks)) return; p.hold = null;
   if (H.k === 'ult') { if (p.ult <= 0) { useUlt(p); p.ult = ultMax(p); } else sfx('no'); return; }
-  if (p.sk[H.k]) { p.aimS[H.k] = H.m ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
+  if (p.sk[H.k]) { p.aimS[H.k] = H.m || holdVec(H) ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
 }
 // 瞄準點:滑鼠位置(不超過範圍),或最近的敵人,或面對的方向
 function aimAt(p, H, R) {
+  const v = holdVec(H); if (v) { const a = Math.atan2(v.y, v.x), d = R * Math.hypot(v.x, v.y); return { x: p.x + Math.cos(a) * d, y: p.y - 10 + Math.sin(a) * d, h: 0, a }; }
   if (H.m) { const m = mouseW(), a = Math.atan2(m.y - (p.y - 10), m.x - p.x), d = Math.min(R, Math.hypot(m.x - p.x, m.y - p.y + 10)); return { x: p.x + Math.cos(a) * d, y: p.y - 10 + Math.sin(a) * d, h: 0, a }; }
   const e = nearestEnemy(p.x, p.y - 22, R); return e ? { x: e.x, y: e.y, h: 0, a: angTo(p, e) } : { x: p.x + Math.cos(p.aim) * 180, y: p.y + Math.sin(p.aim) * 180, h: 0, a: p.aim, none: 1 };
 }

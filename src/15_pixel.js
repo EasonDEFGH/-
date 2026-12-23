@@ -52,7 +52,7 @@ function pline(pts, c, w) { wPix(); X.fillStyle = c; const h = w >> 1; for (let 
 function prect(x, y, w, h, f, s) { wPix(); const a = Math.round(x * ART + WTX), b = Math.round(y * ART + WTY), c = Math.max(1, Math.round(w * ART)), d = Math.max(1, Math.round(h * ART)); if (s) { X.fillStyle = s; X.fillRect(a - 1, b - 1, c + 2, d + 2); } X.fillStyle = f; X.fillRect(a, b, c, d); wBase(); }
 // 介面的方框:階梯狀圓角
 function steprr(x, y, w, h, r, f, st) {
-  const u = PN / PX / (TK === PX ? 1 : US), n = r < 4 ? 0 : r < 9 || h < u * 7 ? 1 : 2; X.beginPath();
+  const u = PN / TK, n = r < 4 ? 0 : r < 9 || h < u * 7 ? 1 : 2; X.beginPath();
   if (!n) X.rect(x, y, w, h); else { const a = u, b = u * n, P = n > 1 ? [b, 0, w - b, 0, w - b, a, w - a, a, w - a, b, w, b, w, h - b, w - a, h - b, w - a, h - a, w - b, h - a, w - b, h, b, h, b, h - a, a, h - a, a, h - b, 0, h - b, 0, b, a, b, a, a, b, a] : [a, 0, w - a, 0, w - a, a, w, a, w, h - a, w - a, h - a, w - a, h, a, h, a, h - a, 0, h - a, 0, a, a, a]; for (let i = 0; i < P.length; i += 2) X.lineTo(x + P[i], y + P[i + 1]); X.closePath(); }
   if (f) { X.fillStyle = f; X.fill(); } if (st) { X.lineJoin = 'miter'; X.stroke(); X.lineJoin = 'round'; }
 }

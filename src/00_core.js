@@ -31,8 +31,13 @@ let VW = 1280, VH = 720, PX = 1, US = 1, UX = 0, UY = 0;
 let resScale = 1;
 const ART = 0.375; // 1 個邏輯單位 = 幾個像素點(畫面大約 270 點高)
 let PN = 3;        // 1 個像素點放大成幾個螢幕像素(一定是整數)
+let TOUCH = false, PORT = false; try { TOUCH = matchMedia('(pointer:coarse)').matches; } catch (e) { }
+// 手機直著拿時把畫面轉 90 度,所以不用解除螢幕旋轉鎖定也能橫著玩
+const scrPos = (x, y) => PORT ? [y / innerHeight, 1 - x / innerWidth] : [x / innerWidth, y / innerHeight];
 function resize() {
-  const w = Math.max(320, innerWidth), h = Math.max(240, innerHeight), asp = w / h, dev = h * (window.devicePixelRatio || 1);
+  PORT = TOUCH && innerHeight > innerWidth; const sw = PORT ? innerHeight : innerWidth, sh = PORT ? innerWidth : innerHeight;
+  cv.style.width = sw + 'px'; cv.style.height = sh + 'px'; cv.style.transform = PORT ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : 'none';
+  const w = Math.max(320, sw), h = Math.max(240, sh), asp = w / h, dev = h * (window.devicePixelRatio || 1);
   VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
   const want = dev / VH / ART, n0 = clamp(Math.round(want), 2, 4); if (want > 1.5 && want < 4.5) VH = dev / (n0 * ART); VW = VH * asp;
   PN = clamp(Math.round(n0 * resScale), 2, n0); const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
@@ -68,7 +73,7 @@ function textSprite(str, size, color, stroke) {
 // align: 0 左, 0.5 中, 1 右;y 為文字中線
 function txt(str, x, y, size = 18, color = '#fff', align = 0.5, stroke = OUT) {
   str = String(str); if (!str) return 0;
-  if (WM) { TXQ.push([str, x, y, size, color, align, stroke]); return 0; }
+  if (WM) { TXQ.push([str, x, y, TOUCH ? size * 1.25 : size, color, align, stroke]); return 0; }
   const s = textSprite(str, size, color, stroke || ''), m = X.getTransform();
   if (Math.abs(m.a - s.k) < 0.004 && !m.b) { X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(s.c, Math.round((x - s.w * align) * m.a + m.e), Math.round((y - s.h / 2) * m.a + m.f), s.c.width * s.st, s.c.height * s.st); X.setTransform(m); }
   else { X.imageSmoothingEnabled = true; X.drawImage(s.c, x - s.w * align, y - s.h / 2, s.c.width * s.st / s.k, s.c.height * s.st / s.k); }
@@ -110,17 +115,17 @@ function codeOf(e) {
 addEventListener('keydown', e => {
   const c = codeOf(e);
   if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(c)) return;
-  e.preventDefault(); initAudio();
+  e.preventDefault(); initAudio(); if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
   if (!keys[c]) pressed[c] = true;
   keys[c] = true;
 });
 addEventListener('keyup', e => { keys[codeOf(e)] = false; });
-function clearInput() { mouse.down = false; for (const k in keys) keys[k] = false; for (const k in pressed) delete pressed[k]; }
+function clearInput() { mouse.down = false; clearTouch(); for (const k in keys) keys[k] = false; for (const k in pressed) delete pressed[k]; }
 addEventListener('blur', () => { clearInput(); if (typeof onBlur === 'function') onBlur(); });
 function mousePos(e) {
-  mouse.fx = e.clientX / innerWidth; mouse.fy = e.clientY / innerHeight;
-  mouse.x = ((e.clientX / innerWidth) * VW - UX) / US;
-  mouse.y = ((e.clientY / innerHeight) * VH - UY) / US;
+  [mouse.fx, mouse.fy] = scrPos(e.clientX, e.clientY);
+  mouse.x = (mouse.fx * VW - UX) / US;
+  mouse.y = (mouse.fy * VH - UY) / US;
 }
 addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; });
 addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; initAudio(); } });

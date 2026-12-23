@@ -2,11 +2,11 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>怪物大亂鬥</title>
 <style>
-html,body{margin:0;height:100%;background:#14101c;overflow:hidden}
-canvas{display:block;width:100vw;height:100vh;outline:none}
+html,body{margin:0;height:100%;background:#14101c;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;left:0;top:0;transform-origin:0 0;touch-action:none;outline:none}
 </style>
 </head>
 <body>
@@ -47,8 +47,13 @@ let VW = 1280, VH = 720, PX = 1, US = 1, UX = 0, UY = 0;
 let resScale = 1;
 const ART = 0.375; // 1 個邏輯單位 = 幾個像素點(畫面大約 270 點高)
 let PN = 3;        // 1 個像素點放大成幾個螢幕像素(一定是整數)
+let TOUCH = false, PORT = false; try { TOUCH = matchMedia('(pointer:coarse)').matches; } catch (e) { }
+// 手機直著拿時把畫面轉 90 度,所以不用解除螢幕旋轉鎖定也能橫著玩
+const scrPos = (x, y) => PORT ? [y / innerHeight, 1 - x / innerWidth] : [x / innerWidth, y / innerHeight];
 function resize() {
-  const w = Math.max(320, innerWidth), h = Math.max(240, innerHeight), asp = w / h, dev = h * (window.devicePixelRatio || 1);
+  PORT = TOUCH && innerHeight > innerWidth; const sw = PORT ? innerHeight : innerWidth, sh = PORT ? innerWidth : innerHeight;
+  cv.style.width = sw + 'px'; cv.style.height = sh + 'px'; cv.style.transform = PORT ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : 'none';
+  const w = Math.max(320, sw), h = Math.max(240, sh), asp = w / h, dev = h * (window.devicePixelRatio || 1);
   VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
   const want = dev / VH / ART, n0 = clamp(Math.round(want), 2, 4); if (want > 1.5 && want < 4.5) VH = dev / (n0 * ART); VW = VH * asp;
   PN = clamp(Math.round(n0 * resScale), 2, n0); const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
@@ -84,7 +89,7 @@ function textSprite(str, size, color, stroke) {
 // align: 0 左, 0.5 中, 1 右;y 為文字中線
 function txt(str, x, y, size = 18, color = '#fff', align = 0.5, stroke = OUT) {
   str = String(str); if (!str) return 0;
-  if (WM) { TXQ.push([str, x, y, size, color, align, stroke]); return 0; }
+  if (WM) { TXQ.push([str, x, y, TOUCH ? size * 1.25 : size, color, align, stroke]); return 0; }
   const s = textSprite(str, size, color, stroke || ''), m = X.getTransform();
   if (Math.abs(m.a - s.k) < 0.004 && !m.b) { X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(s.c, Math.round((x - s.w * align) * m.a + m.e), Math.round((y - s.h / 2) * m.a + m.f), s.c.width * s.st, s.c.height * s.st); X.setTransform(m); }
   else { X.imageSmoothingEnabled = true; X.drawImage(s.c, x - s.w * align, y - s.h / 2, s.c.width * s.st / s.k, s.c.height * s.st / s.k); }
@@ -126,17 +131,17 @@ function codeOf(e) {
 addEventListener('keydown', e => {
   const c = codeOf(e);
   if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(c)) return;
-  e.preventDefault(); initAudio();
+  e.preventDefault(); initAudio(); if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
   if (!keys[c]) pressed[c] = true;
   keys[c] = true;
 });
 addEventListener('keyup', e => { keys[codeOf(e)] = false; });
-function clearInput() { mouse.down = false; for (const k in keys) keys[k] = false; for (const k in pressed) delete pressed[k]; }
+function clearInput() { mouse.down = false; clearTouch(); for (const k in keys) keys[k] = false; for (const k in pressed) delete pressed[k]; }
 addEventListener('blur', () => { clearInput(); if (typeof onBlur === 'function') onBlur(); });
 function mousePos(e) {
-  mouse.fx = e.clientX / innerWidth; mouse.fy = e.clientY / innerHeight;
-  mouse.x = ((e.clientX / innerWidth) * VW - UX) / US;
-  mouse.y = ((e.clientY / innerHeight) * VH - UY) / US;
+  [mouse.fx, mouse.fy] = scrPos(e.clientX, e.clientY);
+  mouse.x = (mouse.fx * VW - UX) / US;
+  mouse.y = (mouse.fy * VH - UY) / US;
 }
 addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; });
 addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; initAudio(); } });
@@ -629,7 +634,7 @@ function pline(pts, c, w) { wPix(); X.fillStyle = c; const h = w >> 1; for (let 
 function prect(x, y, w, h, f, s) { wPix(); const a = Math.round(x * ART + WTX), b = Math.round(y * ART + WTY), c = Math.max(1, Math.round(w * ART)), d = Math.max(1, Math.round(h * ART)); if (s) { X.fillStyle = s; X.fillRect(a - 1, b - 1, c + 2, d + 2); } X.fillStyle = f; X.fillRect(a, b, c, d); wBase(); }
 // 介面的方框:階梯狀圓角
 function steprr(x, y, w, h, r, f, st) {
-  const u = PN / PX / (TK === PX ? 1 : US), n = r < 4 ? 0 : r < 9 || h < u * 7 ? 1 : 2; X.beginPath();
+  const u = PN / TK, n = r < 4 ? 0 : r < 9 || h < u * 7 ? 1 : 2; X.beginPath();
   if (!n) X.rect(x, y, w, h); else { const a = u, b = u * n, P = n > 1 ? [b, 0, w - b, 0, w - b, a, w - a, a, w - a, b, w, b, w, h - b, w - a, h - b, w - a, h - a, w - b, h - a, w - b, h, b, h, b, h - a, a, h - a, a, h - b, 0, h - b, 0, b, a, b, a, a, b, a] : [a, 0, w - a, 0, w - a, a, w, a, w, h - a, w - a, h - a, w - a, h, a, h, a, h - a, 0, h - a, 0, a, a, a]; for (let i = 0; i < P.length; i += 2) X.lineTo(x + P[i], y + P[i + 1]); X.closePath(); }
   if (f) { X.fillStyle = f; X.fill(); } if (st) { X.lineJoin = 'miter'; X.stroke(); X.lineJoin = 'round'; }
 }
@@ -1310,6 +1315,7 @@ function updatePlayer(p, dt) {
   const K = G.players.length === 1 ? KMSOLO : KM[p.i];
   for (const k of ['inv', 'star', 'gun', 'hurtT', 'slow', 'dashCd', 'swT', 'cmbT', 'dashB']) if (p[k] > 0) p[k] -= dt;
   let mx = (anyKey(K.right) ? 1 : 0) - (anyKey(K.left) ? 1 : 0), my = (anyKey(K.down) ? 1 : 0) - (anyKey(K.up) ? 1 : 0); if (p.bot) { mx = p.bot.x; my = p.bot.y; } if (mx && my) { mx *= 0.7071; my *= 0.7071; }
+  if (p.i === 0 && !p.bot) { const j = joyDir(); if (j) [mx, my] = j; }
   if (p.down) { reviveTick(p, dt); return; }
   if (p.s.tr.crowd && (p.crT = (p.crT || 0) - dt) <= 0) { p.crT = 0.25; p.crowd = 0; eachNear(p.x, p.y - 14, 180, () => { p.crowd++; }); }
   p.mx = mx; p.my = my; if (mx) p.face = mx > 0 ? 1 : -1;
@@ -1579,10 +1585,11 @@ function castInput(p, K, dt) {
   if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
   if (anyKey(H.ks)) return; p.hold = null;
   if (H.k === 'ult') { if (p.ult <= 0) { useUlt(p); p.ult = ultMax(p); } else sfx('no'); return; }
-  if (p.sk[H.k]) { p.aimS[H.k] = H.m ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
+  if (p.sk[H.k]) { p.aimS[H.k] = H.m || holdVec(H) ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
 }
 // 瞄準點:滑鼠位置(不超過範圍),或最近的敵人,或面對的方向
 function aimAt(p, H, R) {
+  const v = holdVec(H); if (v) { const a = Math.atan2(v.y, v.x), d = R * Math.hypot(v.x, v.y); return { x: p.x + Math.cos(a) * d, y: p.y - 10 + Math.sin(a) * d, h: 0, a }; }
   if (H.m) { const m = mouseW(), a = Math.atan2(m.y - (p.y - 10), m.x - p.x), d = Math.min(R, Math.hypot(m.x - p.x, m.y - p.y + 10)); return { x: p.x + Math.cos(a) * d, y: p.y - 10 + Math.sin(a) * d, h: 0, a }; }
   const e = nearestEnemy(p.x, p.y - 22, R); return e ? { x: e.x, y: e.y, h: 0, a: angTo(p, e) } : { x: p.x + Math.cos(p.aim) * 180, y: p.y + Math.sin(p.aim) * 180, h: 0, a: p.aim, none: 1 };
 }
@@ -1603,6 +1610,73 @@ function drawRange(p) {
 }
 // 滑鼠指到的世界座標
 const mouseW = () => ({ x: G.cam.x + (mouse.fx - 0.5) * VW / G.cam.z, y: G.cam.y + (mouse.fy - 0.5) * VH / G.cam.z });
+
+// ===== 53_touch.js =====
+// ---------- 手機觸控:左手搖桿、右手按鈕,技能按住拖曳瞄準、放開施放 ----------
+const TCH = new Map(), TV = {}; // TCH:目前按著的手指;TV:每個技能鈕拖曳的方向(長度 0~1)
+let JOY = null, TBTN = [];      // JOY:搖桿 {bx,by,x,y};TBTN:畫面上的按鈕(每幀由 HUD 更新)
+const hudScale = () => US * (TOUCH ? 1.25 : 1), CANCEL = (W, H) => [W - 70, H - 330, 38];
+KM[0].dash.push('TDash'); KM[0].act.push('TAct'); KM[0].ult.push('TUlt'); KM[0].atk.push('TAtk'); KM[0].sk.forEach((a, i) => a.push('TSk' + i));
+for (const k in KM[0]) KMSOLO[k] = k === 'sk' ? KM[0].sk.map((a, i) => a.concat(KM[1].sk[i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
+const holdVec = H => { const k = H.ks.find(k => TV[k]); return k ? TV[k] : null; };
+const isAimKey = k => k === 'TUlt' || k.startsWith('TSk');
+const touchAiming = () => { for (const t of TCH.values()) if (t.k && isAimKey(t.k) && G.players[0] && G.players[0].hold) return true; return false; };
+function clearTouch() { TCH.clear(); JOY = null; }
+function touchHud(t) { const [fx, fy] = scrPos(t.clientX, t.clientY), s = hudScale(); return { x: fx * VW / s, y: fy * VH / s }; }
+function onCancelBtn(q) { const [x, y, r] = CANCEL(VW / hudScale(), VH / hudScale()); return Math.hypot(q.x - x, q.y - y) < r + 14; }
+function touchStart(e) {
+  e.preventDefault(); initAudio(); if (!TOUCH) { TOUCH = true; resize(); }
+  for (const t of e.changedTouches) {
+    const q = touchHud(t), o = { sx: q.x, sy: q.y };
+    if (G.ui) { o.ui = 1; mousePos(t); mouse.moved = true; TCH.set(t.identifier, o); continue; }
+    let b = null, bd = 1e9; for (const c of TBTN) { const d = Math.hypot(c.x - q.x, c.y - q.y) - c.r; if (d < 10 && d < bd) { bd = d; b = c; } }
+    if (b) { o.k = b.k; delete TV[b.k]; if (!keys[b.k]) pressed[b.k] = true; keys[b.k] = true; }
+    else if (q.x < VW / hudScale() * 0.5 && !JOY) { o.joy = 1; JOY = { bx: q.x, by: q.y, x: 0, y: 0 }; }
+    TCH.set(t.identifier, o);
+  }
+}
+function touchMove(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const o = TCH.get(t.identifier); if (!o) continue; const q = touchHud(t), dx = q.x - o.sx, dy = q.y - o.sy;
+    if (o.ui) { if (Math.abs(dy) > 60) { mouse.wheel -= Math.sign(dy); o.sy = q.y; o.drag = 1; } else if (Math.hypot(dx, dy) > 30) o.drag = 1; }
+    else if (o.joy && JOY) { let x = q.x - JOY.bx, y = q.y - JOY.by; const l = Math.hypot(x, y), R = 72; if (l > R) { JOY.bx += x * (1 - R / l); JOY.by += y * (1 - R / l); x *= R / l; y *= R / l; } JOY.x = x / R; JOY.y = y / R; }
+    else if (o.k && isAimKey(o.k)) { const l = Math.hypot(dx, dy); if (l > 16) { const m = Math.min(1, l / 100) / l; TV[o.k] = { x: dx * m, y: dy * m }; } o.cancel = onCancelBtn(q); }
+  }
+}
+function touchEnd(e) {
+  e.preventDefault(); initAudio(); const off = e.type === 'touchcancel';
+  for (const t of e.changedTouches) {
+    const o = TCH.get(t.identifier); if (!o) continue; TCH.delete(t.identifier);
+    if (o.ui) { if (G.ui && !o.drag && !off) { mousePos(t); mouse.moved = true; mouse.click = true; } }
+    else if (o.joy) JOY = null;
+    else if (o.k) { if ((o.cancel || off) && G.players[0]) { G.players[0].hold = null; delete pressed[o.k]; } keys[o.k] = false; }
+  }
+}
+for (const [n, f] of [['touchstart', touchStart], ['touchmove', touchMove], ['touchend', touchEnd], ['touchcancel', touchEnd]]) cv.addEventListener(n, f, { passive: false });
+// 搖桿的移動方向(推一點就走,推到底全速)
+function joyDir() { if (!JOY) return null; const l = Math.hypot(JOY.x, JOY.y); if (l < 0.18) return null; const v = l > 0.6 ? 1 : 0.55; return [JOY.x / l * v, JOY.y / l * v]; }
+// 觸控版的按鈕位置
+const touchPad = (W, H) => ({ atk: [W - 84, H - 84, 54], sk: [[W - 234, H - 84], [W - 214, H - 159], [W - 159, H - 214], [W - 84, H - 234]], ult: [W - 246, H - 246, 42], dash: [W - 322, H - 84, 36], act: [W - 322, H - 172, 40] });
+function touchHUD(W, H) {
+  TBTN = []; const p = G.players[0], add = (x, y, r, k) => TBTN.push({ x, y, r, k }), T = touchPad(W, H), run = G.scene === 'run';
+  const round = (x, y, r, ic, label, c, k, sc = 1) => { X.lineWidth = 4; X.strokeStyle = c; rr(X, x - r, y - r, r * 2, r * 2, 12, 'rgba(74,58,104,.85)'); if (ic) ds(icon(ic), x, y - (label ? 5 : 0), r / 34 * sc); if (label) txt(label, x, y + r - 11, 14, '#fff'); add(x, y, r, k); };
+  const py = run ? 122 : 34, px = run ? 262 : 292; X.lineWidth = 3; X.strokeStyle = OUT; rr(X, px - 25, py - 25, 50, 50, 10, 'rgba(36,28,52,.88)'); X.fillStyle = '#fff'; X.fillRect(px - 10, py - 11, 7, 22); X.fillRect(px + 3, py - 11, 7, 22); add(px, py, 25, 'KeyP');
+  rr(X, px + 35, py - 25, 50, 50, 10, 'rgba(36,28,52,.88)'); ds(icon('bag'), px + 60, py, 0.6); add(px + 60, py, 25, 'KeyB');
+  if (p && !p.down) {
+    const dc = Math.max(0, p.dashCd); X.globalAlpha = dc > 0 ? 0.5 : 1; round(...T.dash, 'dash', '衝刺', dc > 0 ? '#6b6480' : '#6fd6ff', 'TDash'); X.globalAlpha = 1;
+    if (p.near || p.nearItem) round(...T.act, p.nearItem ? 'bag' : 'gift', p.nearItem ? '換上' : '互動', '#ffe14d', 'TAct');
+    if (run) { T.sk.forEach(([x, y], i) => { if (manSkill() && slots(p)[i]) add(x, y, 36, 'TSk' + i); }); add(...T.ult, 'TUlt'); } add(...T.atk, 'TAtk');
+    if (keys.TAtk && pressed.TAtk && !manAtk()) toast('普攻現在是自動,到「暫停 → 設定」可以改手動', '#ffe9a8');
+  }
+  const J = JOY || { bx: 140, by: H - 130, x: 0, y: 0 }; X.globalAlpha = JOY ? 0.75 : 0.35; X.lineWidth = 4; X.strokeStyle = '#fff'; el(X, J.bx, J.by, 76, 76, 'rgba(36,28,52,.5)'); el(X, J.bx + J.x * 60, J.by + J.y * 60, 32, 32, '#d9d0f0'); X.globalAlpha = 1; X.strokeStyle = OUT; X.lineWidth = 3;
+  if (touchAiming()) { const [x, y, r] = CANCEL(W, H), on = [...TCH.values()].some(t => t.cancel); X.strokeStyle = on ? '#fff' : OUT; rr(X, x - r, y - r, r * 2, r * 2, 12, on ? '#ff3a4a' : 'rgba(192,69,90,.9)'); txt('取消', x, y, 19, '#fff'); X.strokeStyle = OUT; }
+}
+function touchHelp() {
+  dim(); panel(110, 60, 1060, 610, '手機操作說明');
+  [['mspd', '左半邊:按住拖曳就是搖桿,控制移動'], ['star', '技能鈕:點一下自動瞄準;按住拖曳可以自己瞄準,放開才施放'], ['lock', '不想放了?把手指拖到紅色「取消」再放開'], ['dash', '衝刺:短時間無敵,拿來躲攻擊'], ['gift', '靠近寶箱、商店、裝備時會出現黃色按鈕,點它'], ['crit', '地上出現紅色區域代表快要被打,趕快離開'], ['exp', '撿藍色寶石升級,三選一直接點'], ['gear', '左上角可以暫停和開背包;普攻、技能要自動或手動在設定裡改']].forEach(([i, s], n) => { ds(icon(i), 175, 138 + n * 54, 0.75); txt(s, 220, 139 + n * 54, 25, '#fff', 0); });
+  btn('back', 520, 584, 240, 64, '知道了', closeUI, { c: '#4caf50', size: 26 });
+}
 
 // ===== 60_run.js =====
 // ---------- 關卡流程 ----------
@@ -1766,7 +1840,7 @@ const DRAW = [
     if (skillOn(p, 'drone')) { const n = p.sk.drone > 5 ? 4 : p.sk.drone > 3 ? 2 : 1; for (let i = 0; i < n; i++) { const a = G.t * 1.6 + i * TAU / n; ds(icon('drone'), p.x + Math.cos(a) * 52, p.y - 66 + Math.sin(a) * 16, 0.48); } } },
   o => { X.strokeStyle = OUT; X.lineWidth = 3; rr(X, o.x - 31, o.y - 62, 62, 54, 4, '#5a5568'); for (const x of [-19, 0, 19]) rr(X, o.x + x - 5, o.y - 72, 10, 66, 3, '#aeb8cc'); },
 ];
-const keyName = (p, w) => p.i || w === 2 ? { act: '/', dash: 'Enter', ult: '.', atk: ',', sk: ['K', 'L', ';', '\''] } : { act: 'E', dash: '空白鍵', ult: 'Q', atk: G.players.length > 1 ? 'G' : 'J', sk: ['1', '2', '3', '4'] };
+const keyName = (p, w) => TOUCH ? { act: '點', dash: '', ult: '', atk: '普攻', sk: ['', '', '', ''] } : p.i || w === 2 ? { act: '/', dash: 'Enter', ult: '.', atk: ',', sk: ['K', 'L', ';', '\''] } : { act: 'E', dash: '空白鍵', ult: 'Q', atk: G.players.length > 1 ? 'G' : 'J', sk: ['1', '2', '3', '4'] };
 function drawLabels(vis) {
   const near = o => G.players.some(p => Math.abs(p.x - o.x) < 210 && Math.abs(p.y - o.y) < 170);
   if (OPT.labels) { for (const o of G.props) if (o.lab && !o.bld && vis(o) && near(o) && !G.players.some(p => p.near === o)) txt(o.lab, o.x, o.y + 13, 14, o.k === 'barrel' ? '#ff9a8a' : '#fff'); let n = 0; for (const q of G.picks) if (q.k !== 'item' && vis(q) && (q.k[0] === 'x' || q.k === 'coin' ? n < 8 && G.players.some(p => dist(p, q) < 130) && ++n : true)) txt(PKN[q.k], q.x, q.y + 13, q.k[0] === 'x' || q.k === 'coin' ? 11 : 14, '#fff'); }
@@ -1833,11 +1907,12 @@ const P = {
   title() {
     titleBg(); const has = !!SV.stat.runs || SV.tut.base; txt('怪物大亂鬥', 640, 118, 92, '#ffe14d'); txt('打怪・撿裝備・變超強|一個人玩,或兩個人用同一台電腦一起玩'.split('|')[1], 640, 194, 21, '#fff');
     const go = c => { SV.coop = c; saveGame(); if (SV.tut.base) enterBase(), (G.ui = SV.tut.base ? G.ui : null); else { openUI('heroes', { first: 1 }); } if (SV.tut.base && G.scene === 'base' && G.ui !== 'help') G.ui = null; };
-    btn('one', 390, 246, 240, 84, '單人遊玩', () => go(false), { c: '#e0573a', size: 28, sub: has ? '繼續目前的進度' : '自己一個人冒險' }); btn('two', 650, 246, 240, 84, '雙人合作', () => go(true), { c: '#3a7bd0', size: 28, sub: '同一個鍵盤,兩個人' });
+    btn('one', 390, 246, 240, 84, '單人遊玩', () => go(false), { c: '#e0573a', size: 28, sub: has ? '繼續目前的進度' : '自己一個人冒險' }); btn('two', 650, 246, 240, 84, '雙人合作', () => go(true), { c: '#3a7bd0', size: 28, sub: TOUCH ? '要用電腦鍵盤玩' : '同一個鍵盤,兩個人', dis: TOUCH, why: '雙人合作要用電腦鍵盤玩' });
     btn('imp', 390, 344, 240, 54, '匯入存檔', () => fileEl.click(), { icon: 'disk', c: '#51466e', size: 20 }); btn('hlp', 650, 344, 240, 54, '操作說明', () => pushUI('help'), { icon: 'book', c: '#51466e', size: 20 }); btn('set', 390, 410, 240, 54, '設定', () => pushUI('settings'), { icon: 'gear', c: '#51466e', size: 20 }); btn('new', 650, 410, 240, 54, '重新開始', () => pushUI('confirm', { t: '確定要刪除目前進度,從頭開始嗎?', s: '建議先下載存檔', yes: '刪掉重來', fn: () => { SV = newSave(); saveGame(); G.ui = 'title'; ui.stack = []; resetUI(); toast('已經重新開始'); } }), { c: '#51466e', size: 20, dis: !has, why: '目前還沒有進度' });
-    if (!saveOK) txt('注意:這台電腦不能自動存檔,離開前請記得「下載存檔」', 640, 486, 18, '#ff8a8a'); foot('用 WASD 或方向鍵選擇,空白鍵或 Enter 確定,也可以用滑鼠點');
+    if (!saveOK) txt('注意:這台電腦不能自動存檔,離開前請記得「下載存檔」', 640, 486, 18, '#ff8a8a'); if (!TOUCH) foot('用 WASD 或方向鍵選擇,空白鍵或 Enter 確定,也可以用滑鼠點');
   },
   help() {
+    if (TOUCH) return touchHelp();
     dim(); panel(110, 60, 1060, 610, '操作說明'); const K = (k, x, y, w = 46) => { X.lineWidth = 3; X.strokeStyle = OUT; rr(X, x, y + 4, w, 42, 8, '#a89fc0'); rr(X, x, y, w, 40, 8, '#fff'); txt(k, x + w / 2, y + 21, k.length > 2 ? 15 : 19, OUT, 0.5, ''); };
     for (const [i, x] of [140, 655].entries()) { box(x, 105, 485, 276, i ? '#2c4a72' : '#72402c'); ds(heroSpr(SV.p[i], 0), x + 58, 196, 0.95); txt(i ? '2P(右邊玩家)' : '1P(左邊玩家)', x + 104, 132, 22, i ? '#8fd0ff' : '#ffb08a', 0); const a = i ? ['▲', '◀', '▼', '▶'] : ['W', 'A', 'S', 'D']; K(a[0], x + 178, 152); K(a[1], x + 128, 202); K(a[2], x + 178, 202); K(a[3], x + 228, 202); txt('移動', x + 201, 266, 18); K(i ? 'Enter' : '空白鍵', x + 296, 152, 92); txt('衝刺(無敵)', x + 398, 173, 15, '#fff', 0); K(i ? '/' : 'E', x + 296, 202, 46); txt('互動 / 開箱 / 換裝', x + 352, 223, 15, '#fff', 0); K(i ? '.' : 'Q', x + 296, 252, 46); txt('放大招', x + 352, 273, 15, '#fff', 0); (i ? ['K', 'L', ';', '\''] : ['1', '2', '3', '4']).forEach((k, j) => K(k, x + 20 + j * 50, 302)); txt('放技能', x + 226, 323, 15, '#fff', 0); K(i ? ',' : 'G', x + 296, 302, 46); txt('手動普攻', x + 352, 323, 15, '#fff', 0); txt(i ? '數字鍵盤也行:0 衝刺 1 互動 2 大招 3 普攻 4~7 技能' : '一個人玩:普攻是 J 或滑鼠左鍵,技能也能按 K L ; \'', x + 242, 364, 14, '#ffe9a8'); }
     const tip = [['atk', '普攻可以自動或手動(按 R 切換),手動傷害多 20%'], ['exp', '按住技能鍵會顯示範圍,放開才施放(一個人玩可用滑鼠瞄準)'], ['gift', '看到裝備按互動鍵馬上換上,沒按的會自動收進背包'], ['crit', '地上出現紅色區域代表快要被打,趕快離開'], ['bomb', '紅色爆炸桶可以踢向敵人,箱子打破會掉東西'], ['revive', '隊友倒地時,站在旁邊按住互動鍵把他救起來']]; tip.forEach((t, i) => { const x = 150 + (i % 2) * 510, y = 418 + Math.floor(i / 2) * 50; ds(icon(t[0]), x + 16, y, 0.56); txt(t[1], x + 42, y + 1, 17, '#fff', 0); });
@@ -1861,7 +1936,7 @@ const P = {
     ['1. 按「下載存檔」,檔案會出現在電腦的「下載」資料夾', '2. 把檔案複製到隨身碟', '3. 到另一台電腦打開遊戲,按「匯入存檔」選那個檔案', '壞掉或不對的檔案不會蓋掉你目前的進度'].forEach((s, i) => txt(s, 300, 446 + i * 34, 18, i < 3 ? '#fff' : '#6fe87a', 0));
   },
   heroes() {
-    dim(); panel(60, 50, 1160, 620, '選角色'); const L = SV.coop ? [0, 1] : [0], slot = SV.coop ? ui.hero % 2 : 0; btn('co', 90, 84, 230, 46, SV.coop ? '目前:雙人合作' : '目前:單人遊玩', () => { SV.coop = !SV.coop; ui.hero = 0; refreshParty(); }, { c: '#3a7bd0', size: 18 }); L.forEach(i => btn('sl' + i, 340 + i * 220, 84, 210, 46, (i + 1) + 'P:' + HEROES[SV.p[i]].n, () => { ui.hero = i; }, { c: slot === i ? '#e07a3a' : '#51466e', size: 18 })); if (SV.coop) txt('先點 1P 或 2P,再選角色', 790, 108, 16, '#ffe9a8', 0);
+    dim(); panel(60, 50, 1160, 620, '選角色'); const L = SV.coop ? [0, 1] : [0], slot = SV.coop ? ui.hero % 2 : 0; btn('co', 90, 84, 230, 46, SV.coop ? '目前:雙人合作' : '目前:單人遊玩', () => { SV.coop = !SV.coop; ui.hero = 0; refreshParty(); }, { c: '#3a7bd0', size: 18, dis: TOUCH, why: '雙人合作要用電腦鍵盤玩' }); L.forEach(i => btn('sl' + i, 340 + i * 220, 84, 210, 46, (i + 1) + 'P:' + HEROES[SV.p[i]].n, () => { ui.hero = i; }, { c: slot === i ? '#e07a3a' : '#51466e', size: 18 })); if (SV.coop) txt('先點 1P 或 2P,再選角色', 790, 108, 16, '#ffe9a8', 0);
     HEROK.forEach((h, i) => { const H = HEROES[h], x = 90 + (i % 4) * 180, y = 146 + Math.floor(i / 4) * 236, own = SV.own[h], who = L.findIndex(q => SV.p[q] === h); const f = btn('h' + h, x, y, 170, 226, '', () => { if (!own) { if (SV.coins < H.cost) { sfx('no'); toast('金幣不夠(需要 ' + H.cost + ')', '#ff8a8a'); return; } SV.coins -= H.cost; SV.own[h] = 1; sfx('win'); toast('解鎖 ' + H.n + '!', '#ffe14d'); saveGame(); return; } if (SV.p[1 - slot] === h) { SV.p[1 - slot] = SV.p[slot]; } SV.p[slot] = h; refreshParty(); if (SV.coop && slot === 0 && G.arg.first) ui.hero = 1; }, { c: own ? '#51466e' : '#352c4a', flat: 1 }); if (f || !ui.hv) ui.hv = h; if (!own) X.globalAlpha = 0.45; ds(heroSpr(h, 0), x + 85, y + 142, 1.28); X.globalAlpha = 1; txt(H.n, x + 85, y + 170, 21, H.c === '#5a68c0' ? '#9aa8ff' : H.c); txt(own ? 'Lv.' + SV.lv[h].l : '解鎖 ' + H.cost + ' 金幣', x + 85, y + 198, 16, own ? '#cfc6e6' : '#ffe14d'); if (who >= 0) { box(x + 8, y + 8, 40, 28, who ? '#3a7bd0' : '#e0573a', 8); txt((who + 1) + 'P', x + 28, y + 23, 17); } });
     const h = ui.hv, H = HEROES[h]; box(820, 146, 370, 410, '#3a3052'); txt(H.n, 840, 174, 26, '#fff', 0); txt('擅長' + H.like + '武器(攻擊 +15%)', 840, 206, 16, '#6fe87a', 0); txt('大招:' + H.u, 840, 234, 19, '#ffe14d', 0); para(H.ud, 840, 258, 16, '#fff', 330); txt('招牌技能:' + SKILLS[H.s].n + '(開場就會)', 840, 284, 16, '#ff9ae6', 0); ds(icon(SKILLS[H.s].i), 1166, 268, 0.7); txt('天生能力:' + Object.entries(H.st).map(([k, v]) => statStr(k, v)).join('、'), 840, 308, 14, '#8fd0ff', 0); statList(h, 840, 334, 340, 2, 13);
     money(820, 604); btn('back', 90, 612, 710, 48, G.arg.first ? '出發!' : '完成', () => { if (G.arg.first) enterBase(); else closeUI(); }, { c: '#4caf50' });
@@ -1896,13 +1971,13 @@ const P = {
     else { ACH.forEach((a, i) => { const v = Math.min(a[4], a[3](SV)), ok = v >= a[4], got = SV.ach[a[0]], x = 66 + (i % 2) * 396, y = 142 + Math.floor(i / 2) * 72; btn('a' + i, x, y, 388, 64, '', () => { if (ok && !got) { SV.ach[a[0]] = 1; SV.coins += a[5]; sfx('win'); toast('成就「' + a[1] + '」獎勵 ' + a[5] + ' 金幣', '#ffe14d'); saveGame(); } }, { flat: 1, c: got ? '#2f5a3a' : ok ? '#e07a3a' : '#51466e' }); txt(a[1], x + 14, y + 20, 18, '#fff', 0); txt(a[2] + '(' + fmt(v) + '/' + fmt(a[4]) + ')', x + 14, y + 45, 14, '#cfc6e6', 0); txt(got ? '已領取' : ok ? '領取 ' + a[5] : a[5] + ' 金幣', x + 376, y + 33, 16, got ? '#6fe87a' : '#ffe14d', 1); }); const s = SV.stat;[['打倒敵人', s.kills], ['打倒頭目', s.boss], ['出發次數', s.runs], ['救出夥伴', s.rescue], ['打破木箱', s.crates], ['引爆油桶', s.barrels], ['開寶箱', s.chests], ['無盡最佳', mmss(SV.best)], ['遊玩時間', Math.round(SV.time / 60) + ' 分鐘']].forEach((r, i) => { txt(r[0], 890, 190 + i * 44, 19, '#cfc6e6', 0); txt(typeof r[1] === 'number' ? fmt(r[1]) : r[1], 1190, 190 + i * 44, 20, '#fff', 1); }); }
   },
   levelup() {
-    const a = G.arg, R = G.run; dim(0.55); txt('升級了!Lv.' + R.plv, 640, 58, 44, '#ffe14d'); const solo = a.sel.length === 1; txt(solo ? '選一個技能(左右選擇,空白鍵確定,或按 1、2、3)' : '1P 用 W/S 選、空白鍵確定|2P 用上下選、Enter 確定'.replace('|', '    '), 640, 102, 18); let left = 0;
+    const a = G.arg, R = G.run; dim(0.55); txt('升級了!Lv.' + R.plv, 640, 58, 44, '#ffe14d'); const solo = a.sel.length === 1; if (TOUCH && mouse.click && ui.t > 0.35 && mouse.y > 548 && mouse.y < 616 && Math.abs(mouse.x - 640) < 150) pressed.TUlt = true; txt(TOUCH ? '點一個技能' : solo ? '選一個技能(左右選擇,空白鍵確定,或按 1、2、3)' : '1P 用 W/S 選、空白鍵確定|2P 用上下選、Enter 確定'.replace('|', '    '), 640, 102, 18); let left = 0;
     a.sel.forEach((s, n) => { const K = solo ? KMSOLO : KM[n]; if (!s.done) { left++; if (ui.t > 0.35) { const pv = anyPressed(solo ? K.left : K.up), nx = anyPressed(solo ? K.right : K.down); if (pv) { s.i = (s.i + s.ch.length - 1) % s.ch.length; sfx('ui'); } if (nx) { s.i = (s.i + 1) % s.ch.length; sfx('ui'); } if (solo && ui.t > 0.6) for (let q = 0; q < 3; q++) if (anyPressed(['Digit' + (q + 1), 'Numpad' + (q + 1)]) && s.ch[q]) { s.i = q; s.go = 1; } if (anyPressed(K.dash) || anyPressed(K.act)) s.go = 1; if (anyPressed(K.ult) && R.reroll > 0) { R.reroll--; s.ch = skillChoices(s.p); s.i = 0; sfx('item'); } } }
       if (!s.ch.length) s.done = true;
       s.ch.forEach((k, i) => { const S = SKILLS[k], l = (S.act ? s.p.sk[k] : s.p.pas && s.p.pas[k]) || 0, w = solo ? 300 : 500, h = solo ? 380 : 140, x = solo ? 640 - s.ch.length * 160 + 10 + i * 320 : 90 + n * 600, y = solo ? 150 : 170 + i * 154, on = s.i === i, hov = mouse.x >= x && mouse.x <= x + w && mouse.y >= y && mouse.y <= y + h; if (!s.done && hov && mouse.moved) s.i = i; if (!s.done && hov && mouse.click && ui.t > 0.35) { s.i = i; s.go = 1; } X.globalAlpha = s.done && !on ? 0.3 : 1; X.lineWidth = on ? 7 : 4; X.strokeStyle = on ? (solo ? '#ffe14d' : n ? '#5cb4ff' : '#ff8a5a') : OUT; const up = on && !s.done ? Math.sin(G.t0 * 6) * 3 - 5 : 0; rr(X, x, y + up, w, h, 18, S.act ? '#6a3f8f' : '#2f6a78'); X.strokeStyle = OUT; X.lineWidth = 3; const mx = l + 1 >= S.max, tag = !l ? '新!' : 'Lv.' + l + ' → ' + (mx ? '滿級' : l + 1);
         if (solo) { ds(icon(S.i), x + 150, y + up + 96, 1.75); txt(mx && S.sup ? S.sup : S.n, x + 150, y + up + 186, 28, mx && S.sup ? '#ff9ae6' : '#fff'); txt(tag, x + 150, y + up + 222, 19, l ? '#6fe87a' : '#ffe14d'); para(skillD(k, l + 1), x + 150, y + up + 262, 19, '#fff', 260, 0.5); txt(S.act ? (manSkill() ? '主動技能・按鍵施放' : '自動攻擊技能') : '能力提升', x + 150, y + up + 346, 15, '#d9c8f0'); box(x + 10, y + up + 10, 34, 34, '#241c34', 8); txt(i + 1, x + 27, y + up + 28, 19); } else { ds(icon(S.i), x + 70, y + up + 70, 1.35); txt(mx && S.sup ? S.sup : S.n, x + 140, y + up + 34, 25, '#fff', 0); txt(tag, x + w - 18, y + up + 34, 17, l ? '#6fe87a' : '#ffe14d', 1); para(skillD(k, l + 1), x + 140, y + up + 74, 18, '#fff', 330); } X.globalAlpha = 1; });
       if (!solo) { txt((n + 1) + 'P ' + HEROES[s.p.h].n, 340 + n * 600, 146, 22, n ? '#5cb4ff' : '#ff8a5a'); if (s.done) txt('選好了!', 340 + n * 600, 400, 48, '#6fe87a'); } if (s.go && !s.done) { s.done = true; s.go = 0; takeSkill(s.p, s.ch[s.i]); sfx('ok'); } });
-    txt(solo ? '按 Q 重抽(剩 ' + R.reroll + ' 次)' : '重抽:1P 按 Q、2P 按「.」(共剩 ' + R.reroll + ' 次)', 640, solo ? 580 : 660, 19, R.reroll ? '#ffe9a8' : '#8a82a5'); if (!left || a.sel.every(s => s.done)) { a.w = (a.w || 0) + 1; if (solo || a.w > 12) { G.ui = null; resetUI(); for (const p of G.players) p.inv = Math.max(p.inv, 0.6); } }
+    if (TOUCH) box(500, 552, 280, 58, R.reroll ? '#3a7bd0' : '#57526a'); txt(TOUCH ? '重抽(剩 ' + R.reroll + ' 次)' : solo ? '按 Q 重抽(剩 ' + R.reroll + ' 次)' : '重抽:1P 按 Q、2P 按「.」(共剩 ' + R.reroll + ' 次)', 640, solo ? 580 : 660, 19, R.reroll ? '#ffe9a8' : '#8a82a5'); if (!left || a.sel.every(s => s.done)) { a.w = (a.w || 0) + 1; if (solo || a.w > 12) { G.ui = null; resetUI(); for (const p of G.players) p.inv = Math.max(p.inv, 0.6); } }
   },
   merchant() {
     const a = G.arg, o = a.o; dim(); panel(140, 80, 1000, 540, '商人'); money(170, 112); backBtn(960, 110, '離開'); o.goods.forEach((g, i) => { const x = 170 + i * 190, y = 180; btn('m' + i, x, y, 180, 330, '', () => { if (g.sold) return; if (SV.coins < g.c) { sfx('no'); toast('金幣不夠', '#ff8a8a'); return; } SV.coins -= g.c; g.sold = 1; sfx('coin'); g.fn(a.p); saveGame(); }, { flat: 1, c: g.sold ? '#352c4a' : g.it ? RAR[g.it.r].bg : '#51466e' }); if (g.sold) { txt('賣完了', x + 90, y + 160, 22, '#8a82a5'); return; } if (g.it) ds(itemIcon(BASE[g.it.b].kind, g.it.b), x + 90, y + 76, 1.35); else ds(icon(g.i), x + 90, y + 76, 1.35); txt(g.n, x + 90, y + 158, 19, g.it ? RAR[g.it.r].c : '#fff'); para(g.d, x + 90, y + 190, 15, '#e0d8f0', 160, 0.5); ds(icon('gold'), x + 56, y + 300, 0.45); txt(g.c, x + 76, y + 301, 21, SV.coins >= g.c ? '#ffe14d' : '#ff8a8a', 0); }); txt('買裝備會直接放進背包,按 B 可以換上', 640, 564, 17, '#ffe9a8');
@@ -1945,26 +2020,27 @@ function padBtn(x, y, r, ic, key, left, full, c, o = {}) {
   if (key) { const w = Math.max(22, measure(key, 14) + 10); X.lineWidth = 2; X.strokeStyle = OUT; rr(X, x - w / 2, y + r - 9, w, 19, 5, rdy ? '#ffe14d' : '#8a82a5'); txt(key, x, y + r + 1, 14, OUT, 0.5, ''); }
 }
 function padHUD(p, x, y, W, H) {
-  const N = keyName(p), solo = G.players.length === 1, um = ultMax(p), A = manSkill() ? slots(p) : [], wi = itemIcon('weapon', p.wid), P = solo ? [[W - 184, H - 62], [W - 168, H - 126], [W - 122, H - 172], [W - 58, H - 188]] : [0, 1, 2, 3].map(i => [x + 24 + i * 50, y + 112]);
-  P.forEach(([a, b], i) => { const k = A[i], r = solo ? 28 : 21; if (k) padBtn(a, b, r, icon(SKILLS[k].i), N.sk[i], p.scd[k] || 0, castCd(p, k), '#6fd6ff', { lv: p.sk[k], on: p.on[k] > 0 || p.vol[k] > 0 }); else if (manSkill()) { X.globalAlpha = 0.45; X.lineWidth = 3; X.strokeStyle = '#6b6480'; rr(X, a - r, b - r, r * 2, r * 2, 12, 'rgba(36,28,52,.8)'); txt('空', a, b, 14, '#8a82a5'); X.globalAlpha = 1; } });
+  const N = keyName(p), solo = G.players.length === 1, um = ultMax(p), A = manSkill() ? slots(p) : [], wi = itemIcon('weapon', p.wid), tp = TOUCH ? touchPad(W, H) : null, P = tp ? tp.sk : solo ? [[W - 184, H - 62], [W - 168, H - 126], [W - 122, H - 172], [W - 58, H - 188]] : [0, 1, 2, 3].map(i => [x + 24 + i * 50, y + 112]);
+  P.forEach(([a, b], i) => { const k = A[i], r = tp ? 36 : solo ? 28 : 21; if (k) padBtn(a, b, r, icon(SKILLS[k].i), N.sk[i], p.scd[k] || 0, castCd(p, k), '#6fd6ff', { lv: p.sk[k], on: p.on[k] > 0 || p.vol[k] > 0 }); else if (manSkill()) { X.globalAlpha = 0.45; X.lineWidth = 3; X.strokeStyle = '#6b6480'; rr(X, a - r, b - r, r * 2, r * 2, 12, 'rgba(36,28,52,.8)'); txt('空', a, b, 14, '#8a82a5'); X.globalAlpha = 1; } });
+  if (tp) { padBtn(...tp.atk, wi, manAtk() ? '普攻' : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 }); padBtn(...tp.ult, icon('star'), '大招', p.ult, um, '#ffe14d'); return; }
   if (solo) padBtn(W - 72, H - 76, 40, wi, manAtk() ? N.atk + ' / 滑鼠' : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 }); else padBtn(x + 24 + 4 * 50, y + 112, 21, wi, manAtk() ? N.atk : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 });
   if (solo) padBtn(W - 244, H - 72, 32, icon('star'), N.ult, p.ult, um, '#ffe14d'); else padBtn(x + 24 + 5 * 50, y + 112, 21, icon('star'), N.ult, p.ult, um, '#ffe14d');
 }
 function drawHUD() {
-  TK = PX * US; X.setTransform(PX * US, 0, 0, PX * US, 0, 0); const W = VW / US, H = VH / US, R = G.run; if (G.scene === 'base') { box(16, 14, 240, 40, 'rgba(36,28,52,.88)', 20); ds(icon('gold'), 38, 34, 0.5); txt(fmt(SV.coins), 58, 35, 19, '#ffe14d', 0); ds(icon('stone'), 150, 34, 0.5); txt(fmt(SV.stones), 170, 35, 19, '#b5c2ff', 0); txt('基地:走到建築物旁邊按互動鍵', W / 2, 32, 21); txt('P 暫停・B 背包・F 全螢幕・M 靜音', W / 2, H - 20, 15, '#fff'); hudMsg(W, H); return; }
-  G.players.forEach((p, i) => { const x = i ? W - 306 : 14, y = i ? 62 + (R.endless ? 0 : 96) : 14, w = 292; box(x, y, w, 84, 'rgba(36,28,52,.88)', 14); X.lineWidth = 3; X.strokeStyle = i ? '#5cb4ff' : '#ff8a5a'; rr(X, x + 6, y + 6, 60, 72, 10, '#51466e'); X.save(); X.beginPath(); X.rect(x + 8, y + 8, 56, 68); X.clip(); ds(heroSpr(p.h, 0, p.down ? 2 : 0), x + 35, y + 90, 0.98); X.restore(); gauge(x + 74, y + 10, 206, 24, p.hp / p.s.hp, p.hp < p.s.hp * 0.3 ? '#ff3a4a' : '#ff5a62'); txt(Math.min(Math.ceil(p.hp), Math.round(p.s.hp)) + ' / ' + Math.round(p.s.hp), x + 177, y + 23, 15); const um = ultMax(p), ur = p.ult <= 0; gauge(x + 74, y + 40, 206, 18, 1 - p.ult / um, ur ? '#ffe14d' : '#9a62f0'); txt(ur ? '按 ' + keyName(p).ult + ' 放「' + HEROES[p.h].u + '」' : '大招 ' + Math.ceil(p.ult) + ' 秒', x + 177, y + 50, 13, ur ? '#fff' : '#e6dcff'); gauge(x + 74, y + 64, 100, 11, 1 - Math.max(0, p.dashCd) / 1.5, '#6fd6ff'); txt('衝刺', x + 194, y + 70, 12, '#bfeaff'); if (R.lives && !i) { heart(X, x + 236, y + 70, 7, '#5ee06a'); txt('復活×' + R.lives, x + 247, y + 70, 11, '#6fe87a', 0); }
-    if (manSkill() || manAtk()) { padHUD(p, x, y, W, H); } if (!manSkill()) Object.entries(p.sk).forEach(([k, l], n) => { const sx = x + 18 + n * 37, sy = y + 103 + (manAtk() && G.players.length > 1 ? 60 : 0); ds(icon(SKILLS[k].i), sx, sy, 0.42); txt(l > 5 ? '滿' : l, sx + 11, sy + 11, 12, l > 5 ? '#ff9ae6' : '#ffe14d'); }); });
-  gauge(W / 2 - 230, H - 30, 460, 20, R.xp / xpNeed(R.plv), '#4aa8ff'); txt('Lv.' + R.plv, W / 2 - 258, H - 19, 19, '#8fd0ff'); box(14, H - 48, 214, 36, 'rgba(36,28,52,.88)', 18); ds(icon('gold'), 34, H - 30, 0.44); txt(fmt(SV.coins), 52, H - 29, 17, '#ffe14d', 0); ds(icon('skull'), 140, H - 30, 0.44); txt(R.kills, 158, H - 29, 17, '#fff', 0);
+  const HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS, R = G.run; if (TOUCH && !G.ui) touchHUD(W, H); if (G.scene === 'base') { box(16, 14, 240, 40, 'rgba(36,28,52,.88)', 20); ds(icon('gold'), 38, 34, 0.5); txt(fmt(SV.coins), 58, 35, 19, '#ffe14d', 0); ds(icon('stone'), 150, 34, 0.5); txt(fmt(SV.stones), 170, 35, 19, '#b5c2ff', 0); txt(TOUCH ? '基地:走到建築物旁邊,點「互動」' : '基地:走到建築物旁邊按互動鍵', TOUCH ? W / 2 + 90 : W / 2, 32, 21); if (!TOUCH) txt('P 暫停・B 背包・F 全螢幕・M 靜音', W / 2, H - 20, 15, '#fff'); hudMsg(W, H); return; }
+  G.players.forEach((p, i) => { const x = i ? W - 306 : 14, y = i ? 62 + (R.endless ? 0 : 96) : 14, w = 292; box(x, y, w, 84, 'rgba(36,28,52,.88)', 14); X.lineWidth = 3; X.strokeStyle = i ? '#5cb4ff' : '#ff8a5a'; rr(X, x + 6, y + 6, 60, 72, 10, '#51466e'); X.save(); X.beginPath(); X.rect(x + 8, y + 8, 56, 68); X.clip(); ds(heroSpr(p.h, 0, p.down ? 2 : 0), x + 35, y + 90, 0.98); X.restore(); gauge(x + 74, y + 10, 206, 24, p.hp / p.s.hp, p.hp < p.s.hp * 0.3 ? '#ff3a4a' : '#ff5a62'); txt(Math.min(Math.ceil(p.hp), Math.round(p.s.hp)) + ' / ' + Math.round(p.s.hp), x + 177, y + 23, 15); const um = ultMax(p), ur = p.ult <= 0; gauge(x + 74, y + 40, 206, 18, 1 - p.ult / um, ur ? '#ffe14d' : '#9a62f0'); txt(ur ? (TOUCH ? '可以放「' : '按 ' + keyName(p).ult + ' 放「') + HEROES[p.h].u + '」' : '大招 ' + Math.ceil(p.ult) + ' 秒', x + 177, y + 50, 13, ur ? '#fff' : '#e6dcff'); gauge(x + 74, y + 64, 100, 11, 1 - Math.max(0, p.dashCd) / 1.5, '#6fd6ff'); txt('衝刺', x + 194, y + 70, 12, '#bfeaff'); if (R.lives && !i) { heart(X, x + 236, y + 70, 7, '#5ee06a'); txt('復活×' + R.lives, x + 247, y + 70, 11, '#6fe87a', 0); }
+    if (TOUCH || manSkill() || manAtk()) { padHUD(p, x, y, W, H); } if (!manSkill()) Object.entries(p.sk).forEach(([k, l], n) => { const sx = x + 18 + n * 37, sy = y + 103 + (TOUCH ? 56 : manAtk() && G.players.length > 1 ? 60 : 0); ds(icon(SKILLS[k].i), sx, sy, 0.42); txt(l > 5 ? '滿' : l, sx + 11, sy + 11, 12, l > 5 ? '#ff9ae6' : '#ffe14d'); }); });
+  gauge(W / 2 - 230, H - 30, 460, 20, R.xp / xpNeed(R.plv), '#4aa8ff'); txt('Lv.' + R.plv, W / 2 - 258, H - 19, 19, '#8fd0ff'); const gy = TOUCH ? 122 : H - 30; box(14, gy - 18, 214, 36, 'rgba(36,28,52,.88)', 18); ds(icon('gold'), 34, gy, 0.44); txt(fmt(SV.coins), 52, gy + 1, 17, '#ffe14d', 0); ds(icon('skull'), 140, gy, 0.44); txt(R.kills, 158, gy + 1, 17, '#fff', 0);
   const r = G.room, B = G.boss; if (B && !B.dead) { const w = Math.min(560, W - 660); txt(B.def.n, W / 2, 24, 23, B.def.c); gauge(W / 2 - w / 2, 40, w, 22, B.hp / B.mhp, B.ph === 2 ? '#ff3a4a' : '#ff8a2a'); X.fillStyle = '#fff'; X.fillRect(W / 2 - 1.5, 42, 3, 18); } else if (R.endless) { txt(mmss(R.t), W / 2, 34, 36, '#ffe14d'); txt('敵人等級 ' + R.lv, W / 2, 64, 16); } else if (r.state === 'active') { const s = r.goal === 'survive' ? '撐住!還有 ' + Math.ceil(r.T) + ' 秒' : r.goal === 'nest' ? '打掉怪物巢穴!剩 ' + R.nests + ' 個' : '打倒所有敵人!剩 ' + (r.total - r.n + G.en.length + G.spawns.length) + ' 隻'; txt(s, W / 2, 32, 25, '#ffe14d'); } else txt(R.won ? '從傳送門離開' : '找到頭目「' + BOSS[G.map.th.boss].n + '」', W / 2, 30, 21);
   if (!R.endless) minimap(W - 14, 14);
   if (r.state === 'active' && G.en.length && G.en.length < 9 && r.n >= r.total) for (const e of G.en) edgeArrow(e, '#ff5a62', W, H); if (R.won && r.type === 'boss') { const o = G.props.find(o => o.k === 'portal'); if (o) edgeArrow(o, '#d9a8ff', W, H); }
-  if (G.tutT > 0 && !G.ui) { const s = G.players.length > 1 ? '1P:WASD 移動、空白鍵衝刺、E 互動、1~4 技能、Q 大招   2P:方向鍵、Enter、/、K L ; \' 技能、. 大招' : 'WASD 移動・空白鍵衝刺・E 互動・按住 1 2 3 4 看範圍、放開就放技能・Q 大招・R 切換普攻自動/手動'; const w = measure(s, 19) + 40; box(W / 2 - w / 2, H - 142, w, 44, 'rgba(36,28,52,.92)'); txt(s, W / 2, H - 119, 19, '#ffe9a8'); }
+  if (G.tutT > 0 && !G.ui) { const s = TOUCH ? '左邊拖曳移動・右邊放技能:點一下自動瞄準,按住拖曳自己瞄準' : G.players.length > 1 ? '1P:WASD 移動、空白鍵衝刺、E 互動、1~4 技能、Q 大招   2P:方向鍵、Enter、/、K L ; \' 技能、. 大招' : 'WASD 移動・空白鍵衝刺・E 互動・按住 1 2 3 4 看範圍、放開就放技能・Q 大招・R 切換普攻自動/手動'; const w = measure(s, 19) + 40; const ty = TOUCH ? 190 : H - 142; box(W / 2 - w / 2, ty, w, 44, 'rgba(36,28,52,.92)'); txt(s, W / 2, ty + 23, 19, '#ffe9a8'); }
   if (alive().some(p => p.hp < p.s.hp * 0.3)) { X.globalAlpha = 0.25 + Math.sin(G.t * 7) * 0.12; X.strokeStyle = '#ff2a3a'; X.lineWidth = 18; X.strokeRect(0, 0, W, H); X.globalAlpha = 1; } hudMsg(W, H);
 }
-function edgeArrow(o, c, W, H) { const z = G.cam.z / US, x = W / 2 + (o.x - G.cam.x) * z, y = H / 2 + (o.y - 20 - G.cam.y) * z; if (x > 20 && x < W - 20 && y > 20 && y < H - 20) return; const px = clamp(x, 46, W - 46), py = clamp(y, 118, H - 66); X.save(); X.translate(px, py); X.rotate(Math.atan2(y - py, x - px) + Math.PI / 2); X.strokeStyle = OUT; X.lineWidth = 3; arrowUp(X, 0, 0, 1.2, c); X.restore(); }
+function edgeArrow(o, c, W, H) { const z = G.cam.z / hudScale(), x = W / 2 + (o.x - G.cam.x) * z, y = H / 2 + (o.y - 20 - G.cam.y) * z; if (x > 20 && x < W - 20 && y > 20 && y < H - 20) return; const px = clamp(x, 46, W - 46), py = clamp(y, 118, H - 66); X.save(); X.translate(px, py); X.rotate(Math.atan2(y - py, x - px) + Math.PI / 2); X.strokeStyle = OUT; X.lineWidth = 3; arrowUp(X, 0, 0, 1.2, c); X.restore(); }
 function minimap(rx, y) { const m = G.map, cw = 34, ch = 25, w = m.gw * cw + 16, h = m.gh * ch + 14, x = rx - w; box(x, y, w, h, 'rgba(36,28,52,.88)', 10); const known = r => r.seen || r.links.some(i => m.rooms[i].seen); X.strokeStyle = '#8a82a5'; X.lineWidth = 4; for (const r of m.rooms) for (const i of r.links) { const q = m.rooms[i]; if (i > r.id && known(r) && known(q) && (r.seen || q.seen)) line(X, x + 8 + (r.gx + 0.5) * cw, y + 7 + (r.gy + 0.5) * ch, x + 8 + (q.gx + 0.5) * cw, y + 7 + (q.gy + 0.5) * ch, 4); } const IC = { boss: 'skull', shop: 'shop', treasure: 'gift', altar: 'star', fun: 'dice', elite: 'crit' }; for (const r of m.rooms) { if (!known(r)) continue; const cx = x + 8 + (r.gx + 0.5) * cw, cy = y + 7 + (r.gy + 0.5) * ch, on = G.room === r; X.strokeStyle = on ? '#fff' : OUT; X.lineWidth = on ? 3 : 2; rr(X, cx - 13, cy - 9, 26, 18, 4, r.state === 'clear' ? '#4c9a5a' : r.state === 'active' ? '#e0573a' : '#6b6480'); if (IC[r.type]) ds(icon(IC[r.type]), cx, cy, 0.28); if (on) { X.lineWidth = 2; el(X, cx, cy, 3.5, 3.5, '#ffe14d'); } } }
 function hudMsg(W, H) { const b = G.banner; if (b) { const k = Math.min(1, b.t * 2.5, (b.T - b.t) * 6); X.globalAlpha = Math.max(0, k); txt(b.a, W / 2, H * 0.27, 44, b.c); if (b.b) txt(b.b, W / 2, H * 0.27 + 42, 21, '#fff'); X.globalAlpha = 1; } }
-function drawToasts() { TK = PX * US; X.setTransform(PX * US, 0, 0, PX * US, 0, 0); const W = VW / US, H = VH / US; G.toasts.forEach((t, i) => { const w = measure(t.s, 17) + 36, y = H - 96 - (G.toasts.length - 1 - i) * 42; X.globalAlpha = clamp(t.t * 3, 0, 1); box(G.ui ? W / 2 - w / 2 : 14, y - (G.ui ? -44 : 0), w, 36, 'rgba(36,28,52,.95)', 18); txt(t.s, G.ui ? W / 2 : 32, y + 19 - (G.ui ? -44 : 0), 17, t.c, G.ui ? 0.5 : 0); X.globalAlpha = 1; }); }
+function drawToasts() { const HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS; G.toasts.forEach((t, i) => { const w = measure(t.s, 17) + 36, y = H - (TOUCH && !G.ui ? 280 : 96) - (G.toasts.length - 1 - i) * 42; X.globalAlpha = clamp(t.t * 3, 0, 1); box(G.ui ? W / 2 - w / 2 : 14, y - (G.ui ? -44 : 0), w, 36, 'rgba(36,28,52,.95)', 18); txt(t.s, G.ui ? W / 2 : 32, y + 19 - (G.ui ? -44 : 0), 17, t.c, G.ui ? 0.5 : 0); X.globalAlpha = 1; }); }
 
 // ===== 80_main.js =====
 // ---------- 主迴圈 ----------
