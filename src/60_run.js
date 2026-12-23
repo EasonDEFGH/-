@@ -6,7 +6,7 @@ function enterBase() {
   clearWorld(); G.run = null; G.scene = 'base'; G.map = newMap(38, 29, BASETH); const r = addRoom(G.map, 'base', 19, 14.5), m = G.map; r.state = 'clear'; r.seen = true;
   for (let x = r.tx + 3; x < r.tx + r.w - 3; x++) for (let k = 0; k < 2; k++) m.t[(r.ty + 10 + k) * m.w + x] = 3; for (let y = r.ty + 5; y < r.ty + 18; y++) for (let k = 0; k < 2; k++) m.t[y * m.w + r.tx + 14 + k] = 3;
   const B = (k, x, y, verb, ui, o) => addProp(k, r.x + x, r.y + y, Object.assign({ solid: 1, r: 60, h: 170, verb, bld: 1, use: (p) => ui === 'stage' ? openUI('stage') : openUI(ui, { p: p.i }) }, o));
-  B('b_gate', 960, 250, '選關卡出發', 'stage', { r: 66, h: 205 }); B('b_shop', 400, 330, '買裝備', 'shop'); B('b_smith', 1520, 330, '強化裝備', 'smith'); B('b_store', 260, 620, '換裝備', 'bag'); B('b_room', 1660, 620, '換角色', 'heroes'); B('b_gym', 420, 960, '永久變強', 'gym');
+  B('b_gate', 960, 250, '選關卡出發', 'stage', { r: 66, h: 205 }); B('b_shop', 400, 330, '買裝備', 'shop'); B('b_smith', 1520, 330, '強化裝備', 'smith'); B('b_store', 260, 620, '換裝備', 'bag'); B('b_room', 1660, 620, '換角色', 'heroes'); B('b_gym', 420, 960, '技能樹(永久變強)', 'tree');
   B('b_save', 1330, 930, '下載/匯入存檔', 'save', { r: 36, h: 118 }); B('b_book', 1530, 930, '看圖鑑和成就', 'book', { r: 34, h: 118 });
   addProp('sign', r.x + 760, r.y + 560, { verb: '看操作說明' }); addProp('dummy', r.x + 720, r.y + 1010); addProp('dummy', r.x + 830, r.y + 1060); addProp('hoop', r.x + 1130, r.y + 1010); addProp('soccer', r.x + 1010, r.y + 1080); addProp('spring', r.x + 1200, r.y + 560);
   addProp('camp', r.x + 700, r.y + 800, { solid: 1, r: 26 });
@@ -16,11 +16,11 @@ function enterBase() {
 }
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = SV.coop; G.scene = 'run'; G.ui = null;
-  G.run = { stage, diff, endless: !!endless, base: stage + 1 + diff * 5, lv: stage + 1 + diff * 5, kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: coop ? 0 : 1, lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2, won: false, next: 0, bossN: 0 };
+  G.run = { stage, diff, endless: !!endless, base: stage + 1 + diff * 5, lv: stage + 1 + diff * 5, kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: coop ? 0 : 1, lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeLv('reroll'), won: false, next: 0, bossN: 0 };
   SV.stat.runs++;
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
-  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; ownW(p); warmShots(p); } needFx(); // 招牌技能一開場就會
+  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; ownW(p); warmShots(p); } needFx(); if (treeLv('start')) later(0.8, () => { if (G.run) G.run.pend += treeLv('start'); }); // 專屬技能一開場就會
   music('fight'); if (!SV.tut.run) { SV.tut.run = 1; G.tutT = 14; }
 }
 const xpNeed = l => Math.round(7 + l * 5 + l * l * 0.26);
@@ -28,7 +28,7 @@ const coopMul = () => G.players.length > 1 ? 1.4 : 1;
 function beginRoom(r) {
   const R = G.run, th = G.map.th; bagAll(); r.state = 'active'; r.seen = true; G.room = r; R.hpMul = (1 + r.order * 0.07) * (G.players.length > 1 ? 1.25 : 1); setDoors(r, true);
   for (const p of G.players) if (!inRoom(r, p, 30)) { const q = G.players.find(o => inRoom(r, o, 30)); if (q) { p.x = q.x; p.y = q.y; } } for (const a of G.allies) if (!inRoom(r, a, 10)) { a.x = G.players[0].x; a.y = G.players[0].y; }
-  for (const p of G.players) if (p.s.tr.room && !p.down) p.shield = Math.max(p.shield, p.s.tr.room);
+  for (const p of G.players) if (p.s.tr.room && !p.down) p.shield = Math.max(p.shield, p.s.tr.room); room48();
   if (r.type === 'boss') { r.goal = 'boss'; later(0.6, () => spawnBoss(th.boss, r.cx, r.cy)); return; }
   r.goal = r.type === 'elite' ? 'elite' : r.order === 1 ? 'clear' : pick(['clear', 'clear', 'survive', 'nest']); r.total = Math.round((36 + r.order * 9 + R.diff * 14) * coopMul() * hard().cnt); r.n = 0; r.sp = 0.4; r.T = 32;
   if (r.goal === 'nest') { R.nests = 3; for (let i = 0; i < 3; i++) { const q = freeSpot(r, 150, 250); spawnEnemy('nest', q.x, q.y); } r.total = Math.round(r.total * 0.4); } else R.nests = null;
@@ -45,7 +45,7 @@ function clearRoom(r) {
 function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, z: 620 }; toast('空投補給來了!', '#ffd02e'); sfx('item'); }
 function updateRun(dt) {
   const R = G.run; R.t += dt; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
-  const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; R.pend++; } if (R.pend > 0 && !G.ui && !R.over && alive().length) { R.pend--; openUI('levelup'); return; }
+  const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; R.pend++; levelBoom(); } if (R.pend > 0 && !G.ui && !R.over && alive().length) { R.pend--; openUI('levelup'); return; }
   if (R.endless) return endlessTick(dt); let r = G.room;
   for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) beginRoom(q); else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
   r = G.room; if (r.state !== 'active' || r.type === 'boss') return; const cnt = G.en.length + G.spawns.length; r.sp -= dt; if (r.airT > 0 && (r.airT -= dt) <= 0) callAirdrop(r);
@@ -91,14 +91,14 @@ function renderWorld() {
   prewarm(m, Math.floor(L / S), Math.floor(R / S), Math.floor(T / S), Math.floor(B / S));
   X.lineJoin = 'round'; X.lineCap = 'round'; const D = [];
   for (const o of G.props) { if (!vis(o, 160)) continue; if (o.flat || o.k in TRAPS) { const s = prop(o.k === 'spikes' ? (o.up ? 'spikes1' : 'spikes0') : o.k); if (o.k === 'spikes' && !o.up && o.t % 3.2 > 1.6) { prect(o.x - 28, o.y - 32, 56, 34, 'rgba(255,60,60,.28)'); } if (TRAPS[o.k] && !o.up && o.t % 3.2 > 1.6) ds(glow(TRAPS[o.k], 32), o.x, o.y - 16); ds(s, o.x, o.y, 1, o.sq > 0 ? 0.6 + Math.abs(0.3 - o.sq) : 1); } else D.push([o.y, 0, o]); }
-  for (const o of G.zones) if (vis(o)) { if (o.k === 'torn') D.push([o.y + 10, 6, o]); else drawZone(o); } for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
+  for (const o of G.zones) if (vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else drawZone(o); } for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
   for (const s of G.spawns) if (vis(s)) { const k = 1 - s.t / 0.7; X.globalAlpha = 0.75; pel(s.x, s.y, 20 * k + 6, 11 * k + 3, '#3a1a5a', '#a86dff'); X.globalAlpha = 1; }
   for (const q of G.picks) if (vis(q)) D.push([q.y, 1, q]); for (const e of G.en) if (vis(e, 160)) D.push([e.y, 2, e]); for (const a of G.allies) D.push([a.y, 3, a]); for (const p of G.players) D.push([p.y, 4, p]);
   for (const r of m.rooms) if (r.state === 'active') for (const d of r.doors) { for (let j = 0; j < d[3]; j++) for (let i = 0; i < d[2]; i++) D.push([(d[1] + j + 1) * TILE - 6, 5, { x: (d[0] + i + 0.5) * TILE, y: (d[1] + j + 1) * TILE }]); }
   for (const f of G.fx) if (LOW[f.key]) drawFx(f);
   D.sort((a, b) => a[0] - b[0]); const sh = shadowS(); for (const [, k, o] of D) DRAW[k](o, sh);
   if (G.air) { const a = G.air; X.globalAlpha = 0.5; ds(sh, a.x, a.y, 1.3); X.globalAlpha = 1; ds(prop('chute'), a.x, a.y - a.z - 52); ds(prop('airdrop'), a.x, a.y - a.z); }
-  for (const b of G.shots) if (vis(b)) { if (Q.glow && (b.sp === 'fireball' || b.sp === 'starb' || b.sp === 'ghostb' || b.sp === 'note')) ds(glow(b.sp === 'fireball' ? '#ff8a2a' : b.sp === 'starb' ? '#ffe14d' : b.sp === 'note' ? '#ff4d88' : '#8ff0d8'), b.x, b.y, 0.9); ds(bspr(b.sp), b.x, b.y, b.sc, b.up && b.vx < 0 ? b.sc : b.sc, b.up ? 0.001 : b.rot); }
+  for (const b of G.shots) if (vis(b)) { if (Q.glow && (b.sp === 'fireball' || b.sp === 'starb' || b.sp === 'ghostb' || b.sp === 'note')) ds(glow(b.sp === 'fireball' ? '#ff8a2a' : b.sp === 'starb' ? '#ffe14d' : b.sp === 'note' ? '#ff4d88' : '#8ff0d8'), b.x, b.y, 0.9); ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
   for (const b of G.es) if (vis(b)) { if (Q.glow) ds(glow(b.sp === 'evilice' || b.sp === 'iceball' ? '#6fd6ff' : b.sp === 'webb' ? '#ffffff' : '#ff3d6e'), b.x, b.y, b.r / 18); ds(bspr(b.sp), b.x, b.y, 1, 1, b.rot || 0.001); }
   for (const l of G.lobs) { if (l.h) { X.globalAlpha = 0.5; ds(sh, l.x, l.y + (l.h > 100 ? 14 : 0), 0.6); X.globalAlpha = 1; } ds(bspr(l.sp), l.x, l.y - l.z, l.sc, l.sc, l.h ? l.t * 9 : l.rot || -0.9); }
   for (const f of G.fx) if (!LOW[f.key]) drawFx(f);
@@ -114,10 +114,10 @@ function renderWorld() {
   if (G.flash > 0) { X.globalAlpha = Math.min(0.5, G.flash * 1.4); X.fillStyle = '#fffdf0'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }
   if (G.hit > 0) { X.globalAlpha = G.hit * 0.75; X.fillStyle = '#ff2a3a'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }
 }
-const LOW = { frost: 1, slam: 1, slamL: 1, heal: 1, magic: 1, gate: 1, acid: 1, pillar: 1, geyser: 1, smoke: 1, hand: 1, gold: 1, whirl: 1, rainbow: 1, wave: 1, leaf: 1 }; // 地面特效:畫在角色後面
+const LOW = { frost: 1, slam: 1, slamL: 1, heal: 1, magic: 1, gate: 1, acid: 1, pillar: 1, geyser: 1, smoke: 1, hand: 1, gold: 1, whirl: 1, rainbow: 1, wave: 1, leaf: 1, fring: 1, hex: 1, bloom: 1 }; // 地面特效:畫在角色後面
 let vignC; function vign() { if (vignC) return vignC; vignC = document.createElement('canvas'); vignC.width = 320; vignC.height = 180; const g = vignC.getContext('2d'), q = g.createRadialGradient(160, 90, 90, 160, 90, 200); q.addColorStop(0, 'rgba(10,0,30,0)'); q.addColorStop(1, 'rgba(10,0,30,.2)'); g.fillStyle = q; g.fillRect(0, 0, 320, 180); return vignC; }
 function drawZone(z) {
-  const k = Math.min(1, z.t * 5, (z.T - z.t) * 3); if (z.k === 'peel') { ds(bspr('banana'), z.x, z.y - 6, 0.72 * Math.max(0.2, k)); return; }
+  const k = Math.min(1, z.t * 5, (z.T - z.t) * 3); if (z.dr) { z.dr(z, k); X.globalAlpha = 1; return; } if (z.k === 'peel') { ds(bspr('banana'), z.x, z.y - 6, 0.72 * Math.max(0.2, k)); return; }
   if (z.wat) { X.globalAlpha = 0.5 * k; pel(z.x, z.y, z.r, z.r * 0.72, '#2f8fe0'); X.globalAlpha = 0.9 * k; for (let i = 0; i < 4; i++) { const q = z.r * (1 - (z.t * 1.4 + i / 4) % 1); pel(z.x, z.y, q, q * 0.72, null, i % 2 ? '#c4f0ff' : '#6fd0ff', 1); } X.globalAlpha = 1; return; }
   if (z.k === 'hole') { X.globalAlpha = 0.22 * k; pel(z.x, z.y - 10, z.r, z.r * 0.8, '#2c1250', '#c99aff'); X.globalAlpha = k; if (!fxDraw('hole', z.x, z.y + 60, z.t)) ds(bspr('hole'), z.x, z.y - 10, 1.7, 1.7, -z.t * 7); X.globalAlpha = 1; return; }
   if (z.k === 'ink' || z.k === 'paint') return drawZone2(z, k);
@@ -139,7 +139,7 @@ function drawFx(f) {
   else if (f.k === 'zap') { const dx = f.x2 - f.x, dy = f.y2 - f.y, l = Math.hypot(dx, dy), n = Math.max(2, Math.floor(l / 34)); const P = [f.x, f.y]; for (let i = 1; i < n; i++) P.push(f.x + dx * i / n + rand(-13, 13), f.y + dy * i / n + rand(-13, 13)); P.push(f.x2, f.y2); pline(P, '#3a6ad8', 4); pline(P, '#8fd8ff', 2); pline(P, '#fff', 1); }
   else if (f.k === 'beam') { X.translate(f.x, f.y); X.rotate(f.a); const w = f.w * k; X.fillStyle = f.c; X.globalAlpha = 0.6; X.fillRect(0, -w * 0.75, f.r, w * 1.5); X.globalAlpha = 1; X.fillStyle = '#fff'; X.fillRect(0, -w * 0.3, f.r, w * 0.6); }
   else if (f.k === 'cone' || f.k === 'hose' || f.k === 'hook' || f.k === 'net' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
-  else if (f.k === 'spk' || f.k === 'whip') drawFx2(f, k);
+  else if (f.k === 'spk' || f.k === 'whip') drawFx2(f, k); else if (FX3[f.k]) FX3[f.k](f, k);
   else if (f.k === 'fall') { const y = f.y - 500 * k; ds(bspr('arrow'), f.x, y, 1.3, 1.3, Math.PI / 2); }
   else if (f.k === 'ice') { X.globalAlpha = 1; ds(prop('icerock'), f.x, f.y + 8, 0.85, 0.85 * Math.min(1, (1 - k) * 6, k * 4)); } X.restore();
 }
@@ -156,11 +156,11 @@ const DRAW = [
     if (e.elite) { pel(e.x, e.y, e.r * 1.25, e.r * 0.62, null, '#ff4ad0', 2); } if (e.flash > 0) s = tinted('en' + key, s, e.boss ? '#fffffe' : '#ffffff', e.boss ? 0.25 : 0.75); else if (e.freezeT > 0) s = tinted('en' + key, s, '#6fd0ff', 0.6);
     const fl = e.fly && !e.boss ? 10 + Math.sin(e.t * 6) * 4 : 0, sq = e.st > 0 && e.def.ai === 'leap' ? 0.7 : 1; if (e.alpha) X.globalAlpha = e.alpha; ds(s, e.x, e.y - z - fl, e.sc * e.face * (2 - sq), e.sc * sq, e.slip > 0 ? Math.min(1.5, (1.1 - e.slip) * 8) * e.face : 0); X.globalAlpha = 1;
     if (e.shieldT > 0) { { const q = e.boss ? 105 : e.r * 1.6; pel(e.x, e.y - e.h * 0.42, q, q, null, '#6fd6ff', 2); } } if (!e.boss && e.hp < e.mhp && (e.elite || e.heavy || Q.glow)) { const w = e.elite ? 70 : e.r * 1.8, y = e.y - e.h - (e.elite ? 40 : 26) - fl - z; prect(e.x - w / 2, y, w, e.elite ? 7 : 5, '#3a2438', OUT); prect(e.x - w / 2, y, w * clamp(e.hp / e.mhp, 0, 1), e.elite ? 7 : 5, e.elite ? '#ff4ad0' : '#ff5a62'); } },
-  (a, sh) => { ds(sh, a.x, a.y, 0.9); if (a.k === 'turret') { X.strokeStyle = OUT; X.lineWidth = 3; rr(X, a.x - 20, a.y - 24, 40, 24, 6, '#ffcf2e'); drawHeld(a, 'machinegun', a.x, a.y - 34, 0.95); return; } if (a.k === 'snow') { ds(icon('snowman'), a.x, a.y - 26 + (a.swT > 0 ? 3 : 0), 1.05, 1.05 + Math.sin(G.t * 5) * 0.03); return; } X.globalAlpha = a.k === 'clone' ? 0.72 : 1; ds(heroSpr(a.h, a.walk ? 1 + Math.floor(a.walk) % 4 : 0), a.x, a.y, a.face * 0.85, 0.85); drawHeld(a, a.wid, a.x, a.y - 20, 0.62); X.globalAlpha = 1; },
+  (a, sh) => { ds(sh, a.x, a.y, 0.9); if (a.k === 'turret') { X.strokeStyle = OUT; X.lineWidth = 3; rr(X, a.x - 20, a.y - 24, 40, 24, 6, '#ffcf2e'); drawHeld(a, 'machinegun', a.x, a.y - 34, 0.95); return; } if (a.k === 'sun') { const q = Math.min(1, a.t * 3), u = a.swT > 0 ? 1.08 : 1; ds(bspr('sunfl'), a.x, a.y - 42 * q * u, u * a.face, q * u, Math.sin(G.t * 3) * 0.05 || 0.001); return; } if (a.k === 'snow') { ds(icon('snowman'), a.x, a.y - 26 + (a.swT > 0 ? 3 : 0), 1.05, 1.05 + Math.sin(G.t * 5) * 0.03); return; } X.globalAlpha = a.k === 'clone' ? 0.72 : 1; ds(heroSpr(a.h, a.walk ? 1 + Math.floor(a.walk) % 4 : 0), a.x, a.y, a.face * 0.85, 0.85); drawHeld(a, a.wid, a.x, a.y - 20, 0.62); X.globalAlpha = 1; },
   (p, sh) => { if (p.rz > 0) { drawRevive(p, sh); return; } const k = p.air > 0 ? Math.sin((1 - p.air / p.airT) * Math.PI) : 0, y = p.y - k * 120; ds(sh, p.x, p.y, 1 - k * 0.4); const col = p.i ? '#5cb4ff' : '#ff8a5a'; pel(p.x, p.y, 23, 11, null, col, 1); if (p.down) { ds(heroSpr(p.h, 0, 2), p.x, p.y - 10, 1, 1, 1.45); if (p.rev > 0) { prect(p.x - 32, p.y - 62, 64, 9, '#3a2438', OUT); prect(p.x - 32, p.y - 62, 64 * p.rev, 9, '#6fe87a'); } return; }
-    const f = p.walk ? 1 + Math.floor(p.walk) % 4 : 0; for (const o of p.tr) { X.globalAlpha = o.t * 2; ds(heroSpr(p.h, 1), o.x, o.y, p.face, 1); } X.globalAlpha = p.inv > 0 && p.hurtT <= 0 && !(p.dashT > 0) && Math.sin(G.t * 40) > 0.3 ? 0.55 : 1; if (p.star > 0 && Q.glow) ds(glow('#ffe14d'), p.x, y - 30, 2 + Math.sin(G.t * 12) * 0.2); if (p.wg > 0) { const al = X.globalAlpha; drawWings(p.x, y, 1.15, Math.min(1, p.wg * 1.5), G.t); X.globalAlpha = al; } if (p.wid2 && !(p.gun > 0)) drawHeld(p.side, p.wid2, p.x - p.face * 25, y - 50 + Math.sin(G.t * 3) * 3, 0.5); const up = Math.sin(p.aim) < -0.6 && WPN[p.wid].k !== '近戰'; if (up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 22, 0.75); let s = heroSpr(p.h, f, p.hurtT > 0 ? 1 : 0); if (p.star > 0) s = tinted('h' + p.h + f, s, '#ffe14d', 0.35); ds(s, p.x, y, p.face, 1); if (!up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 20, 0.75); X.globalAlpha = 1;
+    drawTreeFx(p, 0); const f = p.walk ? 1 + Math.floor(p.walk) % 4 : 0; for (const o of p.tr) { X.globalAlpha = o.t * 2; ds(heroSpr(p.h, 1), o.x, o.y, p.face, 1); } X.globalAlpha = p.inv > 0 && p.hurtT <= 0 && !(p.dashT > 0) && Math.sin(G.t * 40) > 0.3 ? 0.55 : 1; if (p.star > 0 && Q.glow) ds(glow('#ffe14d'), p.x, y - 30, 2 + Math.sin(G.t * 12) * 0.2); if (p.wg > 0) { const al = X.globalAlpha; drawWings(p.x, y, 1.15, Math.min(1, p.wg * 1.5), G.t); X.globalAlpha = al; } if (p.wid2 && !(p.gun > 0)) drawHeld(p.side, p.wid2, p.x - p.face * 25, y - 50 + Math.sin(G.t * 3) * 3, 0.5); const up = Math.sin(p.aim) < -0.6 && WPN[p.wid].k !== '近戰'; if (up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 22, 0.75); let s = heroSpr(p.h, f, p.hurtT > 0 ? 1 : 0); if (p.star > 0) s = tinted('h' + p.h + f, s, '#ffe14d', 0.35); ds(s, p.x, y, p.face, 1); if (!up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 20, 0.75); X.globalAlpha = 1;
     if (p.shield > 0) { pel(p.x, y - 30, 42, 42, 'rgba(110,205,255,.25)', '#6fd6ff', 1); } if (p.slow > 0) txt('變慢', p.x, y - 98, 14, '#f0eeff');
-    if (skillOn(p, 'orbit')) { const S = p.sk.orbit > 5, n = S ? 6 : 1 + p.sk.orbit, R = 92 * areaMul(p); for (let i = 0; i < n; i++) { const a = p.orb + i * TAU / n; ds(bspr('basketball'), p.x + Math.cos(a) * R, p.y - 22 + Math.sin(a) * R * 0.85, 0.82, 0.82, p.orb * 3); } }
+    drawTreeFx(p, 1); drawOrbs(p); if (skillOn(p, 'orbit')) { const S = p.sk.orbit > 5, n = S ? 6 : 1 + p.sk.orbit, R = 92 * areaMul(p); for (let i = 0; i < n; i++) { const a = p.orb + i * TAU / n; ds(bspr('basketball'), p.x + Math.cos(a) * R, p.y - 22 + Math.sin(a) * R * 0.85, 0.82, 0.82, p.orb * 3); } }
     if (skillOn(p, 'cloud')) { const R = (80 + p.sk.cloud * 14) * areaMul(p); X.globalAlpha = 0.16; pel(p.x, p.y - 10, R, R, '#8ff04a'); X.globalAlpha = 0.7; pel(p.x, p.y - 10, R, R, null, '#a6d42a', 1); X.globalAlpha = 1; }
     if (skillOn(p, 'drone')) { const n = p.sk.drone > 5 ? 4 : p.sk.drone > 3 ? 2 : 1; for (let i = 0; i < n; i++) { const a = G.t * 1.6 + i * TAU / n; ds(icon('drone'), p.x + Math.cos(a) * 52, p.y - 66 + Math.sin(a) * 16, 0.48); } } },
   o => { X.strokeStyle = OUT; X.lineWidth = 3; rr(X, o.x - 31, o.y - 62, 62, 54, 4, '#5a5568'); for (const x of [-19, 0, 19]) rr(X, o.x + x - 5, o.y - 72, 10, 66, 3, '#aeb8cc'); },

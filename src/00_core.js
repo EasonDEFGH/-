@@ -137,10 +137,10 @@ addEventListener('resize', resize);
 const anyKey = list => list.some(k => keys[k]);
 const anyPressed = list => list.some(k => pressed[k]);
 const KM = [
-  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], dash: ['Space'], act: ['KeyE'], ult: ['KeyQ'], atk: ['KeyG'], sk: [['Digit1'], ['Digit2'], ['Digit3'], ['Digit4']] },
-  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], dash: ['Enter', 'NumpadEnter', 'Numpad0'], act: ['Slash', 'Numpad1'], ult: ['Period', 'Numpad2'], atk: ['Comma', 'Numpad3'], sk: [['KeyK', 'Numpad4'], ['KeyL', 'Numpad5'], ['Semicolon', 'Numpad6'], ['Quote', 'Numpad7']] },
+  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], dash: ['Space'], act: ['KeyE'], ult: ['KeyQ'], atk: ['KeyG'], sk: [['Digit1'], ['Digit2'], ['Digit3'], ['Digit4']], tk: [['KeyZ'], ['KeyX'], ['KeyC'], ['KeyV']] },
+  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], dash: ['Enter', 'NumpadEnter', 'Numpad0'], act: ['Slash', 'Numpad1'], ult: ['Period', 'Numpad2'], atk: ['Comma', 'Numpad3'], sk: [['KeyK', 'Numpad4'], ['KeyL', 'Numpad5'], ['Semicolon', 'Numpad6'], ['Quote', 'Numpad7']], tk: [['Digit7', 'Numpad8'], ['Digit8', 'Numpad9'], ['Digit9', 'NumpadDivide'], ['Digit0', 'NumpadMultiply']] },
 ];
-const KMSOLO = {}; for (const k in KM[0]) KMSOLO[k] = k === 'sk' ? KM[0].sk.map((a, i) => a.concat(KM[1].sk[i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
+const KMSOLO = {}; for (const k in KM[0]) KMSOLO[k] = k === 'sk' || k === 'tk' ? KM[0][k].map((a, i) => a.concat(KM[1][k][i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
 
 // ---------- 音效與音樂(全部由程式合成) ----------
 let AC = null, sfxGain, musGain, noiseBuf;
