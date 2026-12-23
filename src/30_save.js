@@ -4,7 +4,7 @@ let SV = null, saveOK = true;
 function starter(s, h) { if (s.eq[h].weapon) return; const it = { id: s.nid++, b: HEROES[h].w, r: 0, l: 1, p: 0, a: [], s: '', k: 0 }; s.items.push(it); s.eq[h].weapon = it.id; s.seen[it.b] = 1; } // 拿到角色時送一把副武器
 function newSave() {
   const s = {
-    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, gym: {}, clear: DIFF.map(() => STAGES.map(() => 0)), best: 0,
+    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0,
     p: ['batter', 'archer'], coop: false, seen: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
     stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0 },
   };
@@ -36,7 +36,7 @@ function cleanSave(o) {
     for (const [sl] of SLOTS) { const id = obj(obj(o.eq)[h])[sl], it = s.items.find(i => i.id === id); if (it && BASE[it.b].slot === sl && !HEROK.some(q => q !== h && s.eq[q] && s.eq[q][sl] === id)) s.eq[h][sl] = id; }
     if (s.own[h]) starter(s, h);
   }
-  for (const g of GYM) s.gym[g[0]] = int(obj(o.gym)[g[0]], 0, GYMMAX, 0);
+  cleanTree(s, o, int);
   for (let d = 0; d < 3; d++) for (let i = 0; i < STAGES.length; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
   s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
   if (Array.isArray(o.p) && o.p.length === 2 && o.p.every(h => typeof h === 'string' && has(HEROES, h) && s.own[h]) && o.p[0] !== o.p[1]) s.p = o.p.slice();
@@ -100,7 +100,7 @@ function itemStats(it) { // 回傳 [[屬性,數值]...],不含詞條
   return out;
 }
 function rollAffix(slot, lv, used) {
-  const ks = STATK.filter(k => !used.includes(k)), k = pick(ks), s = STAT[k];
+  const ks = STATK.filter(k => !used.includes(k)), k = weighted(ks, k => AFW[k] || 1), s = STAT[k];
   return [k, Math.round(rand(s.af[0], s.af[1]) * (s.lv ? 1 + 0.24 * (lv - 1) : 1 + 0.02 * Math.min(lv, 15)) * 10) / 10];
 }
 function rollRarity(luck = 0, min = 0, lv = 1) {
@@ -125,14 +125,14 @@ function addItem(it) {
   if (SV.items.length >= BAGMAX) { const c = salvageValue(it); SV.stones += c; toast('背包滿了,' + BASE[it.b].n + ' 自動分解成 ' + c + ' 強化石', '#ffb53d'); return false; }
   it.id = SV.nid++; SV.items.push(it); SV.seen[it.b] = 1; if (it.r >= 4) SV.stat.legend++; return true;
 }
-const salvageValue = it => Math.max(1, Math.round([1, 2, 5, 12, 30, 80][it.r] * (1 + it.l * 0.08) + it.p * 2));
+const salvageValue = it => Math.max(1, Math.round(([1, 2, 5, 12, 30, 80][it.r] * (1 + it.l * 0.08) + it.p * 2) * (1 + treeLv('salv') * 0.08)));
 const sellValue = it => Math.round(12 * itemMul(it) * (1 + it.r * 0.6));
-const buyValue = it => Math.round(70 * itemMul(it) * (1 + it.r * 0.9) / 5) * 5;
+const buyValue = it => Math.round(70 * itemMul(it) * (1 + it.r * 0.9) * (1 - treeLv('shopd') * 0.03) / 5) * 5;
 function removeItem(it) { SV.items = SV.items.filter(i => i !== it); }
 const traitMax = it => Math.floor(it.p / 5);
 function growTrait(it) { let k = null; it.q = (it.q || []).slice(0, traitMax(it)); while (it.q.length < traitMax(it)) { k = pick(Object.keys(TRAIT).filter(t => !it.q.includes(t))); it.q.push(k); } return k; }
-const forgeCost = it => ({ c: Math.round(30 * (1 + it.l * 0.35) * (it.p + 1) * (1 + it.r * 0.35)), s: Math.ceil((it.p + 1) * (1 + it.r * 0.4) * 0.8) });
-const forgeRate = it => it.p < 5 ? 1 : it.p < 8 ? 0.85 : it.p < 11 ? 0.65 : it.p < 13 ? 0.5 : 0.35;
+const forgeCost = it => ({ c: Math.round((1 - treeLv('forge') * 0.04) * 30 * (1 + it.l * 0.35) * (it.p + 1) * (1 + it.r * 0.35)), s: Math.ceil((1 - treeLv('forge') * 0.04) * (it.p + 1) * (1 + it.r * 0.4) * 0.8) });
+const forgeRate = it => Math.min(1, (it.p < 5 ? 1 : it.p < 8 ? 0.85 : it.p < 11 ? 0.65 : it.p < 13 ? 0.5 : 0.35) + treeLv('frate') * 0.015);
 function equipItem(h, it) { const sl = BASE[it.b].slot, o = ownerOf(it.id), old = SV.eq[h][sl]; if (o && o !== h) { if (sl === 'weapon' && old) SV.eq[o][sl] = old; else delete SV.eq[o][sl]; } SV.eq[h][sl] = it.id; }
 
 // 角色總屬性。run:關卡內的加成 {屬性:值}
@@ -145,16 +145,17 @@ function heroStats(h, run = {}) {
   for (const k in H.st) add(k, H.st[k]);
   for (const [sl] of SLOTS) { const it = itemById(SV.eq[h][sl]); if (!it) continue; for (const [k, v] of itemStats(it)) add(k, v); for (const [k, v] of it.a) add(k, v); if (it.s) sp.add(it.s); for (const t of it.q || []) tr[t] = Math.min(3, (tr[t] || 0) + 1); const q = BASE[it.b].set; if (q) sets[q] = (sets[q] || 0) + 1; }
   for (const q in sets) { if (sets[q] >= 2) add(...SETS[q].b2); if (sets[q] >= 3) add(...SETS[q].b3); }
-  for (const g of GYM) { const v = (SV.gym[g[0]] || 0) * g[2]; if (g[0] === 'hp') hpP += v; else if (g[0] === 'atk') atkP += v; else if (g[0] === 'def') defP += v; else s[g[0]] += v; }
+  treeStats(add, s, tr, sp);
   for (const k in run) add(k, run[k]);
   if (run.elem) for (const e of ['fire', 'ice', 'thunder', 'poison']) s[e] += run.elem;
   s.hp *= 1 + hpP / 100; s.atk *= 1 + atkP / 100; s.def *= 1 + defP / 100;
   const w = itemById(SV.eq[h].weapon); s.liked = w && BASE[w.b].k === H.like; if (s.liked) s.atk *= 1.15;
   s.regen += s.hp * (run['regen%'] || 0) / 100;
-  s.dodge = Math.min(s.dodge, 55); s.cdr = Math.min(s.cdr, 60); s.red = Math.min(s.red, 40); s.dcd = Math.min(s.dcd, 50); s.killh += s.hp * (run['killh%'] || 0) / 100; s.low = run.low || 0; s.life = Math.min(s.life, 12);
-  s.sp = sp; s.tr = tr; s.sets = sets; s.multi = run.multi || 0; s.pierce = run.pierce || 0; s.dashd = run.dashd || 0; s.thorn = run.thorn || 0;
+  s.dodge = Math.min(s.dodge, 55); s.cdr = Math.min(s.cdr, 60); s.red = Math.min(s.red, 40); s.dcd = Math.min(s.dcd, 50); s.killh += s.hp * (run['killh%'] || 0) / 100; s.low = (run.low || 0) + treeLv('low') * 12; s.life = Math.min(s.life, 12);
+  s.sp = sp; s.tr = tr; s.sets = sets; s.multi = (run.multi || 0) + treeLv('multi'); s.pierce = (run.pierce || 0) + treeLv('pierce'); s.dashd = run.dashd || 0; s.thorn = (run.thorn || 0) + treeLv('thorn') * 0.3; s.ric = (run.ric || 0) + treeLv('ric');
+  s.atk += s.hp * 0.008 * (tr.thick || 0) + s.def * 0.08 * (tr.defatk || 0); s.dbl = Math.min(s.dbl, 45); s.stn = Math.min(s.stn, 25); s.invt = Math.min(s.invt, 70);
   return s;
 }
 function heroPower(h) { const s = heroStats(h); let p = 0; for (const k of STATK) p += s[k] * STAT[k].w; return Math.round(p); }
 const heroXpNeed = l => 40 + l * l * 12;
-function gainHeroXp(h, x) { const L = SV.lv[h]; let up = 0; L.x += Math.round(x); while (L.l < 60 && L.x >= heroXpNeed(L.l)) { L.x -= heroXpNeed(L.l); L.l++; up++; } return up; }
+function gainHeroXp(h, x) { const L = SV.lv[h]; let up = 0; L.x += Math.round(x * (1 + treeLv('hxp') * 0.06)); while (L.l < 60 && L.x >= heroXpNeed(L.l)) { L.x -= heroXpNeed(L.l); L.l++; up++; } return up; }

@@ -21,7 +21,7 @@ import * as puddle from 'pixelfx/fx/nature/toxic-puddle';
 import * as collect from 'pixelfx/fx/pickups/collect-burst';
 import * as beam from 'pixelfx/fx/pickups/loot-beam';
 import * as campfire from 'pixelfx/fx/fire/campfire';
-// 下面有一部分來自 Leira PixelFX 的 70 特效包(MIT),放在 pixelfx 的 src/fx 裡一起打包
+// 下面有一部分(hack-ring、cyber-shield、glitch-burst、neon-slash、star-rating 等)來自 Leira PixelFX 的 70 特效包(MIT),放在 pixelfx 的 src/fx 裡一起打包
 import * as potion from 'pixelfx/fx/alchemy/potion-shatter';
 import * as geyser from 'pixelfx/fx/alchemy/toxic-geyser';
 import * as smoke from 'pixelfx/fx/alchemy/smoke-bomb';
@@ -48,6 +48,34 @@ import * as emp from 'pixelfx/fx/scifi/emp-blast';
 import * as souls from 'pixelfx/fx/horror/soul-harvest';
 import * as emoji from 'pixelfx/fx/party/emoji-pop';
 import * as leaf from 'pixelfx/fx/nature/leaf-storm';
+import * as tesla from 'pixelfx/fx/lightning/tesla-coil';
+import * as holyp from 'pixelfx/fx/holy/holy-pillar';
+import * as dshield from 'pixelfx/fx/holy/divine-shield';
+import * as feather from 'pixelfx/fx/holy/feather-burst';
+import * as bloom from 'pixelfx/fx/nature/healing-bloom';
+import * as root from 'pixelfx/fx/nature/root-snare';
+import * as blizz from 'pixelfx/fx/ice/blizzard-vortex';
+import * as fring from 'pixelfx/fx/fire/fire-ring';
+import * as ftorn from 'pixelfx/fx/fire/fire-tornado';
+import * as tstop from 'pixelfx/fx/arcane/time-stop';
+import * as sfall from 'pixelfx/fx/arcane/star-fall';
+import * as rune from 'pixelfx/fx/arcane/rune-circle';
+import * as mana from 'pixelfx/fx/arcane/mana-burst';
+import * as fwb from 'pixelfx/fx/explosions/firework-burst';
+import * as pow from 'pixelfx/fx/explosions/cartoon-pow';
+import * as upper from 'pixelfx/fx/melee/uppercut';
+import * as claw from 'pixelfx/fx/melee/claw-swipe';
+import * as spins from 'pixelfx/fx/melee/spin-slash';
+import * as dagger from 'pixelfx/fx/melee/dagger-flurry';
+import * as hex from 'pixelfx/fx/shadow/hex-sigil';
+import * as hack from 'pixelfx/fx/cyber/hack-ring';
+import * as cshield from 'pixelfx/fx/cyber/cyber-shield';
+import * as glitch from 'pixelfx/fx/cyber/glitch-burst';
+import * as neon from 'pixelfx/fx/cyber/neon-slash';
+import * as tractor from 'pixelfx/fx/scifi/tractor-beam';
+import * as chesto from 'pixelfx/fx/pickups/chest-open';
+import * as egg from 'pixelfx/fx/spawn/egg-hatch';
+import * as stars from 'pixelfx/fx/party/star-rating';
 import * as xslash from './fx-xslash.js';
 const ramp = (a, b, c, d) => ['#120c1c', a, b, c, d, '#fff4d8', '#ffffff', '#ffffff'];
 export const LIST = {
@@ -67,5 +95,9 @@ export const MORE = {
   gold: [crystal, {}, 0.2, 3.2, 12], icecry: [crystal, { palette: ICE }, 0.2, 2.8, 12], lock: [lock, {}, 0.35, 1.5, 14], hand: [hand, {}, 0.4, 3.1, 12], wail: [wail, {}, 0.2, 2.2, 12],
   tent: [tent, {}, 0.3, 2.6, 12], whirl: [whirl, {}, 0, 3, 10, 1], inkc: [inkc, {}, 0.75, 3.7, 10], rainbow: [rainbow, {}, 0.1, 3, 12], sun: [sun, {}, 0, 1.4, 12, 1], reap: [reap, {}, 0.2, 1.5, 15],
   snowf: [snowf, {}, 0, 2.8, 12], tornado: [tornado, {}, 0, 2, 12, 1], emp: [emp, {}, 0.2, 2.4, 12], souls: [souls, {}, 0.5, 3.3, 12], emoji: [emoji, {}, 0, 2.2, 12], leaf: [leaf, {}, 0, 2.4, 12],
+  tesla: [tesla, {}, 0, 2.4, 12, 1], holyp: [holyp, {}, 0.45, 2.9, 12], dshield: [dshield, {}, 0, 2.4, 10, 1], feather: [feather, {}, 0, 2.2, 12], bloom: [bloom, {}, 0.1, 3.1, 12], root: [root, {}, 0.05, 1.95, 12],
+  blizz: [blizz, {}, 0, 2, 12, 1], fring: [fring, {}, 0.1, 1.3, 15], ftorn: [ftorn, {}, 0, 2, 12, 1, 112], tstop: [tstop, {}, 0.05, 2.75, 10], sfall: [sfall, {}, 0, 2.1, 14], rune: [rune, {}, 0, 4, 8, 1], mana: [mana, {}, 0, 1.4, 14],
+  fwb: [fwb, {}, 0.35, 2.4, 12], pow: [pow, {}, 0, 0.85, 14], upper: [upper, {}, 0, 0.55, 20], claw: [claw, {}, 0, 0.45, 20], spins: [spins, {}, 0, 0.6, 20], dagger: [dagger, {}, 0, 0.8, 18], hex: [hex, {}, 0.2, 2.95, 12],
+  hack: [hack, {}, 0, 2.4, 10, 1], cshield: [cshield, {}, 0, 2.4, 10, 1], glitch: [glitch, {}, 0, 0.75, 16], neon: [neon, {}, 0, 0.5, 20], tractor: [tractor, {}, 0, 3, 10, 1], chesto: [chesto, {}, 0.7, 3.3, 12], egg: [egg, {}, 1.55, 3, 12], stars: [stars, {}, 0.5, 2.8, 12],
 };
 export { createFrame, clearFrame, createFx, composite };

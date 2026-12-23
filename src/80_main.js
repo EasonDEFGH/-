@@ -20,7 +20,7 @@ function crashed(e) {
 }
 function tick(raw) {
   perfTick(raw); if (fxJobs.length) bakeFx(G.scene === 'run' && !G.ui ? 3 : 9); const dt = Math.min(raw, 0.1); G.t0 += dt; ui.t += dt; G.toasts = G.toasts.filter(t => (t.t -= dt) > 0); if (G.banner && !G.ui && (G.banner.t -= dt) <= 0) G.banner = null;
-  hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
+  hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n && !cmdOn; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
   X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); drawHUD(); } if (G.ui) drawUI(); drawToasts(); musicTick();
   for (const k in pressed) delete pressed[k]; mouse.click = false; mouse.right = false; if (G.ui) { mouse.down = false; for (const p of G.players) p.hold = null; } mouse.moved = false; mouse.wheel = 0;
 }

@@ -2,10 +2,10 @@
 const TCH = new Map(), TV = {}; // TCH:目前按著的手指;TV:每個技能鈕拖曳的方向(長度 0~1)
 let JOY = null, TBTN = [];      // JOY:搖桿 {bx,by,x,y};TBTN:畫面上的按鈕(每幀由 HUD 更新)
 const hudScale = () => US * (TOUCH ? 1.25 : 1), CANCEL = (W, H) => [W - 70, H - 354, 38];
-KM[0].dash.push('TDash'); KM[0].act.push('TAct'); KM[0].ult.push('TUlt'); KM[0].atk.push('TAtk'); KM[0].sk.forEach((a, i) => a.push('TSk' + i));
-for (const k in KM[0]) KMSOLO[k] = k === 'sk' ? KM[0].sk.map((a, i) => a.concat(KM[1].sk[i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
+KM[0].dash.push('TDash'); KM[0].act.push('TAct'); KM[0].ult.push('TUlt'); KM[0].atk.push('TAtk'); KM[0].sk.forEach((a, i) => a.push('TSk' + i)); KM[0].tk.forEach((a, i) => a.push('TTk' + i));
+for (const k in KM[0]) KMSOLO[k] = k === 'sk' || k === 'tk' ? KM[0][k].map((a, i) => a.concat(KM[1][k][i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
 const holdVec = H => { const k = H.ks.find(k => TV[k]); return k ? TV[k] : null; };
-const isAimKey = k => k === 'TUlt' || k.startsWith('TSk');
+const isAimKey = k => k === 'TUlt' || k.startsWith('TSk') || k.startsWith('TTk');
 const touchAiming = () => { for (const t of TCH.values()) if (t.k && isAimKey(t.k) && G.players[0] && G.players[0].hold) return true; return false; };
 function clearTouch() { TCH.clear(); JOY = null; }
 function touchHud(t) { const [fx, fy] = scrPos(t.clientX, t.clientY), s = hudScale(); return { x: fx * VW / s, y: fy * VH / s }; }
@@ -35,7 +35,7 @@ function touchEnd(e) {
   for (const t of e.changedTouches) {
     const o = TCH.get(t.identifier); if (!o) continue; TCH.delete(t.identifier);
     if (o.ui) { if (G.ui && !o.drag && !off) { mousePos(t); mouse.moved = true; mouse.click = true; } }
-    else if (o.joy) JOY = null;
+    else if (o.joy) { JOY = null; if (!off) cmdTap(o); }
     else if (o.k) { if ((o.cancel || off) && G.players[0]) { G.players[0].hold = null; delete pressed[o.k]; } keys[o.k] = false; }
   }
 }
@@ -43,7 +43,7 @@ for (const [n, f] of [['touchstart', touchStart], ['touchmove', touchMove], ['to
 // 搖桿的移動方向(推一點就走,推到底全速)
 function joyDir() { if (!JOY) return null; const l = Math.hypot(JOY.x, JOY.y); if (l < 0.18) return null; const v = l > 0.6 ? 1 : 0.55; return [JOY.x / l * v, JOY.y / l * v]; }
 // 觸控版的按鈕位置
-const touchPad = (W, H) => ({ atk: [W - 80, H - 80, 54], sk: [[W - 252, H - 80], [W - 229, H - 166], [W - 166, H - 229], [W - 80, H - 252]], ult: [W - 260, H - 260, 42], dash: [W - 344, H - 78, 36], act: [W - 346, H - 174, 40] });
+const touchPad = (W, H) => ({ atk: [W - 80, H - 80, 54], sk: [[W - 252, H - 80], [W - 229, H - 166], [W - 166, H - 229], [W - 80, H - 252]], ult: [W - 260, H - 260, 42], dash: [W - 344, H - 78, 36], act: [W - 346, H - 174, 40], tk: [0, 1, 2, 3].map(i => [W - 432 - i * 70, H - 88]) });
 function touchHUD(W, H) {
   TBTN = []; const p = G.players[0], add = (x, y, r, k) => TBTN.push({ x, y, r, k }), T = touchPad(W, H), run = G.scene === 'run';
   const round = (x, y, r, ic, label, c, k, sc = 1) => { X.lineWidth = 4; X.strokeStyle = c; rr(X, x - r, y - r, r * 2, r * 2, r, 'rgba(74,58,104,.85)'); if (ic) ds(icon(ic), x, y - (label ? 5 : 0), r / 34 * sc); if (label) txt(label, x, y + r - 11, 14, '#fff'); add(x, y, r, k); };
@@ -52,7 +52,7 @@ function touchHUD(W, H) {
   if (p && !p.down) {
     const dc = Math.max(0, p.dashCd); X.globalAlpha = dc > 0 ? 0.5 : 1; round(...T.dash, 'dash', '衝刺', dc > 0 ? '#6b6480' : '#6fd6ff', 'TDash'); X.globalAlpha = 1;
     if (p.near || p.nearItem) round(...T.act, p.nearItem ? 'bag' : 'gift', p.nearItem ? '換上' : '互動', '#ffe14d', 'TAct');
-    if (run) { T.sk.forEach(([x, y], i) => { if (manSkill() && slots(p)[i]) add(x, y, 36, 'TSk' + i); }); add(...T.ult, 'TUlt'); } add(...T.atk, 'TAtk');
+    if (run) { T.sk.forEach(([x, y], i) => { if (manSkill() && slots(p)[i]) add(x, y, 36, 'TSk' + i); }); treeSlots(p).forEach((k, i) => { if (k) add(T.tk[i][0], T.tk[i][1], 29, 'TTk' + i); }); add(...T.ult, 'TUlt'); } add(...T.atk, 'TAtk');
     if (keys.TAtk && pressed.TAtk && !manAtk()) toast('普攻現在是自動,到「暫停 → 設定」可以改手動', '#ffe9a8');
   }
   const J = JOY || { bx: 140, by: H - 130, x: 0, y: 0 }; X.globalAlpha = JOY ? 0.75 : 0.35; X.lineWidth = 4; X.strokeStyle = '#fff'; rr(X, J.bx - 76, J.by - 76, 152, 152, 76, 'rgba(36,28,52,.5)'); rr(X, J.bx + J.x * 60 - 32, J.by + J.y * 60 - 32, 64, 64, 32, '#d9d0f0'); X.globalAlpha = 1; X.strokeStyle = OUT; X.lineWidth = 3;
@@ -60,6 +60,6 @@ function touchHUD(W, H) {
 }
 function touchHelp() {
   dim(); panel(110, 60, 1060, 610, '手機操作說明');
-  [['mspd', '左半邊:按住拖曳就是搖桿,控制移動'], ['star', '技能鈕:點一下自動瞄準;按住拖曳可以自己瞄準,放開才施放'], ['lock', '不想放了?把手指拖到紅色「取消」再放開'], ['dash', '衝刺:短時間無敵,拿來躲攻擊'], ['gift', '靠近寶箱、商店、裝備時會出現黃色按鈕,點它'], ['crit', '地上出現紅色區域代表快要被打,趕快離開'], ['exp', '撿藍色寶石升級,三選一直接點'], ['gear', '左上角可以暫停和開背包;普攻、技能要自動或手動在設定裡改']].forEach(([i, s], n) => { ds(icon(i), 175, 138 + n * 54, 0.75); txt(s, 220, 139 + n * 54, 25, '#fff', 0); });
+  [['mspd', '左半邊:按住拖曳就是搖桿,控制移動'], ['star', '技能鈕:點一下自動瞄準;按住拖曳可以自己瞄準,放開才施放'], ['lock', '不想放了?把手指拖到紅色「取消」再放開'], ['dash', '衝刺:短時間無敵,拿來躲攻擊'], ['gift', '靠近寶箱、商店、裝備時會出現黃色按鈕,點它'], ['crit', '地上出現紅色區域代表快要被打,趕快離開'], ['exp', '撿藍色寶石升級,三選一直接點'], ['gear', '左上角可以暫停和開背包;下面一排方形圖案是技能樹學來的招式']].forEach(([i, s], n) => { ds(icon(i), 175, 138 + n * 54, 0.75); txt(s, 220, 139 + n * 54, 25, '#fff', 0); });
   btn('back', 520, 584, 240, 64, '知道了', closeUI, { c: '#4caf50', size: 26 });
 }

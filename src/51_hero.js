@@ -24,7 +24,7 @@ function acidBurst(x, y, r, d, p) { if (pfx('potion', x, y + 6)) { ringFx(x, y, 
 function sideAttack(p, dt, on, aimed, tx, ty, man) {
   const W = p.W2, S = p.side; if (!W) return; if (S.swT > 0) S.swT -= dt; p.cd2 = (p.cd2 == null ? 0.8 : p.cd2) - dt; if (!on || p.air > 0) return;
   const melee = W.k === '近戰', R = W.r * areaMul(p) + (melee ? 24 : 0), e = aimed ? null : G.en.length ? nearestEnemy(p.x, p.y - 20, R) : null; if (!aimed && !e) return; const x = aimed ? tx : e.x, y = aimed ? ty : e.y - e.h * 0.4; S.aim = Math.atan2(y - (p.y - 22), x - p.x);
-  if (p.cd2 > 0) return; p.cd2 = W.cd * 1.35 / (1 + p.s.aspd / 100); fire(p, W, S, x, y, SIDE * (1 + (p.pas && p.pas.sidek || 0) * 0.3 + (p.s.tr.sides || 0) * 0.25) * (man ? 1.2 : 1) * (1 + p.s.basic / 100));
+  if (p.cd2 > 0) return; p.cd2 = W.cd * 1.35 / (1 + p.s.aspd / 100); fire(p, W, S, x, y, SIDE * (1 + (p.pas && p.pas.sidek || 0) * 0.3 + (p.s.tr.sides || 0) * 0.25 + p.s.sided / 100) * (man ? 1.2 : 1) * (1 + p.s.basic / 100));
 }
 function drawOwnFx(f, k) { // 畫新的攻擊特效(k:剩下的時間比例)
   if (f.k === 'cone' && f.puff) { const u = 1 - k, fire = f.c === CONEC.fire; f.sd = f.sd || rand(1, 999) | 0; X.globalAlpha = Math.min(1, k * 2.6); // 一團一團噴出去,越遠越大,左上亮、右下暗
@@ -62,7 +62,7 @@ const ULT = {
 // ---------- 復活動畫:倒下 → 靈魂飄起、光圈聚集 → 長出翅膀站起來 ----------
 const RZ = 2.3, RZQ = 1.05, RZUP = 1.25, RZBOOM = 1.85; // 全長、被隊友救的長度、開始站起來、爆發的時間點
 const rzSlow = () => G.players.length === 1 && G.players[0].rz > RZ - RZBOOM; // 一個人玩時,復活過程其他東西變慢動作
-function startRevive(p, f, quick) { p.down = false; p.rev = 0; p.rz = quick ? RZQ : RZ; p.rzF = f; p.rzB = 0; p.rzQ = quick ? 1 : 0; p.hp = Math.max(1, p.s.hp * 0.01); p.hold = null; p.mx = p.my = 0; p.walk = 0; p.dashT = 0; p.air = 0; p.inv = 1; sfx(quick ? 'heal' : 'lose'); }
+function startRevive(p, f, quick) { p.down = false; p.rev = 0; p.rz = quick ? RZQ : RZ; p.rzF = Math.min(1, f + treeLv('rhp') * 0.08); p.rzB = 0; p.rzQ = quick ? 1 : 0; p.hp = Math.max(1, p.s.hp * 0.01); p.hold = null; p.mx = p.my = 0; p.walk = 0; p.dashT = 0; p.air = 0; p.inv = 1; sfx(quick ? 'heal' : 'lose'); }
 function reviveAnim(p, dt) {
   const u0 = RZ - p.rz; p.rz -= dt; const u = RZ - p.rz; p.inv = 1;
   if (!p.rzQ && u0 < 0.45 && u >= 0.45) { sfx('heal'); burst(p.x, p.y - 16, 14, ['#bfe8ff', '#fff'], 160, 8, 0.7); }
