@@ -48,6 +48,20 @@ const OWN = {
     '熱騰騰大披薩', '兩片燙到著火的巨大披薩', { k: '遠程', pat: 'boom', d: 1.3, cd: 0.62, r: 380, spd: 620, spr: 'pizza', n2: 2, sp: 0.5, sz: 34, sc: 1.8, spin: 12, el: 'fire' }),
   miner: own_('pickaxe', '十字鎬', '敲地板震暈附近敵人', { k: '近戰', pat: 'slam', d: 2.7, cd: 0.82, r: 96, kb: 220, stun: 0.35 },
     '爆破專家', '敲地板的同時丟出兩捆炸藥', { k: '近戰', pat: 'slam', d: 3, cd: 0.78, r: 120, kb: 260, stun: 0.4, also: { k: '魔法', pat: 'lob', d: 1.7, cd: 0.78, r: 380, spr: 'tnt', n2: 2, splash: 110, kb: 260 } }),
+  fireman: own_('foam', '滅火器', '一直噴出泡沫,讓敵人變慢', { k: '遠程', pat: 'cone', d: 0.5, cd: 0.15, r: 200, arc: 0.85, kb: 45, el: 'ice', c: 'foam' },
+    '泡沫大砲', '噴得更廣,還會射出會爆開的大泡沫', { k: '遠程', pat: 'cone', d: 0.5, cd: 0.14, r: 235, arc: 1.25, kb: 60, el: 'ice', c: 'foam', also: { k: '遠程', pat: 'shot', d: 0.55, cd: 0.14, r: 440, spd: 560, spr: 'foamb', sz: 15, splash: 74, kb: 160, el: 'ice', ev: 3 } }),
+  painter: own_('brush', '潑顏料', '甩出顏料,在地上留下彩色的一灘', { k: '魔法', pat: 'lob', d: 0.95, cd: 0.66, r: 390, spr: 'paintb', splash: 78, pool: 'paint' },
+    '七彩潑墨', '一次甩出三灘不同顏色的顏料', { k: '魔法', pat: 'lob', d: 1, cd: 0.62, r: 430, spr: 'paintb', n2: 3, splash: 92, pool: 'paint' }),
+  icecream: own_('cone', '丟冰淇淋球', '砸中就濺開,敵人會變慢或結冰', { k: '遠程', pat: 'shot', d: 1.35, cd: 0.52, r: 420, spd: 600, spr: 'scoop', sz: 14, splash: 58, kb: 120, spin: 5, el: 'ice' },
+    '三球豪華冰', '一次三球,炸得更大', { k: '遠程', pat: 'shot', d: 1.3, cd: 0.5, r: 470, spd: 640, spr: 'scoop', n2: 3, sp: 0.24, sz: 17, sc: 1.2, splash: 74, kb: 150, spin: 5, el: 'ice' }),
+  tamer: own_('whip', '長鞭', '啪!甩得又遠又快', { k: '近戰', pat: 'thrust', d: 1.35, cd: 0.4, r: 205, w: 44, kb: 110, stun: 0.12, wh: 1 },
+    '獅子出擊', '甩鞭時叫出獅子撲向敵人', { k: '近戰', pat: 'thrust', d: 1.7, cd: 0.38, r: 235, w: 56, kb: 130, stun: 0.15, wh: 1, also: { k: '遠程', pat: 'shot', d: 1.5, cd: 0.38, r: 460, spd: 470, spr: 'lion', sz: 24, sc: 0.9, home: 6, pierce: 3, kb: 240, up: 1, ev: 2 } }),
+  photo: own_('camera', '閃光燈', '喀嚓一閃,敵人看不見會呆住', { k: '遠程', pat: 'cone', d: 1.5, cd: 0.6, r: 235, arc: 0.95, kb: 60, stun: 0.3, c: 'flash' },
+    '專業大閃燈', '閃光又大又遠,還會射出三顆光球', { k: '遠程', pat: 'cone', d: 1.9, cd: 0.56, r: 290, arc: 1.3, kb: 90, stun: 0.4, c: 'flash', also: { k: '遠程', pat: 'shot', d: 0.9, cd: 0.56, r: 480, spd: 620, spr: 'starb', n2: 3, sp: 0.5, sz: 13, home: 7, pierce: 1, spin: 8 } }),
+  calli: own_('mbrush', '毛筆揮毫', '甩出墨水筆畫,穿過整排敵人', { k: '魔法', pat: 'shot', d: 1.3, cd: 0.54, r: 400, spd: 560, spr: 'inkw', sz: 24, pierce: 99, kb: 80 },
+    '筆走龍蛇', '筆畫變成兩條會追敵人的墨龍', { k: '魔法', pat: 'shot', d: 1.45, cd: 0.56, r: 520, spd: 520, spr: 'inkd', n2: 2, sp: 0.7, sz: 28, pierce: 99, home: 4, wave: 1, kb: 110 }),
+  reaper: own_('scythe', '大鐮刀', '範圍超大,每砍到一個就回一點血', { k: '近戰', pat: 'swing', d: 1.7, cd: 0.68, r: 132, arc: 3.2, kb: 90, hl: 0.002 },
+    '勾魂鐮刀', '鐮刀轉一整圈,還放出三個鬼魂', { k: '近戰', pat: 'spin', d: 1.85, cd: 0.64, r: 152, kb: 110, hl: 0.003, also: { k: '遠程', pat: 'shot', d: 0.9, cd: 0.62, r: 480, spd: 360, spr: 'ghostb', n2: 3, sp: 1.2, sz: 15, home: 7, pierce: 2, up: 1 } }),
 };
 const OWNMAX = 4, ownId = (h, ev) => (ev ? 'x_' : 'o_') + h, SIDE = 0.35; // SIDE:副武器的傷害比例
 for (const h in OWN) for (const ev of [0, 1]) { const O = OWN[h]; WPN[ownId(h, ev)] = Object.assign({ art: ev && { priest: 'hose', fisher: 'netw' }[h] || O.art, own: 1, n: ev ? O.en : O.n, t: ev ? O.et : O.t }, ev ? O.b : O.a); }

@@ -1,11 +1,11 @@
 // ---------- 新的攻擊方式 ----------
-const CONEC = { water: ['#4ac0ff', '#c4f0ff', '#fff'], fire: ['#ff7a1a', '#ffb53d', '#ffe14d'] };
+const CONEC = { foam: ['#a8d8f0', '#e4f6ff', '#fff'], flash: ['#ffe27a', '#fff3b0', '#fff'], water: ['#4ac0ff', '#c4f0ff', '#fff'], fire: ['#ff7a1a', '#ffb53d', '#ffe14d'] };
 function fireOwn(p, W, o, x, y, a, tx, ty, d, M, am) {
   if (W.pat === 'cone') { // 扇形潑灑
-    const r = W.r * am, arc = Math.min(TAU, W.arc * (1 + M * 0.22)), C = CONEC[W.c]; fxAdd({ k: 'cone', x, y, a, r, arc, T: 0.26, c: C });
-    for (let i = 0, n = Q.glow ? 22 : 9; i < n; i++) { const q = a + rand(-arc, arc) / 2, v = r * rand(2.2, 4); part(x + Math.cos(q) * 22, y + Math.sin(q) * 18, Math.cos(q) * v, Math.sin(q) * v - 30, rand(0.2, 0.34), rand(5, 10), pick(C), 0, 260); }
-    eachNear(x, y, r, e => { const q = Math.atan2(e.y - e.h * 0.35 - y, e.x - x); if (Math.abs(angDiff(a, q)) < arc / 2 + 0.2 || Math.hypot(e.x - x, e.y - y) < e.r + 18) hitEnemy(e, d, p, { a: q, kb: W.kb, el: W.el }); });
-    for (const q of [0.4, 0.8]) hitProps(x + Math.cos(a) * r * q, y + Math.sin(a) * r * q, r * 0.25, p); sfx(W.c === 'fire' ? 'fire' : 'slip');
+    const r = W.r * am, arc = Math.min(TAU, W.arc * (1 + M * 0.22)), C = CONEC[W.c]; fxAdd({ k: 'cone', x, y, a, r, arc, T: W.c === 'flash' ? 0.26 : 0.36, c: C, puff: W.c === 'flash' ? 0 : W.cd < 0.3 ? 7 : 12 });
+    for (let i = 0, n = (Q.glow ? 22 : 9) * Math.min(1, W.cd * 3); i < n; i++) { const q = a + rand(-arc, arc) / 2, v = r * rand(2.2, 4); part(x + Math.cos(q) * 22, y + Math.sin(q) * 18, Math.cos(q) * v, Math.sin(q) * v - 30, rand(0.2, 0.34), rand(5, 10), pick(C), 0, 260); }
+    eachNear(x, y, r, e => { const q = Math.atan2(e.y - e.h * 0.35 - y, e.x - x); if (Math.abs(angDiff(a, q)) < arc / 2 + 0.2 || Math.hypot(e.x - x, e.y - y) < e.r + 18) hitEnemy(e, d, p, { a: q, kb: W.kb, el: W.el, stun: W.stun }); });
+    for (const q of [0.4, 0.8]) hitProps(x + Math.cos(a) * r * q, y + Math.sin(a) * r * q, r * 0.25, p); if (W.cd > 0.3 || (p.coN = (p.coN || 0) + 1) % 4 === 1) sfx(W.c === 'fire' ? 'fire' : W.c === 'flash' ? 'zap' : 'slip'); if (W.c === 'flash' && Q.glow) burst(x + Math.cos(a) * 24, y + Math.sin(a) * 18, 1, '#fff3b0', 0, 60, 0.15, 1);
   } else if (W.pat === 'stream') { // 水管
     for (let i = 0; i <= M; i++) { const b = a + (i - M / 2) * 0.24, cs = Math.cos(b), sn = Math.sin(b); let L = 20; while (L < W.r * am && !solidPx(x + cs * L, y + sn * L + 12)) L += 20; const w = W.w * Math.sqrt(am); fxAdd({ k: 'hose', x: x + cs * 30, y: y + sn * 22, a: b, r: L - 24, w, T: 0.085 });
       eachNear(x + cs * L / 2, y + sn * L / 2, L / 2 + 20, e => { const dx = e.x - x, dy = e.y - e.h * 0.35 - y, u = dx * cs + dy * sn; if (u > -8 && u < L + e.r && Math.abs(-dx * sn + dy * cs) < w / 2 + e.r) hitEnemy(e, d, p, { a: b, kb: W.kb, el: W.el, np: 1 }); });
@@ -24,9 +24,11 @@ function acidBurst(x, y, r, d, p) { if (pfx('potion', x, y + 6)) { ringFx(x, y, 
 function sideAttack(p, dt, on, aimed, tx, ty, man) {
   const W = p.W2, S = p.side; if (!W) return; if (S.swT > 0) S.swT -= dt; p.cd2 = (p.cd2 == null ? 0.8 : p.cd2) - dt; if (!on || p.air > 0) return;
   const melee = W.k === '近戰', R = W.r * areaMul(p) + (melee ? 24 : 0), e = aimed ? null : G.en.length ? nearestEnemy(p.x, p.y - 20, R) : null; if (!aimed && !e) return; const x = aimed ? tx : e.x, y = aimed ? ty : e.y - e.h * 0.4; S.aim = Math.atan2(y - (p.y - 22), x - p.x);
-  if (p.cd2 > 0) return; p.cd2 = W.cd * 1.35 / (1 + p.s.aspd / 100); fire(p, W, S, x, y, SIDE * (man ? 1.2 : 1) * (1 + p.s.basic / 100));
+  if (p.cd2 > 0) return; p.cd2 = W.cd * 1.35 / (1 + p.s.aspd / 100); fire(p, W, S, x, y, SIDE * (1 + (p.pas && p.pas.sidek || 0) * 0.3 + (p.s.tr.sides || 0) * 0.25) * (man ? 1.2 : 1) * (1 + p.s.basic / 100));
 }
 function drawOwnFx(f, k) { // 畫新的攻擊特效(k:剩下的時間比例)
+  if (f.k === 'cone' && f.puff) { const u = 1 - k, fire = f.c === CONEC.fire; f.sd = f.sd || rand(1, 999) | 0; X.globalAlpha = Math.min(1, k * 2.6); // 一團一團噴出去,越遠越大,左上亮、右下暗
+    for (let i = 0; i < f.puff; i++) { const q = f.a + (f.arc > 6 ? (i + hash(i, f.sd) * 0.6) / f.puff * TAU : ((i + hash(i, f.sd)) / f.puff - 0.5) * f.arc), s = f.r * (0.5 + hash(i, f.sd, 2) * 0.5) * Math.sqrt(u), R = (6 + u * f.r * 0.13) * (0.75 + hash(i, f.sd, 3) * 0.5) * (k < 0.35 ? k / 0.35 : 1), x = f.x + Math.cos(q) * s, y = f.y + Math.sin(q) * s; pel(x + 2, y + 3, R, R * 0.9, fire && u > 0.6 ? '#c9381a' : f.c[0]); pel(x, y, R * 0.8, R * 0.72, f.c[1]); pel(x - R * 0.25, y - R * 0.28, R * 0.42, R * 0.36, f.c[2]); } X.globalAlpha = 1; return; }
   if (f.k === 'cone') { const u = 1 - k, r1 = f.r * Math.min(1, u * 2.1), r0 = f.r * Math.max(0, u * 1.7 - 0.7); X.translate(f.x, f.y); for (let i = 0; i < 3; i++) { const h = f.arc / 2 * (1 - i * 0.24), A = r1 * (1 - i * 0.1); X.globalAlpha = 0.75 * Math.min(1, k * 2.2); X.fillStyle = f.c[i]; X.beginPath(); X.arc(0, 0, A, f.a - h, f.a + h); X.arc(0, 0, Math.min(r0 + i * 8, A), f.a + h, f.a - h, true); X.closePath(); X.fill(); } }
   else if (f.k === 'hose') { const cs = Math.cos(f.a), sn = Math.sin(f.a), n = Math.max(3, Math.ceil(f.r / 26)), P = []; for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(u * 9 - G.t * 38) * 5 * u; P.push(f.x + cs * f.r * u - sn * w, f.y + sn * f.r * u + cs * w); } X.globalAlpha = 1; const W = Math.max(3, Math.round(f.w * ART * 0.62)); pline(P, '#2f8fe0', W + 2); pline(P, '#6fd0ff', W); pline(P, '#e4f8ff', Math.max(1, W >> 1)); }
   else if (f.k === 'hook') { const o = f.o, x0 = o.x, y0 = o.y - 30, u = k > 0.6 ? (1 - k) / 0.4 : 1, x1 = lerp(x0, f.e.x, u), y1 = lerp(y0, f.e.y - f.e.h * 0.35, u); X.globalAlpha = 1; pline([x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 + 12 * (1 - u), x1, y1], '#fff', 1); prect(x1 - 4, y1 - 4, 8, 8, '#e8323e', OUT); }
