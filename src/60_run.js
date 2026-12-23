@@ -30,7 +30,7 @@ function beginRoom(r) {
   for (const p of G.players) if (!inRoom(r, p, 30)) { const q = G.players.find(o => inRoom(r, o, 30)); if (q) { p.x = q.x; p.y = q.y; } } for (const a of G.allies) if (!inRoom(r, a, 10)) { a.x = G.players[0].x; a.y = G.players[0].y; }
   for (const p of G.players) if (p.s.tr.room && !p.down) p.shield = Math.max(p.shield, p.s.tr.room);
   if (r.type === 'boss') { r.goal = 'boss'; later(0.6, () => spawnBoss(th.boss, r.cx, r.cy)); return; }
-  r.goal = r.type === 'elite' ? 'elite' : r.order === 1 ? 'clear' : pick(['clear', 'clear', 'survive', 'nest']); r.total = Math.round((36 + r.order * 9 + R.diff * 14) * coopMul()); r.n = 0; r.sp = 0.4; r.T = 32;
+  r.goal = r.type === 'elite' ? 'elite' : r.order === 1 ? 'clear' : pick(['clear', 'clear', 'survive', 'nest']); r.total = Math.round((36 + r.order * 9 + R.diff * 14) * coopMul() * hard().cnt); r.n = 0; r.sp = 0.4; r.T = 32;
   if (r.goal === 'nest') { R.nests = 3; for (let i = 0; i < 3; i++) { const q = freeSpot(r, 150, 250); spawnEnemy('nest', q.x, q.y); } r.total = Math.round(r.total * 0.4); } else R.nests = null;
   if (r.goal === 'elite') { const n = 2 + (R.diff > 0 ? 1 : 0) + (G.players.length > 1 ? 1 : 0); for (let i = 0; i < n; i++) { const q = freeSpot(r, 130, 280); queueSpawn(pick(th.en), q.x, q.y, { elite: 1 }); } r.total = Math.round(r.total * 0.7); }
   if (r.goal !== 'nest' && chance(0.45)) r.airT = rand(6, 12); if (!G.allies.some(a => a.k === 'comp') && r.order > 1 && chance(0.5)) { const q = freeSpot(r, 120), used = SV.p.slice(0, G.players.length); addProp('cage', q.x, q.y, { hero: pick(HEROK.filter(h => !used.includes(h))) }); }
@@ -50,7 +50,7 @@ function updateRun(dt) {
   for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) beginRoom(q); else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
   r = G.room; if (r.state !== 'active' || r.type === 'boss') return; const cnt = G.en.length + G.spawns.length; r.sp -= dt; if (r.airT > 0 && (r.airT -= dt) <= 0) callAirdrop(r);
   if (r.goal === 'survive') { r.T -= dt; if (r.sp <= 0 && r.T > 2 && cnt < Q.cap * 0.75) { r.sp = 0.95; spawnGroup(r, randi(5, 8) + R.diff); } if (r.T <= 0) { for (const e of G.en) if (!e.dead) { const q = e; later(rand(0, 0.5), () => kill(q, G.players[0])); } G.spawns.length = 0; clearRoom(r); } return; }
-  if (r.n < r.total && r.sp <= 0 && cnt < Math.min(Q.cap, 34 + r.order * 9 + R.diff * 8)) { const k = Math.min(r.total - r.n, randi(6, 10)); r.n += k; r.sp = 0.85; spawnGroup(r, k); }
+  if (r.n < r.total && r.sp <= 0 && cnt < Math.min(Q.cap, (34 + r.order * 9 + R.diff * 8) * hard().cnt)) { const k = Math.min(r.total - r.n, randi(6, 10)); r.n += k; r.sp = 0.85; spawnGroup(r, k); }
   if (r.goal === 'nest') { if (R.nests <= 0) { for (const e of G.en) if (!e.dead) { const q = e; later(rand(0, 0.5), () => kill(q, G.players[0])); } G.spawns.length = 0; clearRoom(r); } return; }
   if (r.n >= r.total && !cnt) clearRoom(r);
 }

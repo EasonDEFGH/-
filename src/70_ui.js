@@ -7,8 +7,8 @@ function pushUI(n, a = {}) { ui.stack.push([G.ui, G.arg]); G.ui = n; G.arg = a; 
 function closeUI() { const s = ui.stack.pop(); if (s) { G.ui = s[0]; G.arg = s[1]; } else G.ui = null; resetUI(); sfx('ui'); }
 const ACC = '#ffcf2e';
 function btn(id, x, y, w, h, label, fn, o = {}) {
-  ui.items.push({ id, x, y, w, h, fn: o.dis ? () => { sfx('no'); if (o.why) toast(o.why, '#ff8a8a'); } : fn }); const f = ui.focus === id, p = f ? 1.5 + Math.sin(G.t0 * 7) * 1.2 : 0;
-  X.lineWidth = f ? 5 : 3; X.strokeStyle = f ? '#fff' : OUT; if (f) { rr(X, x - 3 - p, y - 3 - p, w + 6 + p * 2, h + 6 + p * 2, 14, OUT, 0); } rr(X, x, y, w, h, 11, o.dis ? '#57526a' : o.c || '#6a5acd'); if (!o.flat) { X.fillStyle = 'rgba(255,255,255,.16)'; rr(X, x + 5, y + 4, w - 10, h * 0.36, 7, 'rgba(255,255,255,.16)', 0); } X.strokeStyle = OUT; X.lineWidth = 3;
+  ui.items.push({ id, x, y, w, h, fn: o.dis ? () => { sfx('no'); if (o.why) toast(o.why, '#ff8a8a'); } : fn }); x += 3; y += 3; w -= 6; h -= 6; const f = ui.focus === id, p = f ? 1.5 + Math.sin(G.t0 * 7) * 1.2 : 0;
+  X.lineWidth = f ? 5 : 3; X.strokeStyle = f ? '#fff' : OUT; if (f) { rr(X, x - 2 - p, y - 2 - p, w + 4 + p * 2, h + 4 + p * 2, 20, OUT, 0); } rr(X, x, y, w, h, 18, o.dis ? '#57526a' : o.c || '#6a5acd'); if (!o.flat) { X.fillStyle = 'rgba(255,255,255,.16)'; rr(X, x + 9, y + 4, w - 18, h * 0.34, 9, 'rgba(255,255,255,.16)', 0); } X.strokeStyle = OUT; X.lineWidth = 3;
   if (label) { const s = o.size || Math.min(24, h * 0.46), ic = o.icon ? h * 0.72 : 0, tw = measure(label, s), tx = x + w / 2 + (ic ? ic / 2 : 0); if (ic) ds(icon(o.icon), tx - tw / 2 - ic * 0.62, y + h / 2, ic / 64); txt(label, tx, y + h / 2 - (o.sub ? 8 : 0) + 1, s, o.dis ? '#aaa5bb' : o.tc || '#fff'); if (o.sub) txt(o.sub, x + w / 2, y + h - 14, 13, o.sc || '#ffe9a8'); } return f;
 }
 function panel(x, y, w, h, title, c = '#2f2742') { X.strokeStyle = OUT; X.lineWidth = 6; rr(X, x, y, w, h, 20, c); X.lineWidth = 3; rr(X, x + 8, y + 8, w - 16, h - 16, 14, null, 0); if (title) { const tw = measure(title, 30) + 70; X.lineWidth = 5; rr(X, x + w / 2 - tw / 2, y - 26, tw, 52, 14, ACC); txt(title, x + w / 2, y + 1, 30, '#fff'); } X.lineWidth = 3; }
@@ -66,8 +66,8 @@ const P = {
     btn('back', 540, 586, 200, 58, '知道了', closeUI, { c: '#4caf50' }); txt('P 暫停・B 背包・F 全螢幕・M 靜音・R 普攻切換・T 技能切換', 160, 656, 15, '#cfc6e6', 0);
   },
   settings() {
-    dim(); panel(290, 50, 700, 620, '設定'); let y = 92; const row = (n, id, opts, cur, set) => { txt(n, 326, y + 23, 21, '#fff', 0); opts.forEach(([v, l], i) => btn(id + i, 500 + i * (460 / opts.length), y, 460 / opts.length - 8, 44, l, () => { set(v); saveOpt(); }, { size: 18, c: cur === v ? '#e07a3a' : '#51466e' })); y += 54; };
-    row('普通攻擊', 'at', [['auto', '自動'], ['manual', '手動(傷害+20%)']], OPT.atk, v => OPT.atk = v); row('放技能', 'sk', [['manual', '自己按'], ['auto', '自動放']], OPT.skill, v => OPT.skill = v);
+    dim(); panel(290, 50, 700, 620, '設定'); let y = 88; const row = (n, id, opts, cur, set) => { txt(n, 326, y + 23, 21, '#fff', 0); opts.forEach(([v, l], i) => btn(id + i, 500 + i * (460 / opts.length), y, 460 / opts.length - 4, 46, l, () => { set(v); saveOpt(); }, { size: 18, c: cur === v ? '#e07a3a' : '#51466e' })); y += 49; };
+    row('敵人強度', 'hd', [['easy', '弱'], ['normal', '標準'], ['hard', '強']], OPT.hard, v => OPT.hard = v); row('普通攻擊', 'at', [['auto', '自動'], ['manual', '手動(傷害+20%)']], OPT.atk, v => OPT.atk = v); row('放技能', 'sk', [['manual', '自己按'], ['auto', '自動放']], OPT.skill, v => OPT.skill = v);
     row('特效', 'fx', [['auto', '自動'], ['0', '低'], ['1', '中'], ['2', '高']], OPT.fx, v => { OPT.fx = v; applyFx(); }); const vol = [[0, '關'], [0.3, '小'], [0.6, '中'], [1, '大']]; row('音效', 'sv', vol, OPT.sfx, v => OPT.sfx = v); row('音樂', 'mv', [[0, '關'], [0.2, '小'], [0.35, '中'], [0.8, '大']], OPT.mus, v => OPT.mus = v); row('靜音', 'mu', [[false, '有聲音'], [true, '全部靜音']], OPT.mute, v => OPT.mute = v); row('畫面震動', 'sh', [[true, '開'], [false, '關']], OPT.shake, v => OPT.shake = v); row('文字標籤', 'lb', [[true, '顯示'], [false, '隱藏']], OPT.labels, v => OPT.labels = v);
     txt('電腦很慢就選「低」;選「自動」會自己調整(目前:' + (Q.n) + ',約 ' + Math.round(fpsShow) + ' 張/秒)', 640, y + 14, 15, '#cfc6e6'); btn('full', 400, 588, 230, 54, '全螢幕 開/關', fullscreen, { c: '#3a7bd0', size: 19 }); btn('back', 650, 588, 230, 54, '完成', closeUI, { c: '#4caf50' });
   },
@@ -160,18 +160,18 @@ function drawUI() { ui.items = []; uiSpace(); const f = P[G.ui]; if (f) f(); if 
 function gauge(x, y, w, h, k, c, bg = '#241c34') { X.strokeStyle = OUT; X.lineWidth = 3; rr(X, x, y, w, h, h / 2, bg); if (k > 0.01) rr(X, x + 2, y + 2, Math.max(h - 4, (w - 4) * clamp(k, 0, 1)), h - 4, h / 2 - 2, c, 0); }
 // 技能鈕:單人排在右下角(像手機遊戲),雙人排在各自的血條下面
 function padBtn(x, y, r, ic, key, left, full, c, o = {}) {
-  const rdy = left <= 0, fl = o.on ? 1 : 0; X.lineWidth = rdy || fl ? 4 : 3; X.strokeStyle = fl ? '#fff' : rdy ? c : '#6b6480'; rr(X, x - r, y - r, r * 2, r * 2, 12, rdy ? 'rgba(74,58,104,.92)' : 'rgba(36,28,52,.88)');
-  if (ic) { X.globalAlpha = rdy ? 1 : 0.45; ds(ic, x, y - 1, r / (o.w ? 48 : 30)); X.globalAlpha = 1; }
-  if (!rdy) { const h = (r * 2 - 6) * clamp(left / full, 0, 1); X.fillStyle = 'rgba(20,14,32,.6)'; X.fillRect(x - r + 3, y + r - 3 - h, r * 2 - 6, h); txt(left > 1 ? Math.ceil(left) : left.toFixed(1), x, y, r * 0.85, '#fff'); }
-  if (o.lv) txt(o.lv > 5 ? '滿' : o.lv, x + r - 8, y - r + 9, 13, o.lv > 5 ? '#ff9ae6' : '#ffe14d');
+  const rdy = left <= 0, fl = o.on ? 1 : 0; X.lineWidth = rdy || fl ? 4 : 3; X.strokeStyle = fl ? '#fff' : rdy ? c : '#6b6480'; rr(X, x - r, y - r, r * 2, r * 2, r, rdy ? 'rgba(74,58,104,.92)' : 'rgba(36,28,52,.88)');
+  if (ic) { X.globalAlpha = rdy ? 1 : 0.45; ds(ic, x, y - 1, r / (o.w ? 50 : 36)); X.globalAlpha = 1; }
+  if (!rdy) { const h = (r * 2 - 6) * clamp(left / full, 0, 1); X.save(); pathrr(x - r + 2, y - r + 2, r * 2 - 4, r * 2 - 4, r); X.clip(); X.fillStyle = 'rgba(20,14,32,.6)'; X.fillRect(x - r + 3, y + r - 3 - h, r * 2 - 6, h); X.restore(); txt(left > 1 ? Math.ceil(left) : left.toFixed(1), x, y, r * 0.85, '#fff'); }
+  if (o.lv) txt(o.lv > 5 ? '滿' : o.lv, x + r * 0.78, y - r * 0.78, 14, o.lv > 5 ? '#ff9ae6' : '#ffe14d');
   if (key) { const w = Math.max(22, measure(key, 14) + 10); X.lineWidth = 2; X.strokeStyle = OUT; rr(X, x - w / 2, y + r - 9, w, 19, 5, rdy ? '#ffe14d' : '#8a82a5'); txt(key, x, y + r + 1, 14, OUT, 0.5, ''); }
 }
 function padHUD(p, x, y, W, H) {
-  const N = keyName(p), solo = G.players.length === 1, um = ultMax(p), A = manSkill() ? slots(p) : [], wi = itemIcon('weapon', p.wid), tp = TOUCH ? touchPad(W, H) : null, P = tp ? tp.sk : solo ? [[W - 184, H - 62], [W - 168, H - 126], [W - 122, H - 172], [W - 58, H - 188]] : [0, 1, 2, 3].map(i => [x + 24 + i * 50, y + 112]);
-  P.forEach(([a, b], i) => { const k = A[i], r = tp ? 36 : solo ? 28 : 21; if (k) padBtn(a, b, r, icon(SKILLS[k].i), N.sk[i], p.scd[k] || 0, castCd(p, k), '#6fd6ff', { lv: p.sk[k], on: p.on[k] > 0 || p.vol[k] > 0 }); else if (manSkill()) { X.globalAlpha = 0.45; X.lineWidth = 3; X.strokeStyle = '#6b6480'; rr(X, a - r, b - r, r * 2, r * 2, 12, 'rgba(36,28,52,.8)'); txt('空', a, b, 14, '#8a82a5'); X.globalAlpha = 1; } });
+  const N = keyName(p), solo = G.players.length === 1, um = ultMax(p), A = manSkill() ? slots(p) : [], wi = itemIcon('weapon', p.wid), tp = TOUCH ? touchPad(W, H) : null, P = tp ? tp.sk : solo ? [[W - 222, H - 76], [W - 202, H - 151], [W - 147, H - 206], [W - 72, H - 226]] : [0, 1, 2, 3].map(i => [x + 24 + i * 50, y + 112]);
+  P.forEach(([a, b], i) => { const k = A[i], r = tp ? 36 : solo ? 28 : 19; if (k) padBtn(a, b, r, icon(SKILLS[k].i), N.sk[i], p.scd[k] || 0, castCd(p, k), '#6fd6ff', { lv: p.sk[k], on: p.on[k] > 0 || p.vol[k] > 0 }); else if (manSkill()) { X.globalAlpha = 0.45; X.lineWidth = 3; X.strokeStyle = '#6b6480'; rr(X, a - r, b - r, r * 2, r * 2, r, 'rgba(36,28,52,.8)'); txt('空', a, b, 14, '#8a82a5'); X.globalAlpha = 1; } });
   if (tp) { padBtn(...tp.atk, wi, manAtk() ? '普攻' : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 }); padBtn(...tp.ult, icon('star'), '大招', p.ult, um, '#ffe14d'); return; }
-  if (solo) padBtn(W - 72, H - 76, 40, wi, manAtk() ? N.atk + ' / 滑鼠' : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 }); else padBtn(x + 24 + 4 * 50, y + 112, 21, wi, manAtk() ? N.atk : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 });
-  if (solo) padBtn(W - 244, H - 72, 32, icon('star'), N.ult, p.ult, um, '#ffe14d'); else padBtn(x + 24 + 5 * 50, y + 112, 21, icon('star'), N.ult, p.ult, um, '#ffe14d');
+  if (solo) padBtn(W - 72, H - 76, 40, wi, manAtk() ? N.atk + ' / 滑鼠' : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 }); else padBtn(x + 24 + 4 * 50, y + 112, 19, wi, manAtk() ? N.atk : '自動', 0, 1, manAtk() ? '#ff8a5a' : '#8a82a5', { w: 1 });
+  if (solo) padBtn(W - 231, H - 235, 32, icon('star'), N.ult, p.ult, um, '#ffe14d'); else padBtn(x + 24 + 5 * 50, y + 112, 19, icon('star'), N.ult, p.ult, um, '#ffe14d');
 }
 function drawHUD() {
   const HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS, R = G.run; if (TOUCH && !G.ui) touchHUD(W, H); if (G.scene === 'base') { box(16, 14, 240, 40, 'rgba(36,28,52,.88)', 20); ds(icon('gold'), 38, 34, 0.5); txt(fmt(SV.coins), 58, 35, 19, '#ffe14d', 0); ds(icon('stone'), 150, 34, 0.5); txt(fmt(SV.stones), 170, 35, 19, '#b5c2ff', 0); txt(TOUCH ? '基地:走到建築物旁邊,點「互動」' : '基地:走到建築物旁邊按互動鍵', TOUCH ? W / 2 + 90 : W / 2, 32, 21); if (!TOUCH) txt('P 暫停・B 背包・F 全螢幕・M 靜音', W / 2, H - 20, 15, '#fff'); hudMsg(W, H); return; }

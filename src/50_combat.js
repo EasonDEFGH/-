@@ -39,7 +39,7 @@ function kill(e, p) {
   const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); sfx('die');
   if (!e.quiet) {
     drop(e.def.xp >= 15 || e.elite ? 'xp3' : e.def.xp > 1 ? 'xp2' : 'xp1', e.x, e.y, { v: e.def.xp * (e.elite ? 8 : 1) }); if (chance(0.22)) drop('coin', e.x, e.y); if (p.s.sp.has('rich') && chance(0.2)) drop('coin', e.x, e.y);
-    const L = 1 + p.s.luck / 130; if (chance(0.007 * L)) drop('heal', e.x, e.y); if (chance(0.0022 * L)) drop(pick(['magnet', 'bomb', 'freeze', 'inv', 'gun']), e.x, e.y); if (chance(0.005 * L * R.lootMul)) dropItem(e.x, e.y);
+    const L = 1 + p.s.luck / 130; if (chance(0.007 * L * hard().heal)) drop('heal', e.x, e.y); if (chance(0.0022 * L)) drop(pick(['magnet', 'bomb', 'freeze', 'inv', 'gun']), e.x, e.y); if (chance(0.005 * L * R.lootMul)) dropItem(e.x, e.y);
     if (e.elite || e.def.loot) { dropItem(e.x, e.y, 1); if (chance(0.5)) dropItem(e.x + 30, e.y, 0); for (let i = 0; i < 6; i++) drop('coin', e.x, e.y); drop('stone', e.x, e.y); shake(6); }
   }
   p.cmb = p.cmbT > 0 ? p.cmb + 1 : 1; p.cmbT = 4; if (p.s.tr.killcd) { const q = 0.12 * p.s.tr.killcd; for (const o of manSkill() ? [p.scd] : [p.tm]) for (const k in o) if (o[k] > 0) o[k] -= q; } if (p.s.killh) heal(p, p.s.killh, 1); if (p.s.sp.has('vamp')) heal(p, p.s.hp * 0.01, 1); if (p.s.sp.has('boom') && chance(0.2) && !e.chain) { const x = e.x, y = e.y; later(0.05, () => { boomFx(x, y, 70); eachNear(x, y, 70, q => { q.chain = 1; hitEnemy(q, p.s.atk * 1.6, p, { np: 1 }); }); }); }
@@ -269,8 +269,8 @@ function updateAllies(dt) {
 
 // ---------- 敵人 ----------
 function spawnEnemy(kind, x, y, o = {}) {
-  const d = EN[kind], R = G.run, lv = R ? R.lv : 1, el = o.elite, e = { kind, def: d, x, y, r: d.r, h: d.r * 2.6, spd: d.spd * rand(0.95, 1.22) * (R ? R.spdMul : 1), dmg: d.dmg * enemyDmgMul(lv), fly: d.fly, heavy: d.heavy, still: d.still, kx: 0, ky: 0, flash: 0, t: rand(0, 5), st: 0, cd: rand(0.8, 2.4), ac: 0, face: 1, sc: 1 };
-  e.hp = d.hp * enemyHpMul(lv) * (R ? R.hpMul : 1); if (el) { e.elite = pick(['巨大', '疾速', '鐵壁', '召喚']); e.hp *= 9 * (e.elite === '巨大' ? 1.4 : 1); e.sc = e.elite === '巨大' ? 1.9 : 1.55; e.r *= e.sc * 0.92; e.h *= e.sc; e.dmg *= 1.4; e.spd *= e.elite === '疾速' ? 1.55 : 0.92; } if (o.mini) { e.mini = 1; e.sc = 0.62; e.r *= 0.65; e.h *= 0.65; e.hp *= 0.35; e.spd *= 1.25; }
+  const d = EN[kind], R = G.run, lv = R ? R.lv : 1, hd = hard(), el = o.elite || !o.mini && !d.still && d.dmg && R && !(R.t < 45) && chance(hd.elite), e = { kind, def: d, x, y, r: d.r, h: d.r * 2.6, spd: d.spd * rand(0.95, 1.22) * (R ? R.spdMul : 1) * hd.spd, dmg: d.dmg * enemyDmgMul(lv) * hd.dmg, fly: d.fly, heavy: d.heavy, still: d.still, kx: 0, ky: 0, flash: 0, t: rand(0, 5), st: 0, cd: rand(0.8, 2.4), ac: 0, face: 1, sc: 1 };
+  e.hp = d.hp * enemyHpMul(lv) * (R ? R.hpMul : 1) * hd.hp; if (el) { e.elite = pick(['巨大', '疾速', '鐵壁', '召喚']); e.hp *= 9 * (e.elite === '巨大' ? 1.4 : 1); e.sc = e.elite === '巨大' ? 1.9 : 1.55; e.r *= e.sc * 0.92; e.h *= e.sc; e.dmg *= 1.4; e.spd *= e.elite === '疾速' ? 1.55 : 0.92; } if (o.mini) { e.mini = 1; e.sc = 0.62; e.r *= 0.65; e.h *= 0.65; e.hp *= 0.35; e.spd *= 1.25; }
   e.mhp = e.hp; G.en.push(e); return e;
 }
 function queueSpawn(kind, x, y, o) { G.spawns.push({ kind, x, y, t: 0.7, o }); }
@@ -293,7 +293,7 @@ function updateEnemies(dt) {
 function dot(e, d) { e.hp -= d; if (e.dotP) e.dotP.dmg += d; if (e.hp <= 0) kill(e, e.dotP || G.players[0]); }
 function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + p.r) { if (hurt(p, e.dmg, e.boss ? BOSS[e.kind].n : e.def.n)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
 function aiStep(e, p, dt) {
-  const ai = e.def.ai, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let vx = ux * S, vy = uy * S; e.cd -= dt;
+  const ai = e.def.ai, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let vx = ux * S, vy = uy * S; e.cd -= dt * hard().act;
   if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
   if (e.elite === '召喚' && (e.sm = (e.sm || 3) - dt) <= 0) { e.sm = 6; if (G.en.length < Q.cap) for (let i = 0; i < 3; i++) queueSpawn(e.kind, e.x + rand(-60, 60), e.y + rand(-50, 50)); } if (e.elite === '鐵壁' && (e.sm = (e.sm || 2) - dt) <= 0) { e.sm = 6; e.shieldT = 2.2; }
   if (ai === 'none') return; if (ai === 'nest') { if (e.cd <= 0) { e.cd = 1.7; if (G.en.length < Q.cap * 0.8) { const a = rand(0, TAU); spawnEnemy(pick(G.map.th.en), e.x + Math.cos(a) * 44, e.y + Math.sin(a) * 34); } } return; }
@@ -309,13 +309,13 @@ function aiStep(e, p, dt) {
 
 // ---------- 頭目 ----------
 function spawnBoss(id, x, y, hpM = 1) {
-  const d = BOSS[id], R = G.run, lv = R.lv, e = { kind: id, def: d, boss: 1, x, y, r: d.r, h: 130, spd: d.spd, dmg: d.dmg * enemyDmgMul(lv), kx: 0, ky: 0, flash: 0, t: 0, ac: 0, face: 1, sc: 1, st: 'intro', tm: 1.6, mi: 0, ph: 1 };
-  e.hp = e.mhp = d.hp * enemyHpMul(lv) * R.hpMul * (G.players.length > 1 ? 1.45 : 1) * hpM * 1.3; G.en.push(e); G.boss = e; pfx('gate', x, y + 10); music('boss'); sfx('roar'); shake(14); banner(d.n, d.d, d.c, 2.6); return e;
+  const d = BOSS[id], R = G.run, lv = R.lv, e = { kind: id, def: d, boss: 1, x, y, r: d.r, h: 130, spd: d.spd, dmg: d.dmg * enemyDmgMul(lv) * hard().dmg, kx: 0, ky: 0, flash: 0, t: 0, ac: 0, face: 1, sc: 1, st: 'intro', tm: 1.6, mi: 0, ph: 1 };
+  e.hp = e.mhp = d.hp * enemyHpMul(lv) * R.hpMul * (G.players.length > 1 ? 1.45 : 1) * hpM * 1.3 * hard().boss; G.en.push(e); G.boss = e; pfx('gate', x, y + 10); music('boss'); sfx('roar'); shake(14); banner(d.n, d.d, d.c, 2.6); return e;
 }
 function bossAI(e, dt) {
   const p = nearestPlayer(e.x, e.y); if (!p) return; const d = e.def, D = dist(e, p), a = angTo(e, p); e.tm -= dt; if (Math.abs(p.x - e.x) > 8 && e.st !== 'charge') e.face = p.x > e.x ? 1 : -1;
   if (e.ph === 1 && e.hp < e.mhp * 0.5) { e.ph = 2; sfx('roar'); shake(12); banner(d.n + '生氣了!', '攻擊變快,小心紅色區域', '#ff6472', 1.8); pfx('dark', e.x, e.y); ringFx(e.x, e.y, 260, '#ff6472', 0.6, 12); e.shieldT = 1.2; drop('heal', e.x, e.y); }
-  const fast = e.ph === 2 ? 0.74 : 1, dm = e.dmg;
+  const fast = (e.ph === 2 ? 0.74 : 1) * hard().fast, dm = e.dmg;
   if (e.st === 'intro') { if (e.tm <= 0) { e.st = 'walk'; e.tm = 0.8; } return; }
   if (e.st === 'walk') { if (D > 60) moveEnt(e, Math.cos(a) * d.spd * dt / fast, Math.sin(a) * d.spd * dt / fast, 40); if (e.tm <= 0) { const m = d.moves[e.mi++ % d.moves.length]; startMove(e, m, p, fast); } return; }
   if (e.st === 'charge') { if (e.tm > 0) { const w = moveEnt(e, Math.cos(e.ca) * 640 * dt, Math.sin(e.ca) * 640 * dt, 40, 1); hitProps(e.x, e.y - 20, 50, G.players[0]); if (w) { e.tm = 0; shake(10); sfx('boom'); burst(e.x, e.y, 16, '#c8b090', 260, 10, 0.5); } if (chance(0.5)) part(e.x, e.y, rand(-60, 60), rand(-60, 0), 0.4, 12, '#c8b090'); } else rest(e, fast); return; }

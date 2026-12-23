@@ -126,6 +126,13 @@ const STAGES = [
   { n: '冰雪山谷', boss: 'frost', en: ['icezombie', 'icezombie', 'yeti', 'ghost', 'bomber', 'skeleton'], obs: ['icerock', 'rock'], f: ['#dcecf6', '#d0e4f1', '#bfd8ea'], w: ['#a8c8e0', '#7aa6cc', '#5a86b0'], cor: '#bcd4e4', v: '#4a6f98', deco: 'snow', amb: null, trap: 'spikes' },
   { n: '火山龍穴', boss: 'dragon', en: ['imp', 'firebat', 'mummy', 'bomber', 'skeleton', 'fat'], obs: ['lavarock', 'rock'], f: ['#6e5058', '#664a52', '#583e46'], w: ['#3e2a32', '#5c3a3c', '#3a2226'], cor: '#806068', v: '#d8501e', deco: 'lava', amb: 'rgba(90,20,0,.15)', trap: 'vent' },
 ];
+// 敵人強度(設定裡可以改):hp 生命、dmg 傷害、spd 移速、act 出手速度、cnt 數量、boss 頭目生命、fast 頭目節奏(越小越快)、heal 補血掉落、elite 隨機菁英
+const HARD = {
+  easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 1, fast: 1, heal: 1, elite: 0 },
+  normal: { hp: 2, dmg: 2.25, spd: 1.16, act: 1.6, cnt: 1.3, boss: 2.2, fast: 0.72, heal: 0.35, elite: 0.02 },
+  hard: { hp: 2.8, dmg: 4, spd: 1.24, act: 1.9, cnt: 1.45, boss: 3, fast: 0.64, heal: 0.2, elite: 0.035 },
+};
+const hard = () => HARD[OPT.hard] || HARD.normal;
 const DIFF = [{ n: '普通', lv: 0, c: '#6fe87a' }, { n: '困難', lv: 5, c: '#ffb53d' }, { n: '惡夢', lv: 10, c: '#ff6472' }];
 const enemyHpMul = lv => Math.pow(1.38, lv - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, lv - 1);
 
