@@ -64,18 +64,18 @@ const FX3 = {
 };
 
 // ---------- 新詞條、被動、特殊能力 ----------
-const pas = (p, k) => p.pas && p.pas[k] || 0;
+const pas = (p, k) => (p.pas && p.pas[k] || 0) + (TNODE[k] && TNODE[k].st === '&' ? treeLv(k) : 0); // 關卡裡學的 + 技能樹的
 // 打中時額外的傷害(%)
 function dmg48(e, p, o) {
   const s = p.s, D = dist(e, p) - e.r, c = e.stunT > 0 || e.freezeT > 0 || e.slowT > 0; let v = (e.boss || e.elite ? 0 : s.mob) + (D < 130 ? s.near : 0) + (D > 240 ? s.far : 0) + (c ? s.ctrl : 0) + (p.openT > 0 ? s.open : 0) + (e.armT > G.t ? e.armV : 0);
-  if (pas(p, 'mark')) { if (p.mkE === e) p.mkN = Math.min(10, p.mkN + (o.np ? 0.3 : 1)); else if (!o.np) { p.mkE = e; p.mkN = 0; } if (p.mkE === e) v += p.mkN * 1.5 * p.pas.mark; } return v;
+  if (pas(p, 'mark')) { if (p.mkE === e) p.mkN = Math.min(10, p.mkN + (o.np ? 0.3 : 1)); else if (!o.np) { p.mkE = e; p.mkN = 0; } if (p.mkE === e) v += p.mkN * 1.5 * pas(p, 'mark'); } return v;
 }
 // 打中之後發生的事
 function onHit48(e, d, p, o, cr) {
   const s = p.s; if (o.np) { if (cr && s.sp.has('tsu') && !o.ts && chance(0.05)) tsuBoom(e, p); return; }
   if (s.stn && !e.boss && !e.still && chance(s.stn / 100)) { e.stunT = Math.max(e.stunT || 0, 0.8); num(e.x, e.y - e.h - 16, '暈!', '#ffe14d', 0); }
-  if (pas(p, 'arm')) { e.armT = G.t + 3; e.armV = p.pas.arm * 6; }
-  if (cr) { if (s.tr.crith && !(p.chT > G.t)) { p.chT = G.t + 0.25; heal(p, s.hp * 0.004 * s.tr.crith, 1); } if (pas(p, 'critz') && chance(p.pas.critz * 0.1)) skyZap(e, p, s.atk * 1.6, 50); if (s.sp.has('tsu') && chance(0.15)) tsuBoom(e, p); }
+  if (pas(p, 'arm')) { e.armT = G.t + 3; e.armV = pas(p, 'arm') * 6; }
+  if (cr) { if (s.tr.crith && !(p.chT > G.t)) { p.chT = G.t + 0.25; heal(p, s.hp * 0.004 * s.tr.crith, 1); } if (pas(p, 'critz') && chance(pas(p, 'critz') * 0.1)) skyZap(e, p, s.atk * 1.6, 50); if (s.sp.has('tsu') && chance(0.15)) tsuBoom(e, p); }
 }
 function tsuBoom(e, p) { const x = e.x, y = e.y; later(0.04, () => { boomFx(x, y, 74); hitC(x, y, 74, p.s.atk * 1.5, p, { nc: 1, ts: 1, kb: 120 }); }); }
 function onKill48(e, p) {
