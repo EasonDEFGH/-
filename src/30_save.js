@@ -1,6 +1,7 @@
 // ---------- 存檔 ----------
 const SAVE_KEY = 'monster-brawl-save', SAVE_BAK = 'monster-brawl-save-before-import', SAVE_VER = 1, BAGMAX = 120;
 let SV = null, saveOK = true;
+function starter(s, h) { if (s.eq[h].weapon) return; const it = { id: s.nid++, b: HEROES[h].w, r: 0, l: 1, p: 0, a: [], s: '', k: 0 }; s.items.push(it); s.eq[h].weapon = it.id; s.seen[it.b] = 1; } // 拿到角色時送一把副武器
 function newSave() {
   const s = {
     ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, gym: {}, clear: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], best: 0,
@@ -8,7 +9,7 @@ function newSave() {
     stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0 },
   };
   for (const h of HEROK) { s.lv[h] = { l: 1, x: 0 }; s.own[h] = HEROES[h].cost ? 0 : 1; s.eq[h] = {}; }
-  for (const h of HEROK) { const it = { id: s.nid++, b: HEROES[h].w, r: 0, l: 1, p: 0, a: [], s: '', k: 0 }; s.items.push(it); s.eq[h].weapon = it.id; s.seen[it.b] = 1; }
+  for (const h of HEROK) if (s.own[h]) starter(s, h);
   return s;
 }
 // 匯入時逐欄檢查,只接受認得的內容
@@ -33,7 +34,7 @@ function cleanSave(o) {
   for (const h of HEROK) {
     const L = obj(obj(o.lv)[h]); s.lv[h] = { l: int(L.l, 1, 60, 1), x: int(L.x, 0, 1e7, 0) }; s.own[h] = HEROES[h].cost ? (obj(o.own)[h] ? 1 : 0) : 1; s.eq[h] = {};
     for (const [sl] of SLOTS) { const id = obj(obj(o.eq)[h])[sl], it = s.items.find(i => i.id === id); if (it && BASE[it.b].slot === sl && !HEROK.some(q => q !== h && s.eq[q] && s.eq[q][sl] === id)) s.eq[h][sl] = id; }
-    if (!s.eq[h].weapon) { const it = { id: s.nid++, b: HEROES[h].w, r: 0, l: 1, p: 0, a: [], s: '', k: 0 }; s.items.push(it); s.eq[h].weapon = it.id; }
+    if (s.own[h]) starter(s, h);
   }
   for (const g of GYM) s.gym[g[0]] = int(obj(o.gym)[g[0]], 0, GYMMAX, 0);
   for (let d = 0; d < 3; d++) for (let i = 0; i < 5; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;

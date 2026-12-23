@@ -80,9 +80,10 @@ const ART_W = {
   starwand: [60, g => { rr(g, -8, -3, 44, 6, 3, '#ff9ad5'); star(g, 46, 0, 16, '#ffe14d'); }],
   lantern: [40, g => { ln(g, [0, 0, 10, 0], OUT, 4); rr(g, 8, -12, 24, 24, 9, '#8ff0d8'); rr(g, 6, -9, 5, 18, 2, '#4a4d5c'); rr(g, 30, -9, 5, 18, 2, '#4a4d5c'); g.save(); g.translate(20, 0); g.rotate(Math.PI / 4); el(g, 0, 0, 6, 7, '#fff', 0); el(g, -2, -1, 1.4, 2, OUT, 0); el(g, 2, -1, 1.4, 2, OUT, 0); g.restore(); }],
 };
-const weaponSpr = id => spr('w_' + id, 100, 68, g => ART_W[id][1](g), 0.16, 0.5);
+const artOf = id => WPN[id] && WPN[id].art || id; // 專屬攻擊借用同一張圖
+const weaponSpr = id => spr('w_' + artOf(id), 110, 68, g => ART_W[artOf(id)][1](g), 0.16, 0.5);
 const itemIcon = (kind, id) => spr('i_' + id, 76, 76, g => {
-  if (kind === 'weapon') { const [len, f] = ART_W[id]; const k = len > 60 ? 0.86 : len < 42 ? 1.25 : 1; g.scale(k, k); g.rotate(len < 42 ? 0 : -Math.PI / 4); g.translate(-len / 2, 0); f(g); }
+  if (kind === 'weapon') { const [len, f] = ART_W[artOf(id)]; const k = len > 60 ? 0.86 : len < 42 ? 1.25 : 1; g.scale(k, k); g.rotate(len < 42 ? 0 : -Math.PI / 4); g.translate(-len / 2, 0); f(g); }
   else ART_E[id](g);
 });
 
@@ -182,7 +183,7 @@ const ART_I = {
 };
 // 進階屬性的圖示:原本的圖案加上彩色底
 for (const [k, o, c] of [['basic', 'atk', '#ff8a5a'], ['skd', 'book', '#8a6cff'], ['ultd', 'star', '#ff6a3a'], ['boss', 'skull', '#c0455a'], ['exec', 'crit', '#4a3a68'], ['first', 'crit', '#6fe87a'], ['run', 'mspd', '#ff8a2a'], ['stand', 'anvil', '#a89fc0'], ['rng', 'arrows', '#4c9a5a'], ['red', 'def', '#ffe14d'], ['refl', 'thorn', '#e0573a'], ['healb', 'hp', '#ffffff'], ['killh', 'hp', '#6a2a4a'], ['dcd', 'dash', '#ffe14d'], ['low', 'hp', '#ff8a2a'], ['glass', 'atk', '#c0455a']]) ART_I[k] = g => { el(g, 0, 0, 28, 28, c); g.save(); g.scale(0.72, 0.72); ART_I[o](g); g.restore(); };
-const icon = id => spr('ic_' + id, 74, 74, ART_I[id]);
+const icon = id => id[0] === '@' ? itemIcon('weapon', id.slice(1)) : spr('ic_' + id, 74, 74, ART_I[id]);
 
 // ---------- 角色 ----------
 const HAIR = (g, f, y = -52) => { g.beginPath(); g.arc(0, y + 6, 19, Math.PI, 0); g.quadraticCurveTo(10, y - 1, 2, y + 3); g.quadraticCurveTo(-10, y - 2, -19, y + 6); g.closePath(); g.fillStyle = f; g.fill(); g.stroke(); };

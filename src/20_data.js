@@ -44,7 +44,7 @@ const WPN = {
   laser: { n: '雷射槍', k: '魔法', pat: 'beam', d: 1.35, cd: 0.7, r: 520, w: 22, t: '一條線全部打穿' }, starwand: { n: '星星魔杖', k: '魔法', pat: 'shot', d: 0.8, cd: 0.42, r: 420, spd: 460, spr: 'starb', n2: 2, sp: 0.7, sz: 12, home: 7, spin: 8, t: '星星會自己找敵人' },
   lantern: { n: '幽靈燈籠', k: '魔法', pat: 'shot', d: 1.15, cd: 0.62, r: 460, spd: 340, spr: 'ghostb', n2: 2, sp: 1.6, sz: 14, home: 6, pierce: 2, upright: 1, t: '放出幫你打架的小鬼' },
 };
-const SLOTS = [['weapon', '武器'], ['helmet', '頭盔'], ['armor', '衣服'], ['shoes', '鞋子'], ['acc', '飾品']];
+const SLOTS = [['weapon', '副武器'], ['helmet', '頭盔'], ['armor', '衣服'], ['shoes', '鞋子'], ['acc', '飾品']];
 const SLOTN = Object.fromEntries(SLOTS);
 // 裝備:m 主屬性、s 附帶屬性、set 套裝
 const E_ = (slot, n, m, v, s, sv, set) => ({ slot, n, m, v, s, sv, set });
@@ -81,14 +81,29 @@ for (const k in EQP) BASE[k] = Object.assign({ kind: 'eq' }, EQP[k]);
 const BASEK = Object.keys(BASE);
 
 const HEROES = {
-  batter: { n: '棒球員', s: 'bowl', like: '近戰', w: 'bat', st: { hp: 20, atk: 1 }, u: '全壘打', ud: '用力一揮,周圍敵人全部打飛', c: '#e8323e', cost: 0 },
-  archer: { n: '弓箭手', s: 'boom', like: '遠程', w: 'bow', st: { crit: 8, aspd: 5 }, u: '箭雨', ud: '天上落下大量箭矢', c: '#4c9a3f', cost: 0 },
-  hooper: { n: '籃球員', s: 'orbit', like: '遠程', w: 'basketball', st: { mspd: 8, hp: 10 }, u: '灌籃', ud: '跳到敵人最多的地方重重砸下', c: '#ff8a2a', cost: 0 },
-  ninja: { n: '忍者', s: 'star', like: '遠程', w: 'shuriken', st: { dodge: 8, mspd: 6 }, u: '影分身', ud: '叫出三個分身一起打 10 秒', c: '#5a68c0', cost: 0 },
-  mage: { n: '魔法師', s: 'meteor', like: '魔法', w: 'lightning', st: { area: 12, thunder: 10 }, u: '雷電風暴', ud: '閃電連續劈向所有敵人', c: '#9a62f0', cost: 1500 },
-  chef: { n: '廚師', s: 'trail', like: '近戰', w: 'pan', st: { hp: 30, regen: 0.5 }, u: '大火快炒', ud: '噴出一圈火焰,還會掉出食物', c: '#f0f0f0', cost: 1500 },
-  engineer: { n: '工程師', s: 'drone', like: '遠程', w: 'machinegun', st: { def: 6, aspd: 5 }, u: '機關砲塔', ud: '放下兩座自動砲塔 14 秒', c: '#ffcf2e', cost: 3000 },
-  nurse: { n: '護理師', s: 'cloud', like: '魔法', w: 'poison', st: { regen: 1, cdr: 8 }, u: '急救治療', ud: '全隊回血、救起隊友並無敵 4 秒', c: '#ff9ac4', cost: 3000 },
+  batter: { n: '棒球員', s: 'bowl', like: '遠程', w: 'baseball', st: { hp: 20, atk: 1 }, u: '全壘打', ud: '用力一揮,周圍敵人全部打飛', c: '#e8323e', cost: 0 },
+  archer: { n: '弓箭手', s: 'boom', like: '遠程', w: 'slingshot', st: { crit: 8, aspd: 5 }, u: '箭雨', ud: '天上落下大量箭矢', c: '#4c9a3f', cost: 0 },
+  hooper: { n: '籃球員', s: 'orbit', like: '遠程', w: 'soccer', st: { mspd: 8, hp: 10 }, u: '灌籃', ud: '跳到敵人最多的地方重重砸下', c: '#ff8a2a', cost: 0 },
+  ninja: { n: '忍者', s: 'star', like: '遠程', w: 'kunai', st: { dodge: 8, mspd: 6 }, u: '影分身', ud: '叫出三個分身一起打 10 秒', c: '#5a68c0', cost: 0 },
+  priest: { n: '牧師', s: 'shield', like: '魔法', w: 'starwand', st: { regen: 0.8, healb: 15 }, u: '聖光降臨', ud: '全隊回血,聖光劈向敵人', c: '#f2d680', cost: 0 },
+  lumber: { n: '伐木工', s: 'trail', like: '近戰', w: 'torch', st: { hp: 25, critD: 15 }, u: '滾木大隊', ud: '巨大木頭往四面八方滾出去', c: '#c0453a', cost: 0 },
+  mage: { n: '魔法師', s: 'meteor', like: '魔法', w: 'starwand', st: { area: 12, thunder: 10 }, u: '雷電風暴', ud: '閃電連續劈向所有敵人', c: '#9a62f0', cost: 800 },
+  chef: { n: '廚師', s: 'peel', like: '遠程', w: 'tomato', st: { hp: 30, regen: 0.5 }, u: '大火快炒', ud: '噴出一圈火焰,還會掉出食物', c: '#f0f0f0', cost: 800 },
+  boxer: { n: '拳擊手', s: 'zap', like: '近戰', w: 'nunchuck', st: { aspd: 10, hp: 15 }, u: '無敵連打', ud: '無敵狀態下狂打附近所有敵人', c: '#e8323e', cost: 800 },
+  farmer: { n: '農夫', s: 'peel', like: '遠程', w: 'tomato', st: { luck: 10, regen: 0.4 }, u: '雞群暴動', ud: '30 隻雞衝出來到處亂啄', c: '#e8c04a', cost: 800 },
+  delivery: { n: '外送員', s: 'boom', like: '遠程', w: 'soccer', st: { mspd: 12, gold: 15 }, u: '披薩派對', ud: '丟出一圈披薩,自己也吃飽回血', c: '#2fc0a0', cost: 1200 },
+  samurai: { n: '武士', s: 'beam', like: '近戰', w: 'saber', st: { crit: 10, atk: 0.6 }, u: '一閃', ud: '一瞬間斬過畫面上的敵人', c: '#5a7ad8', cost: 1200 },
+  fisher: { n: '漁夫', s: 'bowl', like: '近戰', w: 'fish', st: { hp: 15, pick: 25 }, u: '鯊魚來襲', ud: '把敵人捲成一團,鯊魚跳出來咬', c: '#6aa87a', cost: 1200 },
+  miner: { n: '礦工', s: 'bomb', like: '魔法', w: 'bomb', st: { def: 5, gold: 20 }, u: '山崩', ud: '大石頭從天上一直砸下來', c: '#c8803a', cost: 1200 },
+  engineer: { n: '工程師', s: 'drone', like: '遠程', w: 'machinegun', st: { def: 6, aspd: 5 }, u: '機關砲塔', ud: '放下兩座自動砲塔 14 秒', c: '#ffcf2e', cost: 2000 },
+  nurse: { n: '護理師', s: 'cloud', like: '魔法', w: 'poison', st: { regen: 1, cdr: 8 }, u: '急救治療', ud: '全隊回血、救起隊友並無敵 4 秒', c: '#ff9ac4', cost: 2000 },
+  knight: { n: '騎士', s: 'shield', like: '近戰', w: 'hammer', st: { def: 8, red: 4 }, u: '神聖衝鋒', ud: '無敵 6 秒,放出一圈聖光長槍', c: '#aeb8cc', cost: 2000 },
+  pirate: { n: '海盜', s: 'bomb', like: '遠程', w: 'boomerang', st: { gold: 25, atk: 0.8 }, u: '全船開火', ud: '28 顆砲彈轟炸全場', c: '#b05a4a', cost: 2000 },
+  magician: { n: '魔術師', s: 'star', like: '魔法', w: 'lantern', st: { luck: 12, cdr: 6 }, u: '大變戲法', ud: '飛牌一圈一圈射出去,敵人看到呆住', c: '#d85a8a', cost: 2000 },
+  rocker: { n: '搖滾歌手', s: 'zap', like: '遠程', w: 'guitar', st: { thunder: 12, aspd: 5 }, u: '瘋狂演唱會', ud: '六波超強音浪震暈敵人', c: '#ff5ab0', cost: 2800 },
+  scientist: { n: '科學家', s: 'cloud', like: '魔法', w: 'icestaff', st: { poison: 14, exp: 8 }, u: '危險實驗', ud: '大爆炸,到處都是強酸', c: '#7be03a', cost: 2800 },
+  bee: { n: '養蜂人', s: 'cloud', like: '遠程', w: 'slingshot', st: { poison: 10, dodge: 4 }, u: '萬蜂齊出', ud: '40 隻毒蜜蜂傾巢而出', c: '#ffc83a', cost: 2800 },
+  astronaut: { n: '太空人', s: 'drone', like: '遠程', w: 'rocket', st: { red: 4, rng: 10 }, u: '衛星砲', ud: '兩道巨大光束繞場掃射', c: '#8fd8ff', cost: 2800 },
 };
 const HEROK = Object.keys(HEROES);
 
@@ -129,8 +144,8 @@ const STAGES = [
 // 敵人強度(設定裡可以改):hp 生命、dmg 傷害、spd 移速、act 出手速度、cnt 數量、boss 頭目生命、fast 頭目節奏(越小越快)、heal 補血掉落、elite 隨機菁英
 const HARD = {
   easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 1, fast: 1, heal: 1, elite: 0 },
-  normal: { hp: 2, dmg: 2.25, spd: 1.16, act: 1.6, cnt: 1.3, boss: 2.2, fast: 0.72, heal: 0.35, elite: 0.02 },
-  hard: { hp: 2.8, dmg: 4, spd: 1.24, act: 1.9, cnt: 1.45, boss: 3, fast: 0.64, heal: 0.2, elite: 0.035 },
+  normal: { hp: 2.6, dmg: 2.55, spd: 1.16, act: 1.6, cnt: 1.3, boss: 2.5, fast: 0.72, heal: 0.35, elite: 0.02 },
+  hard: { hp: 3.7, dmg: 4, spd: 1.24, act: 1.9, cnt: 1.45, boss: 3.4, fast: 0.64, heal: 0.2, elite: 0.035 },
 };
 const hard = () => HARD[OPT.hard] || HARD.normal;
 const DIFF = [{ n: '普通', lv: 0, c: '#6fe87a' }, { n: '困難', lv: 5, c: '#ffb53d' }, { n: '惡夢', lv: 10, c: '#ff6472' }];
