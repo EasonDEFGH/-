@@ -84,8 +84,10 @@
 node tools/build.js
 ```
 
-`src/05_pixelfx.js` 是打包好的特效程式。要換特效時,改 `tools/pixelfx-entry.js`,用 esbuild 重新打包它(需要 pixelfx 原始碼)。
+`src/05_pixelfx.js` 是打包好的特效程式。要換特效時,改 `tools/pixelfx-entry.js`,用 esbuild 重新打包它(需要 pixelfx 原始碼,並把 Leira 70 特效包的 `src/fx` 放進 pixelfx 的 `src/fx`)。`MORE` 清單裡的特效只在用得到的職業或頭目上場時才產生。
 
 ## 使用的開源專案
 
 爆炸、閃電、冰霜等像素特效來自 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT 授權,授權全文在 `src/05_pixelfx.js` 開頭)。
+
+毒瓶、毒液噴泉、煙霧彈、海嘯、超新星、彩帶、愛心、迪斯可球、音符、齒輪爆炸、水晶、瞄準鎖定、骷髏手和鬼嚎來自 [Leira PixelFX](https://github.com/Leira-Studio/leira-pixelfx) 的 70 特效包(同樣是 MIT 授權)。武士的紅色 X 斬是自己畫的(`tools/fx-xslash.js`)。
