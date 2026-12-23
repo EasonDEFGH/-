@@ -4,7 +4,7 @@ let SV = null, saveOK = true;
 function starter(s, h) { if (s.eq[h].weapon) return; const it = { id: s.nid++, b: HEROES[h].w, r: 0, l: 1, p: 0, a: [], s: '', k: 0 }; s.items.push(it); s.eq[h].weapon = it.id; s.seen[it.b] = 1; } // 拿到角色時送一把副武器
 function newSave() {
   const s = {
-    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, gym: {}, clear: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], best: 0,
+    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, gym: {}, clear: DIFF.map(() => STAGES.map(() => 0)), best: 0,
     p: ['batter', 'archer'], coop: false, seen: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
     stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0 },
   };
@@ -37,7 +37,7 @@ function cleanSave(o) {
     if (s.own[h]) starter(s, h);
   }
   for (const g of GYM) s.gym[g[0]] = int(obj(o.gym)[g[0]], 0, GYMMAX, 0);
-  for (let d = 0; d < 3; d++) for (let i = 0; i < 5; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
+  for (let d = 0; d < 3; d++) for (let i = 0; i < STAGES.length; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
   s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
   if (Array.isArray(o.p) && o.p.length === 2 && o.p.every(h => typeof h === 'string' && has(HEROES, h) && s.own[h]) && o.p[0] !== o.p[1]) s.p = o.p.slice();
   for (const k of BASEK) if (obj(o.seen)[k]) s.seen[k] = 1;

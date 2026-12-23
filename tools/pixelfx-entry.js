@@ -21,7 +21,7 @@ import * as puddle from 'pixelfx/fx/nature/toxic-puddle';
 import * as collect from 'pixelfx/fx/pickups/collect-burst';
 import * as beam from 'pixelfx/fx/pickups/loot-beam';
 import * as campfire from 'pixelfx/fx/fire/campfire';
-// 下面 13 個來自 Leira PixelFX 的 70 特效包(MIT),放在 pixelfx 的 src/fx 裡一起打包
+// 下面有一部分來自 Leira PixelFX 的 70 特效包(MIT),放在 pixelfx 的 src/fx 裡一起打包
 import * as potion from 'pixelfx/fx/alchemy/potion-shatter';
 import * as geyser from 'pixelfx/fx/alchemy/toxic-geyser';
 import * as smoke from 'pixelfx/fx/alchemy/smoke-bomb';
@@ -36,6 +36,18 @@ import * as cog from 'pixelfx/fx/steampunk/cog-explosion';
 import * as lock from 'pixelfx/fx/cyber/target-lock';
 import * as hand from 'pixelfx/fx/horror/grave-rise';
 import * as wail from 'pixelfx/fx/horror/ghost-wail';
+import * as tent from 'pixelfx/fx/shadow/shadow-tendrils';
+import * as whirl from 'pixelfx/fx/water/whirlpool';
+import * as inkc from 'pixelfx/fx/ocean/kraken-ink';
+import * as rainbow from 'pixelfx/fx/party/rainbow-arc';
+import * as sun from 'pixelfx/fx/holy/sunburst';
+import * as reap from 'pixelfx/fx/melee/scythe-reap';
+import * as snowf from 'pixelfx/fx/ice/snowflake-burst';
+import * as tornado from 'pixelfx/fx/nature/tornado';
+import * as emp from 'pixelfx/fx/scifi/emp-blast';
+import * as souls from 'pixelfx/fx/horror/soul-harvest';
+import * as emoji from 'pixelfx/fx/party/emoji-pop';
+import * as leaf from 'pixelfx/fx/nature/leaf-storm';
 import * as xslash from './fx-xslash.js';
 const ramp = (a, b, c, d) => ['#120c1c', a, b, c, d, '#fff4d8', '#ffffff', '#ffffff'];
 export const LIST = {
@@ -53,5 +65,7 @@ export const MORE = {
   potion: [potion, { palette: TOXIC }, 0.4, 1.9, 14], geyser: [geyser, { palette: TOXIC }, 0.35, 3, 12], smoke: [smoke, { palette: NIGHT }, 0.4, 2.8, 12], wave: [wave, {}, 0.5, 3, 12], nova: [nova, {}, 0.9, 2.9, 14],
   confetti: [confetti, {}, 0.3, 3.2, 12], hearts: [hearts, {}, 0.5, 2.4, 14], disco: [disco, {}, 0, 4, 8, 1], notes: [notes, {}, 0, 3, 12, 1], cog: [cog, {}, 1, 3.2, 12], xslash: [xslash, {}, 0, 0.9, 24],
   gold: [crystal, {}, 0.2, 3.2, 12], icecry: [crystal, { palette: ICE }, 0.2, 2.8, 12], lock: [lock, {}, 0.35, 1.5, 14], hand: [hand, {}, 0.4, 3.1, 12], wail: [wail, {}, 0.2, 2.2, 12],
+  tent: [tent, {}, 0.3, 2.6, 12], whirl: [whirl, {}, 0, 3, 10, 1], inkc: [inkc, {}, 0.75, 3.7, 10], rainbow: [rainbow, {}, 0.1, 3, 12], sun: [sun, {}, 0, 1.4, 12, 1], reap: [reap, {}, 0.2, 1.5, 15],
+  snowf: [snowf, {}, 0, 2.8, 12], tornado: [tornado, {}, 0, 2, 12, 1], emp: [emp, {}, 0.2, 2.4, 12], souls: [souls, {}, 0.5, 3.3, 12], emoji: [emoji, {}, 0, 2.2, 12], leaf: [leaf, {}, 0, 2.4, 12],
 };
 export { createFrame, clearFrame, createFx, composite };

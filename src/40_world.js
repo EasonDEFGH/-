@@ -80,8 +80,21 @@ function chunk(m, cx, cy) {
   const g = SG; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.scale(ART * F, ART * F); g.translate(-cx * S, -cy * S); g.lineJoin = 'round'; g.lineCap = 'round';
   g.fillStyle = m.th.v; g.fillRect(cx * S, cy * S, S, S);
   for (let y = cy * CH - 1; y <= cy * CH + CH; y++) for (let x = cx * CH - 1; x <= cx * CH + CH; x++) drawTile(g, m, x, y);
-  if (m.chunks.size >= CHMAX) { const k = m.chunks.keys().next().value; c = m.chunks.get(k); m.chunks.delete(k); } else { c = document.createElement('canvas'); c.width = c.height = n; } c.getContext('2d').putImageData(crunch(g.getImageData(0, 0, n * F, n * F).data, n, n, F), 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (m.chunks.size >= CHMAX) { const k = m.chunks.keys().next().value; c = m.chunks.get(k); m.chunks.delete(k); } else { c = document.createElement('canvas'); c.width = c.height = n; } const im = crunch(g.getImageData(0, 0, n * F, n * F).data, n, n, F, 1); floorTex(im, m, n, cx * n, cy * n); c.getContext('2d').putImageData(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   m.chunks.set(key, c); return c;
+}
+// 地板的質感:大片的深淺(偏冷的陰影、偏暖的亮處,交界用點點過渡)、每塊磚的亮邊和暗邊、零星的小顆粒
+const NOISE = (x, y, q) => { const u = x / q, v = y / q, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b); return lerp(lerp(hash(i, j, q), hash(i + 1, j, q), s), lerp(hash(i, j + 1, q), hash(i + 1, j + 1, q), s), t); };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function floorTex(im, m, n, ox, oy) {
+  const d = im.data, P = TILE * ART, soft = m.th.deco === 'grass' || m.th.deco === 'snow' || m.th.deco === 'sea' || m.th.deco === 'lava', NW = n / 4 + 1, V = new Float32Array(NW * NW);
+  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) V[j * NW + i] = NOISE(ox + i * 4, oy + j * 4, 46) * 0.65 + NOISE(ox + i * 4, oy + j * 4, 17) * 0.35;
+  for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k += 4) {
+    if (d[k] + d[k + 1] + d[k + 2] < 120) continue; const X1 = ox + x, Y1 = oy + y, t = tileAt(m, Math.floor(X1 / P), Math.floor(Y1 / P)), i = x >> 2, j = y >> 2, a = (x & 3) / 4, b = (y & 3) / 4, q = j * NW + i;
+    let v = (lerp(lerp(V[q], V[q + 1], a), lerp(V[q + NW], V[q + NW + 1], a), b) - 0.5) * 7 + (BAYER[(Y1 & 3) * 4 + (X1 & 3)] - 7.5) / 15; v = clamp(Math.round(v), -2, 2);
+    if (t) { const u = X1 % P, w = Y1 % P, h = hash(X1, Y1, 7); if (!soft || t >= 2) { if (w === 0) v += 1.6; else if (w === P - 1 || u === P - 1) v -= 1.6; else if (u === 0) v += 0.7; } if (h > 0.985) v += 1.6; else if (h < 0.02) v -= 1.6; }
+    if (v > 0) { const e = v * 0.05; d[k] += (255 - d[k]) * e; d[k + 1] += (246 - d[k + 1]) * e; d[k + 2] += (205 - d[k + 2]) * e; } else if (v < 0) { const e = -v * 0.062; d[k] += (44 - d[k]) * e; d[k + 1] += (28 - d[k + 1]) * e; d[k + 2] += (96 - d[k + 2]) * e; }
+  }
 }
 // 每一幀最多先做一塊快走到的地板,或一張等一下會用到的旋轉圖,避免走一走突然頓一下
 const warmQ = [];
@@ -118,6 +131,9 @@ function floorDeco(g, k, x, y, h, th) {
   if (k === 'grass') { if (h < 0.3) { for (let i = 0; i < 5; i++) { g.fillStyle = ['#fff', '#ffe14d', '#ffb0d0'][Math.floor(h * 10) % 3]; g.beginPath(); g.arc(x + Math.cos(i * 1.257) * 5, y + Math.sin(i * 1.257) * 5, 3.6, 0, TAU); g.fill(); } g.fillStyle = '#ff9a2a'; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); } else { g.strokeStyle = '#5f9a4a'; for (const o of [-6, 0, 6]) { g.beginPath(); g.moveTo(x + o, y); g.lineTo(x + o * 1.5, y - 9 - (o ? 0 : 3)); g.stroke(); } } }
   else if (k === 'snow') { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x, y, 13 + h * 8, 6 + h * 3, 0, 0, TAU); g.fill(); }
   else if (k === 'lava') { g.strokeStyle = h < 0.45 ? '#ff7a2a' : 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 14, y - 4); g.lineTo(x - 4, y + 4); g.lineTo(x + 5, y - 2); g.lineTo(x + 15, y + 7); g.stroke(); }
+  else if (k === 'sea') { if (h < 0.2) star(g, x, y, 9, '#ff8a6a', 5, 0.5); else if (h < 0.4) { el(g, x, y, 7, 5, '#fff0d8'); for (const d of [-3, 0, 3]) ln(g, [x, y + 4, x + d, y - 4], '#d8a888', 1.5); } else { g.strokeStyle = 'rgba(120,90,40,.28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 16, y); g.quadraticCurveTo(x - 8, y - 6, x, y); g.quadraticCurveTo(x + 8, y + 6, x + 16, y); g.stroke(); } }
+  else if (k === 'candy') { for (let i = 0; i < 3; i++) { const a = h * 9 + i * 2.1; ln(g, [x + i * 9 - 9, y + Math.sin(a) * 8, x + i * 9 - 9 + Math.cos(a) * 7, y + Math.sin(a) * 8 + Math.sin(a) * 7], ['#ff5a9a', '#4ac0ff', '#ffd02e', '#fff', '#7ad85a'][Math.floor(h * 50 + i) % 5], 4); } }
+  else if (k === 'metal') { if (h < 0.25) { g.save(); g.lineWidth = 5; g.strokeStyle = '#ffc42e'; for (const d of [-9, 0, 9]) { g.beginPath(); g.moveTo(x + d - 4, y + 7); g.lineTo(x + d + 4, y - 7); g.stroke(); } g.restore(); } else for (const [a, b] of [[-11, -8], [11, -8], [-11, 8], [11, 8]]) { g.fillStyle = 'rgba(20,26,40,.4)'; g.beginPath(); g.arc(x + a, y + b, 2.6, 0, TAU); g.fill(); } }
   else if (k === 'grave' && h < 0.4) { g.strokeStyle = 'rgba(20,10,40,.35)'; g.beginPath(); g.moveTo(x - 10, y); g.lineTo(x, y + 5); g.lineTo(x + 8, y - 5); g.stroke(); }
   else { g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(x, y, 7 + h * 5, 5 + h * 2, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(x - 2, y - 2, 4, 2.5, 0, 0, TAU); g.fill(); }
   g.restore();
@@ -154,7 +170,8 @@ const PROPS = {
   spring: { r: 24, h: 24, lab: '彈簧墊', flat: 1, touch(p, o) { if (p.air > 0) return; p.air = p.airT = 0.7; p.inv = Math.max(p.inv, 0.9); const l = Math.hypot(p.mx, p.my) || 1; p.avx = (p.mx / l || p.face) * 430; p.avy = p.my / l * 430; o.sq = 0.3; sfx('bounce'); } },
   soccer: { r: 15, h: 26, lab: '足球', ball: 1 }, cage: { solid: 1, r: 34, h: 78, lab: '被關住的夥伴', verb: '救出來', can: () => !G.room || G.room.state !== 'active', use(p, o) { rescue(p, o); } },
   airdrop: { solid: 1, r: 24, h: 46, lab: '空投補給', verb: '打開', use(p, o) { openAirdrop(p, o); } }, portal: { r: 40, h: 110, lab: '傳送門', verb: '離開關卡', use(p, o) { endRun(true); } },
-  spikes: { r: 30, flat: 1, h: 30, lab: '尖刺陷阱' }, vent: { r: 28, flat: 1, h: 30, lab: '噴火口' },
+  spikes: { r: 30, flat: 1, h: 30, lab: '尖刺陷阱' }, vent: { r: 28, flat: 1, h: 30, lab: '噴火口' }, zapfl: { r: 28, flat: 1, h: 30, lab: '電擊地板' },
+  coral: { solid: 1, r: 23, h: 70, obs: 1 }, anchor: { solid: 1, r: 22, h: 70, obs: 1 }, lollip: { solid: 1, r: 18, h: 92, obs: 1 }, cupc: { solid: 1, r: 25, h: 60, obs: 1 }, machine: { solid: 1, r: 28, h: 66, obs: 1 }, pipes: { solid: 1, r: 26, h: 56, obs: 1 },
   tree: { solid: 1, r: 20, h: 100, obs: 1 }, rock: { solid: 1, r: 27, h: 36, obs: 1 }, grave: { solid: 1, r: 22, h: 44, obs: 1 }, pumpkin: { solid: 1, r: 23, h: 40, obs: 1 }, web: { solid: 1, r: 18, h: 54, obs: 1 }, icerock: { solid: 1, r: 25, h: 56, obs: 1 }, lavarock: { solid: 1, r: 27, h: 42, obs: 1 },
   sign: { solid: 1, r: 16, h: 48, lab: '告示牌', verb: '閱讀', use(p, o) { openUI('help'); } }, hoop: { solid: 1, r: 12, h: 122, lab: '投籃機', verb: '投籃', use(p, o) { shootHoop(p, o); } }, dummy: { solid: 1, r: 18, h: 74, lab: '練習假人(可以打)' },
 };
@@ -168,7 +185,7 @@ function breakProp(o, p) {
   if (o.k === 'barrel') { S.barrels++; const lv = G.run ? G.run.lv : 1; explode(o.x, o.y - 14, 150, 90 * enemyHpMul(lv), p || G.players[0], { kb: 420, el: 'fire', hurt: 12 * enemyDmgMul(lv) }); zone({ x: o.x, y: o.y, r: 60, T: 2.5, k: 'fire', d: 10 * enemyHpMul(lv), p: p || G.players[0] }); return; }
   S.crates++; sfx('crate'); burst(o.x, o.y - 18, 12, ['#c08a50', '#8a5a2c', '#dba86c'], 260, 8, 0.5, 0, 300);
   const lk = 1 + (p ? p.s.luck : 0) / 150, r = Math.random() / lk;
-  if (r < 0.03) dropItem(o.x, o.y); else if (r < 0.14) drop('heal', o.x, o.y); else if (r < 0.18) drop(pick(['magnet', 'bomb', 'freeze', 'inv', 'gun']), o.x, o.y); else if (r < 0.24) drop('stone', o.x, o.y); else for (let i = 0; i < 3; i++) drop('coin', o.x, o.y);
+  if (r < 0.03) dropItem(o.x, o.y); else if (r < 0.14) drop('heal', o.x, o.y); else if (r < 0.18) drop(pick(PKS), o.x, o.y); else if (r < 0.24) drop('stone', o.x, o.y); else for (let i = 0; i < 3; i++) drop('coin', o.x, o.y);
 }
 function hitProps(x, y, r, p) { for (const o of G.props) if (o.brk && !o.gone && Math.hypot(o.x - x, o.y - 18 - y) < r + o.r) breakProp(o, p); else if (o.ball && Math.hypot(o.x - x, o.y - y) < r + o.r) { const a = Math.atan2(o.y - y, o.x - x); o.vx = Math.cos(a) * 600; o.vy = Math.sin(a) * 600; } else if (o.k === 'dummy' && Math.hypot(o.x - x, o.y - 30 - y) < r + o.r + 8 && !(o.hitT > 0)) { o.hitT = 0.12; if (p) { const c = chance(p.s.crit / 100); num(o.x, o.y - 80, fmt(p.s.atk * WPN[p.wid].d * (c ? 1 + p.s.critD / 100 : 1)), c ? '#ffd02e' : '#fff', c); sfx(c ? 'crit' : 'hit'); } } }
 function openChest(p, o) {
@@ -179,7 +196,7 @@ function openChest(p, o) {
 function rescue(p, o) {
   rmProp(o); SV.stat.rescue++; sfx('win'); burst(o.x, o.y - 30, 24, ['#ffe14d', '#5ee06a', '#fff'], 300, 7, 0.8); const h = o.hero; G.allies.push({ k: 'comp', h, x: o.x, y: o.y, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); toast('救出' + HEROES[h].n + '!會跟著你一起打到過關', '#6fe87a', 4);
 }
-function openAirdrop(p, o) { rmProp(o); sfx('chest'); burst(o.x, o.y - 20, 20, ['#ffd02e', '#5e8a4a', '#fff'], 300, 7, 0.7); drop(pick(['gun', 'inv', 'bomb', 'freeze']), o.x - 34, o.y); drop('heal', o.x + 34, o.y); if (chance(0.4)) dropItem(o.x, o.y + 40); else drop('stone', o.x, o.y + 36); }
+function openAirdrop(p, o) { rmProp(o); sfx('chest'); burst(o.x, o.y - 20, 20, ['#ffd02e', '#5e8a4a', '#fff'], 300, 7, 0.7); drop(pick(['gun', 'inv', 'bomb', 'freeze', 'zapall', 'fast', 'shld']), o.x - 34, o.y); drop('heal', o.x + 34, o.y); if (chance(0.4)) dropItem(o.x, o.y + 40); else drop('stone', o.x, o.y + 36); }
 function useSlots(p, o) {
   if (SV.coins < 40) { sfx('no'); toast('金幣不夠(需要 40)', '#ff6472'); return; } SV.coins -= 40; o.spin = 1; sfx('coin');
   o.done = () => { const r = Math.random() - p.s.luck / 1200; if (r < 0.04) { dropItem(o.x, o.y + 60, 3); banner('大獎!', '掉出高級裝備', '#ffe14d', 1.6); sfx('legend'); } else if (r < 0.16) { dropItem(o.x, o.y + 60, 1); sfx('item'); toast('中獎:一件裝備!', '#6fe87a'); } else if (r < 0.36) { for (let i = 0; i < 14; i++) drop('coin', o.x, o.y + 50); toast('中獎:好多金幣!', '#ffe14d'); } else if (r < 0.5) { drop('heal', o.x, o.y + 50); toast('中獎:補血雞腿', '#6fe87a'); } else if (r < 0.62) { drop('stone', o.x, o.y + 50); toast('中獎:強化石', '#9ab0ff'); } else { sfx('no'); toast('沒中,再試一次?', '#d5dae3'); } };
@@ -194,7 +211,7 @@ function updateProps(dt) {
     if (o.fuse != null) { o.fuse -= dt; o.x += o.vx * dt; o.y += o.vy * dt; part(o.x, o.y - 40, rand(-30, 30), -60, 0.3, 6, '#ffb53d'); let h = o.fuse <= 0 || solidPx(o.x, o.y); eachNear(o.x, o.y - 14, 12, () => h = true); if (h) { breakProp(o, o.by); } continue; }
     if (o.ball) { const v = Math.hypot(o.vx || 0, o.vy || 0); if (v > 5) { const ox = o.x, oy = o.y; if (solidPx(o.x + o.vx * dt, o.y)) o.vx *= -0.8; if (solidPx(o.x, o.y + o.vy * dt)) o.vy *= -0.8; o.x += o.vx * dt; o.y += o.vy * dt; if (solidPx(o.x, o.y)) { o.x = ox; o.y = oy; } o.rot = (o.rot || 0) + v * dt * 0.03; o.vx *= 1 - 0.9 * dt; o.vy *= 1 - 0.9 * dt; if (v > 180) eachNear(o.x, o.y - 10, 14, e => { if ((e.ballT || 0) < G.t) { e.ballT = G.t + 0.4; hitEnemy(e, (o.by || G.players[0]).s.atk * 2.2, o.by || G.players[0], { a: Math.atan2(o.vy, o.vx), kb: 380, np: 1 }); } }); } for (const p of G.players) if (!p.down && Math.hypot(p.x - o.x, p.y - o.y) < 32) { const a = Math.atan2(o.y - p.y, o.x - p.x), s = p.dashT > 0 ? 900 : 560; o.vx = Math.cos(a) * s; o.vy = Math.sin(a) * s; o.by = p; sfx('bounce'); } }
     if (o.touch) for (const p of G.players) if (!p.down && Math.hypot(p.x - o.x, p.y - o.y) < o.r + 6) o.touch(p, o);
-    if (o.k === 'spikes' || o.k === 'vent') { const c = o.t % 3.2, up = c > 2.1; if (up && !o.up) { o.up = 1; o.hitS = new Set(); } if (!up) o.up = 0; if (up) { const D = 13 * enemyDmgMul(G.run ? G.run.lv : 1); for (const p of G.players) if (!o.hitS.has(p) && Math.hypot(p.x - o.x, p.y - o.y + 14) < 32) { o.hitS.add(p); hurt(p, D, PROPS[o.k].lab); } if (G.en.length) eachNear(o.x, o.y - 20, 26, e => { if (!o.hitS.has(e) && !e.fly) { o.hitS.add(e); hitEnemy(e, 26 * enemyHpMul(G.run.lv), G.players[0], { np: 1, el: o.k === 'vent' ? 'fire' : '' }); } }); if (o.k === 'vent' && chance(0.6)) part(o.x + rand(-12, 12), o.y - 20, rand(-20, 20), -rand(150, 280), 0.4, 10, pick(['#ff7a1a', '#ffe14d', '#ff4a2a'])); } }
+    if (o.k in TRAPS) { const c = o.t % 3.2, up = c > 2.1; if (up && !o.up) { o.up = 1; o.hitS = new Set(); } if (!up) o.up = 0; if (up) { const D = 13 * enemyDmgMul(G.run ? G.run.lv : 1); for (const p of G.players) if (!o.hitS.has(p) && Math.hypot(p.x - o.x, p.y - o.y + 14) < 32) { o.hitS.add(p); hurt(p, D, PROPS[o.k].lab); } if (G.en.length) eachNear(o.x, o.y - 20, 26, e => { if (!o.hitS.has(e) && !e.fly) { o.hitS.add(e); hitEnemy(e, 26 * enemyHpMul(G.run.lv), G.players[0], { np: 1, el: o.k === 'vent' ? 'fire' : o.k === 'zapfl' ? 'thunder' : '' }); } }); if (o.k === 'vent' && chance(0.6)) part(o.x + rand(-12, 12), o.y - 20, rand(-20, 20), -rand(150, 280), 0.4, 10, pick(['#ff7a1a', '#ffe14d', '#ff4a2a'])); } }
     if (o.k === 'fountain' && !o.used && chance(0.1)) part(o.x + rand(-20, 20), o.y - 60, rand(-30, 30), -60, 0.6, 4, '#d0f2ff', 0, 300);
   }
   if (G.props.some(o => o.gone)) G.props = G.props.filter(o => !o.gone);

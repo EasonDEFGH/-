@@ -34,7 +34,7 @@ function pixelize(s, kx, ky, a) {
   const im = crunch(g.getImageData(0, 0, w, h).data, W, H, F), p = SPA.put(W, H, (q, x, y) => q.putImageData(im, x, y)); p.ox = -x0; p.oy = -y0; return p;
 }
 const OUTC = (255 << 24 | 0x24 << 16 | 0x14 << 8 | 0x1c) >>> 0, SR = new Uint8Array(16), SGN = new Uint8Array(16), SB = new Uint8Array(16), SK = new Uint16Array(16);
-function crunch(D, W, H, F) { // F×F 個取樣點變成 1 個像素:挑最多的顏色,不混色,邊緣才會乾淨
+function crunch(D, W, H, F, flat) { // F×F 個取樣點變成 1 個像素:挑最多的顏色,不混色,邊緣才會乾淨
   const img = new ImageData(W, H), O = new Uint32Array(img.data.buffer), w = W * F, N = F * F, lum = new Uint8Array(W * H);
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     let sa = 0, ma = 0, n = 0, m = 0, dr = 0, dg = 0, db = 0, dn = 0, tr = 0, tg = 0, tb = 0;
@@ -47,7 +47,27 @@ function crunch(D, W, H, F) { // F×F 個取樣點變成 1 個像素:挑最多�
     let r = 0, g = 0, b = 0; for (let k = 0; k < m; k++) if (SK[k] === bk) { r += SR[k]; g += SGN[k]; b += SB[k]; } O[i] = (255 << 24 | b / bn << 16 | g / bn << 8 | r / bn) >>> 0; lum[i] = 2;
   }
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (!O[i] && (x && lum[i - 1] === 2 || x < W - 1 && lum[i + 1] === 2 || y && lum[i - W] === 2 || y < H - 1 && lum[i + W] === 2)) O[i] = OUTC; // 補上外框
-  return img;
+  if (!flat) shade(O, W, H, lum); return img;
+}
+// 打光:每一塊顏色都當成立體的,左上受光、右下是偏紫的陰影,外框換成同色系的深色。這樣角色和特效才像同一套
+const RAMP = [[0.4, 0.36, 46, 18, 92], [0.68, 0.24, 64, 30, 120], [1, 0, 0, 0, 0], [1, 0.26, 255, 240, 190], [1, 0.52, 255, 250, 224]];
+const litOf = (c, k) => { const [m, t, r, g, b] = RAMP[k]; return (255 << 24 | Math.min(255, (c >> 16 & 255) * m * (1 - t) + b * t) << 16 | Math.min(255, (c >> 8 & 255) * m * (1 - t) + g * t) << 8 | Math.min(255, (c & 255) * m * (1 - t) + r * t)) >>> 0; };
+let SID = new Int32Array(4096), SST = new Int32Array(4096), SRC = new Uint32Array(4096);
+function shade(O, W, H, lum) {
+  const N = W * H; if (SID.length < N) { SID = new Int32Array(N); SST = new Int32Array(N); SRC = new Uint32Array(N); } SID.fill(0, 0, N); SRC.set(O);
+  let c = 0, id = 0, n = 0; const add = j => { if (lum[j] !== 2 || SID[j]) return; const b = SRC[j]; if (Math.abs((c & 255) - (b & 255)) + Math.abs((c >> 8 & 255) - (b >> 8 & 255)) + Math.abs((c >> 16 & 255) - (b >> 16 & 255)) < 36) { SID[j] = id; SST[n++] = j; } };
+  let y0 = H, y1 = 0; for (let i = 0; i < N; i++) if (lum[i]) { const y = i / W | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const gh = Math.max(1, y1 - y0), edge = (j, d) => !(j + d >= 0 && j + d < N && lum[j + d]); // 外輪廓
+  for (let s = 0; s < N; s++) { if (lum[s] !== 2 || SID[s]) continue; // 找出同色相連的一塊
+    n = 0; let h = 0, ax = W, bx = 0, ay = H, by = 0; SST[n++] = s; SID[s] = ++id;
+    while (h < n) { const i = SST[h++], x = i % W, y = i / W | 0; c = SRC[i]; if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (x) add(i - 1); if (x < W - 1) add(i + 1); if (y) add(i - W); if (y < H - 1) add(i + W); }
+    if (n < 7) continue; const w = bx - ax + 1, hh = by - ay + 1, cx = (ax + bx) / 2, cy = (ay + by) / 2, big = Math.min(1, n / 40), thin = Math.min(w, hh) < 4;
+    for (let k = 0; k < n; k++) { const i = SST[k], x = i % W, y = i / W | 0, up = y ? lum[i - W] : 0, lf = x ? lum[i - 1] : 0, dn = y < H - 1 ? lum[i + W] : 0, rt = x < W - 1 ? lum[i + 1] : 0;
+      let v = -((x - cx) / w * 0.9 + (y - cy) / hh * 1.5) * (thin ? 0.5 : 0.55 + big * 0.45) - ((y - y0) / gh - 0.45) * 0.3; if (!thin) { if (up < 2) v += edge(i - W, -W) ? 0.45 : 0.12; if (lf < 2) v += edge(i - 1, -1) ? 0.22 : 0; if (dn < 2) v -= edge(i + W, W) ? 0.42 : 0.1; if (rt < 2) v -= edge(i + 1, 1) ? 0.26 : 0; } v += (x + y & 1 ? 0.07 : -0.07) * big;
+      const t = v > 1 ? 4 : v > 0.52 ? 3 : v > -0.48 ? 2 : v > -1.05 || n < 60 ? 1 : 0; if (t !== 2) O[i] = litOf(SRC[i], t); } }
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { if (lum[i] === 2 || SRC[i] >>> 24 !== 255) continue; const c = SRC[i]; if ((c & 255) + (c >> 8 & 255) + (c >> 16 & 255) > 150) continue; // 只換接近黑色的線
+    let r = 0, g = 0, b = 0, n = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const X1 = x + u, Y1 = y + v; if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const j = Y1 * W + X1; if (lum[j] !== 2) continue; const q = SRC[j]; r += q & 255; g += q >> 8 & 255; b += q >> 16 & 255; n++; }
+    if (!n) continue; const lit = y < H - 1 && lum[i + W] === 2 && !(y && lum[i - W] === 2), m = (lit ? 0.4 : 0.24) / n; O[i] = (255 << 24 | Math.min(255, b * m + 26) << 16 | Math.min(255, g * m + 6) << 8 | Math.min(255, r * m + 18)) >>> 0; }
 }
 const wBase = () => X.setTransform(ART, 0, 0, ART, WTX, WTY), wPix = () => X.setTransform(1, 0, 0, 1, 0, 0);
 function dsWorld(s, x, y, sx, sy, rot) { const p = pix(s, sx * ART, sy * ART, rot); if (!p.c) return; wPix(); X.drawImage(p.c, p.x, p.y, p.w, p.h, Math.round(x * ART + WTX) - p.ox, Math.round(y * ART + WTY) - p.oy, p.w, p.h); wBase(); }
@@ -81,9 +101,9 @@ function drawNum(n) { if (/^[\d+\-.]+$/.test(n.s)) { const c = digits(n.s, n.c),
 
 // ---------- pixelfx 特效:開場時分批算好,之後只要貼圖 ----------
 const FXC = {}, FXOWN = {}; let fxJobs = Object.keys(PFX.LIST), fxJ = null; // FXOWN:專用特效各自的圖集,換角色時可以整個釋放
-const FXHERO = { scientist: ['potion', 'geyser'], ninja: ['smoke'], fisher: ['wave'], astronaut: ['nova'], magician: ['confetti', 'hearts'], rocker: ['disco', 'notes'], engineer: ['cog'], samurai: ['xslash'], miner: ['gold'], pirate: ['lock'] }, FXBOSS = { zking: ['hand'], pking: ['wail'], frost: ['icecry'] };
-function needFx(stage) { // 準備這一場會用到的特效,用不到的釋放掉
-  const want = new Set(); for (const h of SV.coop ? SV.p : [SV.p[0]]) for (const k of FXHERO[h] || []) want.add(k); if (SV.coop) want.add('hearts');
+const FXHERO = { scientist: ['potion', 'geyser'], ninja: ['smoke'], fisher: ['wave'], astronaut: ['nova'], magician: ['confetti', 'hearts'], rocker: ['disco', 'notes'], engineer: ['cog'], samurai: ['xslash'], miner: ['gold'], pirate: ['lock'], fireman: ['wave'], painter: ['rainbow'], icecream: ['snowf'], tamer: ['leaf'], photo: ['sun', 'emoji'], calli: ['inkc'], reaper: ['reap', 'souls'] }, FXBOSS = { zking: ['hand'], pking: ['wail'], frost: ['icecry'], kraken: ['tent', 'whirl', 'inkc'], cake: ['confetti'], mecha: ['lock', 'emp'] }; let fxSt = -1;
+function needFx(stage = fxSt) { fxSt = stage; // 準備這一場會用到的特效,用不到的釋放掉
+  const want = new Set(); for (const h of SV.coop ? SV.p : [SV.p[0]]) for (const k of FXHERO[h] || []) want.add(k); if (SV.coop) want.add('hearts'); for (const p of G.players) for (const s in p.sk) for (const k of FXSKILL[s] || []) want.add(k);
   for (const b in FXBOSS) if (stage === 'all' || stage >= 0 && STAGES[stage].boss === b) for (const k of FXBOSS[b]) want.add(k);
   for (const k in FXOWN) if (!want.has(k)) { for (const q of FXOWN[k].pages) q.c.width = q.c.height = 0; delete FXOWN[k]; delete FXC[k]; if (fxJ && fxJ.k === k) fxJ = null; }
   fxJobs = fxJobs.filter(k => PFX.LIST[k] || want.has(k)); for (const k of want) if (!FXC[k] && !fxJobs.includes(k)) fxJobs.push(k); if (G.fx.length) G.fx = G.fx.filter(f => f.k !== 'pfx' || FXC[f.key]);
@@ -97,7 +117,7 @@ function bakeFx(ms) {
     if (J.fr.length >= J.n) { FXC[J.k] = { fr: J.fr, fps: J.fps, loop: J.loop, T: J.n / J.fps }; fxJobs.shift(); fxJ = null; }
   }
 }
-const INK = { potion: 1, geyser: 1, puddle: 1 }; // 這幾個去掉太重的黑色地面線
+const INK = { potion: 1, geyser: 1, puddle: 1, leaf: 0, emp: 1 }; // 這幾個去掉太重的黑色地面線
 function cropFx(J) {
   const { w, h, oy, keep } = J, d = J.u.data; let x0 = w, y0 = h, x1 = -1, y1 = -1; const top = keep ? Math.max(0, oy - keep) : 0;
   for (let y = 0, j = 3; y < h; y++) for (let x = 0; x < w; x++, j += 4) { if (y < top) d[j] = 0; else if (keep && y < top + 30) d[j] *= Math.ceil((y - top + 1) / 6) / 5; if (d[j] < 14 || INK[J.k] && d[j - 3] + d[j - 2] + d[j - 1] < 110) { d[j] = 0; continue; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
