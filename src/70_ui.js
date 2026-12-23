@@ -146,7 +146,7 @@ function statListP(p, h, x, y, w) { if (!p) return statList(h, x, y, w, 2, 17); 
 const v0 = v => v > 0;
 const shopLv = () => { let l = 1; for (let d = 0; d < 3; d++) for (let i = 0; i < 5; i++) if (SV.clear[d][i]) l = Math.max(l, i + d * 5 + 2); return Math.min(15, l); };
 function restock() { SV.shop = []; for (let i = 0; i < 8; i++) SV.shop.push(makeItem(shopLv(), { luck: 12, min: i === 7 ? 2 : i > 4 ? 1 : 0, slot: i < 5 ? SLOTS[i][0] : null })); }
-function refreshParty() { saveGame(); if (G.scene === 'base' && G.players.length) { const [p] = G.players; placePlayers(p.x, p.y); } }
+function refreshParty() { saveGame(); if (G.scene !== 'run') needFx(-1); if (G.scene === 'base' && G.players.length) { const [p] = G.players; placePlayers(p.x, p.y); } }
 function stockMerchant(o) {
   if (o.goods) return; const lv = G.run.lv, k = 1 + lv * 0.45, c = v => Math.round(v * k / 5) * 5, g = (i, n, d, cost, fn) => ({ i, n, d, c: cost, fn }), its = [0, 1].map(j => makeItem(lv, { min: 1 + j, luck: 25 }));
   o.goods = [g('food', '大雞腿', '全隊回復全部生命', c(35), () => { for (const p of G.players) { if (p.down) reviveP(p, 1); heal(p, p.s.hp); } sfx('heal'); }), g('book', '技能書', '馬上多選一次技能', c(75), () => { G.run.pend++; toast('離開商店後可以選技能', '#6fe87a'); })].concat(its.map(it => ({ it, n: BASE[it.b].n, d: RAR[it.r].n + SLOTN[BASE[it.b].slot] + ',' + statStr(...itemStats(it)[0]), c: Math.round(buyValue(it) * 0.7 / 5) * 5, fn: () => { if (addItem(it)) G.run.items.push(it); } })), [G.players.length > 1 ? g('dice', '骰子', '重抽技能次數 +3', c(25), () => { G.run.reroll += 3; }) : g('revive', '復活愛心', '多一次復活機會', c(90), () => { G.run.lives++; })]);

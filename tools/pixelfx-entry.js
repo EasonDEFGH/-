@@ -21,6 +21,22 @@ import * as puddle from 'pixelfx/fx/nature/toxic-puddle';
 import * as collect from 'pixelfx/fx/pickups/collect-burst';
 import * as beam from 'pixelfx/fx/pickups/loot-beam';
 import * as campfire from 'pixelfx/fx/fire/campfire';
+// 下面 13 個來自 Leira PixelFX 的 70 特效包(MIT),放在 pixelfx 的 src/fx 裡一起打包
+import * as potion from 'pixelfx/fx/alchemy/potion-shatter';
+import * as geyser from 'pixelfx/fx/alchemy/toxic-geyser';
+import * as smoke from 'pixelfx/fx/alchemy/smoke-bomb';
+import * as crystal from 'pixelfx/fx/alchemy/crystal-growth';
+import * as wave from 'pixelfx/fx/ocean/tidal-wave';
+import * as nova from 'pixelfx/fx/cosmic/supernova';
+import * as confetti from 'pixelfx/fx/party/confetti-cannon';
+import * as hearts from 'pixelfx/fx/party/heart-burst';
+import * as disco from 'pixelfx/fx/party/disco-ball';
+import * as notes from 'pixelfx/fx/party/music-notes';
+import * as cog from 'pixelfx/fx/steampunk/cog-explosion';
+import * as lock from 'pixelfx/fx/cyber/target-lock';
+import * as hand from 'pixelfx/fx/horror/grave-rise';
+import * as wail from 'pixelfx/fx/horror/ghost-wail';
+import * as xslash from './fx-xslash.js';
 const ramp = (a, b, c, d) => ['#120c1c', a, b, c, d, '#fff4d8', '#ffffff', '#ffffff'];
 export const LIST = {
   boomM: [small, { size: 1 }, 0, 1.35, 15], boomS: [small, { size: 0.65, seed: 3 }, 0, 1.05, 15], crit: [crit, {}, 0, 0.55, 20], strike: [strike, {}, 0.7, 1.8, 15],
@@ -30,5 +46,12 @@ export const LIST = {
   beam4: [beam, { palette: ramp('#5a2a08', '#b0600e', '#f0a024', '#ffe08a') }, 0, 2.4, 10, 1, 96], beam5: [beam, { palette: ramp('#5a0a18', '#b01c30', '#ff4a56', '#ffb0a8') }, 0, 2.4, 10, 1, 110],
   gate: [gate, {}, 0.2, 3, 12], dark: [dark, {}, 0.7, 2.8, 14], boomL: [big, {}, 0, 2.5, 14], magic: [magic, {}, 1.9, 3.6, 14], pillar: [pillar, {}, 0.8, 3.4, 14],
   heal: [heal, {}, 0.3, 2.1, 14], rise: [rise, {}, 0.8, 4.2, 12], slamL: [slam, { reach: 94, seed: 9 }, 0, 1.6, 15], camp: [campfire, {}, 0, 3, 10, 1],
+};
+// 只有用到的角色或頭目上場時才算,用完就釋放
+const TOXIC = ['#2a6418', '#2f6e18', '#34781a', '#3c881a', '#58b01e', '#8ee02a', '#d4ff6a', '#f8ffd8'], NIGHT = ['#0a0a1a', '#161a3a', '#262e62', '#3a4690', '#5a68c0', '#8a98e6', '#c4ccff', '#f4f6ff'], ICE = ['#060c22', '#0c2a5a', '#14508c', '#2080c0', '#40b0f0', '#7ad4ff', '#c4f0ff', '#ffffff'];
+export const MORE = {
+  potion: [potion, { palette: TOXIC }, 0.4, 1.9, 14], geyser: [geyser, { palette: TOXIC }, 0.35, 3, 12], smoke: [smoke, { palette: NIGHT }, 0.4, 2.8, 12], wave: [wave, {}, 0.5, 3, 12], nova: [nova, {}, 0.9, 2.9, 14],
+  confetti: [confetti, {}, 0.3, 3.2, 12], hearts: [hearts, {}, 0.5, 2.4, 14], disco: [disco, {}, 0, 4, 8, 1], notes: [notes, {}, 0, 3, 12, 1], cog: [cog, {}, 1, 3.2, 12], xslash: [xslash, {}, 0, 0.9, 24],
+  gold: [crystal, {}, 0.2, 3.2, 12], icecry: [crystal, { palette: ICE }, 0.2, 2.8, 12], lock: [lock, {}, 0.35, 1.5, 14], hand: [hand, {}, 0.4, 3.1, 12], wail: [wail, {}, 0.2, 2.2, 12],
 };
 export { createFrame, clearFrame, createFx, composite };

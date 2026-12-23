@@ -80,20 +80,28 @@ function digits(str, c, big) { // 每個字 5×7 點,加一圈黑邊
 function drawNum(n) { if (/^[\d+\-.]+$/.test(n.s)) { const c = digits(n.s, n.c), k = n.big && n.t > 0.58 ? 2 : 1; wPix(); X.drawImage(c.c, c.x, c.y, c.w, 9, Math.round(n.x * ART + WTX - c.w * k / 2), Math.round(n.y * ART + WTY - 4.5 * k), c.w * k, 9 * k); wBase(); return true; } return false; }
 
 // ---------- pixelfx 特效:開場時分批算好,之後只要貼圖 ----------
-const FXC = {}; let fxJobs = Object.keys(PFX.LIST), fxJ = null;
+const FXC = {}, FXOWN = {}; let fxJobs = Object.keys(PFX.LIST), fxJ = null; // FXOWN:專用特效各自的圖集,換角色時可以整個釋放
+const FXHERO = { scientist: ['potion', 'geyser'], ninja: ['smoke'], fisher: ['wave'], astronaut: ['nova'], magician: ['confetti', 'hearts'], rocker: ['disco', 'notes'], engineer: ['cog'], samurai: ['xslash'], miner: ['gold'], pirate: ['lock'] }, FXBOSS = { zking: ['hand'], pking: ['wail'], frost: ['icecry'] };
+function needFx(stage) { // 準備這一場會用到的特效,用不到的釋放掉
+  const want = new Set(); for (const h of SV.coop ? SV.p : [SV.p[0]]) for (const k of FXHERO[h] || []) want.add(k); if (SV.coop) want.add('hearts');
+  for (const b in FXBOSS) if (stage === 'all' || stage >= 0 && STAGES[stage].boss === b) for (const k of FXBOSS[b]) want.add(k);
+  for (const k in FXOWN) if (!want.has(k)) { for (const q of FXOWN[k].pages) q.c.width = q.c.height = 0; delete FXOWN[k]; delete FXC[k]; if (fxJ && fxJ.k === k) fxJ = null; }
+  fxJobs = fxJobs.filter(k => PFX.LIST[k] || want.has(k)); for (const k of want) if (!FXC[k] && !fxJobs.includes(k)) fxJobs.push(k); if (G.fx.length) G.fx = G.fx.filter(f => f.k !== 'pfx' || FXC[f.key]);
+}
 function bakeFx(ms) {
   const end = performance.now() + ms;
   while (fxJobs.length && performance.now() < end) {
-    if (!fxJ) { const k = fxJobs[0], [m, o, t0, t1, fps, loop, keep] = PFX.LIST[k], [w, h] = m.meta.size, [ox, oy] = m.meta.origin; fxJ = { k, w, h, ox, oy, fps, loop, keep: keep || 0, wait: t0, n: Math.round((t1 - t0) * fps), f: PFX.createFrame(w, h), u: new ImageData(w, h), fx: PFX.createFx(m, Object.assign({ x: ox, y: oy }, o)), fr: [] }; }
+    if (!fxJ) { const k = fxJobs[0], [m, o, t0, t1, fps, loop, keep] = PFX.LIST[k] || PFX.MORE[k], [w, h] = m.meta.size, [ox, oy] = m.meta.origin; fxJ = { k, w, h, ox, oy, fps, loop, keep: keep || 0, wait: t0, n: Math.round((t1 - t0) * fps), f: PFX.createFrame(w, h), u: new ImageData(w, h), fx: PFX.createFx(m, Object.assign({ x: ox, y: oy }, o)), fr: [] }; if (PFX.MORE[k]) fxJ.at = FXOWN[k] = atlas(512, 0); }
     const J = fxJ; if (J.wait > 0) { const d = Math.min(0.1, J.wait); J.fx.update(d); J.wait -= d; if (J.wait < 1e-6) J.wait = 0; continue; }
     J.fx.update(1 / J.fps); PFX.clearFrame(J.f); J.fx.draw(J.f); PFX.composite(J.f, J.u.data, null); J.fr.push(cropFx(J));
     if (J.fr.length >= J.n) { FXC[J.k] = { fr: J.fr, fps: J.fps, loop: J.loop, T: J.n / J.fps }; fxJobs.shift(); fxJ = null; }
   }
 }
+const INK = { potion: 1, geyser: 1, puddle: 1 }; // 這幾個去掉太重的黑色地面線
 function cropFx(J) {
   const { w, h, oy, keep } = J, d = J.u.data; let x0 = w, y0 = h, x1 = -1, y1 = -1; const top = keep ? Math.max(0, oy - keep) : 0;
-  for (let y = 0, j = 3; y < h; y++) for (let x = 0; x < w; x++, j += 4) { if (y < top) d[j] = 0; else if (keep && y < top + 30) d[j] *= Math.ceil((y - top + 1) / 6) / 5; if (d[j] < 14) { d[j] = 0; continue; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return null; const W = x1 - x0 + 1, H = y1 - y0 + 1, p = FXA.put(W, H, (g, x, y) => g.putImageData(J.u, x - x0, y - y0, x0, y0, W, H)); return { c: p.c, sx: p.x, sy: p.y, w: W, h: H, x: x0 - J.ox, y: y0 - J.oy };
+  for (let y = 0, j = 3; y < h; y++) for (let x = 0; x < w; x++, j += 4) { if (y < top) d[j] = 0; else if (keep && y < top + 30) d[j] *= Math.ceil((y - top + 1) / 6) / 5; if (d[j] < 14 || INK[J.k] && d[j - 3] + d[j - 2] + d[j - 1] < 110) { d[j] = 0; continue; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null; const W = x1 - x0 + 1, H = y1 - y0 + 1, p = (J.at || FXA).put(W, H, (g, x, y) => g.putImageData(J.u, x - x0, y - y0, x0, y0, W, H)); return { c: p.c, sx: p.x, sy: p.y, w: W, h: H, x: x0 - J.ox, y: y0 - J.oy };
 }
-function fxDraw(key, x, y, t, sc = 1) { const F = FXC[key]; if (!F) return false; let i = Math.floor(t * F.fps); if (F.loop) i %= F.fr.length; const f = F.fr[i]; if (f) { wPix(); X.drawImage(f.c, f.sx, f.sy, f.w, f.h, Math.round(x * ART + WTX + f.x * sc), Math.round(y * ART + WTY + f.y * sc), Math.round(f.w * sc), Math.round(f.h * sc)); wBase(); } return true; }
-function pfx(key, x, y, sc = 1, T = 0) { const F = FXC[key]; if (!F) return false; if (Q === FXL[0] && G.fx.length > 30) return true; fxAdd({ k: 'pfx', key, x, y, sc, T: Math.min(T || F.T, Q === FXL[0] ? F.T * 0.6 : F.T) }); return true; }
+function fxDraw(key, x, y, t, sc = 1, fl = 0) { const F = FXC[key]; if (!F) return false; let i = Math.floor(t * F.fps); if (F.loop) i %= F.fr.length; const f = F.fr[i]; if (f && fl) { X.setTransform(-1, 0, 0, 1, Math.round(x * ART + WTX), 0); X.drawImage(f.c, f.sx, f.sy, f.w, f.h, Math.round(f.x * sc), Math.round(y * ART + WTY + f.y * sc), Math.round(f.w * sc), Math.round(f.h * sc)); wBase(); } else if (f) { wPix(); X.drawImage(f.c, f.sx, f.sy, f.w, f.h, Math.round(x * ART + WTX + f.x * sc), Math.round(y * ART + WTY + f.y * sc), Math.round(f.w * sc), Math.round(f.h * sc)); wBase(); } return true; }
+function pfx(key, x, y, sc = 1, T = 0, fl = 0) { const F = FXC[key]; if (!F) return false; if (Q === FXL[0] && G.fx.length > 30) return true; fxAdd({ k: 'pfx', key, x, y, sc, fl, T: Math.min(T || F.T, Q === FXL[0] ? F.T * 0.6 : F.T) }); return true; }

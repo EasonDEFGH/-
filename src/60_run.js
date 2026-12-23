@@ -1,6 +1,6 @@
 // ---------- 關卡流程 ----------
 function clearWorld() { for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; grid.clear(); }
-function placePlayers(x, y) { const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
+function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
 function enterBase() {
   clearWorld(); G.run = null; G.scene = 'base'; G.map = newMap(38, 29, BASETH); const r = addRoom(G.map, 'base', 19, 14.5), m = G.map; r.state = 'clear'; r.seen = true;
@@ -113,10 +113,11 @@ function renderWorld() {
   for (const n of G.nums) if (!n.px) { X.globalAlpha = Math.min(1, n.t * 3); txt(n.s, n.x, n.y, n.big ? 25 : 17, n.c); } X.globalAlpha = 1; X.setTransform(PX, 0, 0, PX, 0, 0);
   if (G.hit > 0) { X.globalAlpha = G.hit * 0.75; X.fillStyle = '#ff2a3a'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }
 }
-const LOW = { frost: 1, slam: 1, slamL: 1, heal: 1, magic: 1, gate: 1, acid: 1, pillar: 1 }; // 地面特效:畫在角色後面
+const LOW = { frost: 1, slam: 1, slamL: 1, heal: 1, magic: 1, gate: 1, acid: 1, pillar: 1, geyser: 1, smoke: 1, hand: 1, gold: 1 }; // 地面特效:畫在角色後面
 let vignC; function vign() { if (vignC) return vignC; vignC = document.createElement('canvas'); vignC.width = 320; vignC.height = 180; const g = vignC.getContext('2d'), q = g.createRadialGradient(160, 90, 90, 160, 90, 200); q.addColorStop(0, 'rgba(10,0,30,0)'); q.addColorStop(1, 'rgba(10,0,30,.42)'); g.fillStyle = q; g.fillRect(0, 0, 320, 180); return vignC; }
 function drawZone(z) {
   const k = Math.min(1, z.t * 5, (z.T - z.t) * 3); if (z.k === 'peel') { ds(bspr('banana'), z.x, z.y - 6, 0.72 * Math.max(0.2, k)); return; }
+  if (z.wat) { X.globalAlpha = 0.5 * k; pel(z.x, z.y, z.r, z.r * 0.72, '#2f8fe0'); X.globalAlpha = 0.9 * k; for (let i = 0; i < 4; i++) { const q = z.r * (1 - (z.t * 1.4 + i / 4) % 1); pel(z.x, z.y, q, q * 0.72, null, i % 2 ? '#c4f0ff' : '#6fd0ff', 1); } X.globalAlpha = 1; return; }
   if (z.k === 'hole') { X.globalAlpha = 0.22 * k; pel(z.x, z.y - 10, z.r, z.r * 0.8, '#2c1250', '#c99aff'); X.globalAlpha = k; if (!fxDraw('hole', z.x, z.y + 60, z.t)) ds(bspr('hole'), z.x, z.y - 10, 1.7, 1.7, -z.t * 7); X.globalAlpha = 1; return; }
   const c = { fire: ['#c9381a', '#ff8a2a'], poison: ['#3c6a1c', '#a6d42a'], web: ['#b8b4c8', '#ffffff'] }[z.k]; X.globalAlpha = (z.k === 'fire' ? 0.45 : 0.6) * k; pel(z.x, z.y, z.r, z.r * 0.72, c[0], z.foe ? '#ff3a4a' : c[1], z.foe ? 2 : 1); X.globalAlpha = k;
   if (z.k === 'poison') { fxDraw('puddle', z.x, z.y + z.r * 0.2, z.t, 1); } else if (z.k === 'fire') { const n = z.r > 45 ? 5 : 3, f = Math.floor(z.t * 9); for (let i = 0; i < n; i++) { const q = hash(i, 7, Math.round(z.x)), h = 0.75 + hash(i + f, i, 3) * 0.6; ds(flameS((i + f) % 2), z.x + (i - (n - 1) / 2) * z.r * 1.3 / n, z.y + (q - 0.5) * z.r * 0.8 + 6, 1, Math.min(1, k) * h); } } X.globalAlpha = 1;
@@ -127,7 +128,7 @@ function drawTele(o) {
   const shp = q => { X.beginPath(); if (o.s === 'circle') X.arc(0, 0, o.r * q, 0, TAU); else if (o.s === 'line') X.rect(0, -o.w / 2, o.len * q, o.w); else { X.moveTo(0, 0); X.arc(0, 0, o.len * q, -o.w, o.w); X.closePath(); } }; if (o.s !== 'circle') X.rotate(o.a); X.globalAlpha = o.own ? 0.12 : 0.22; shp(1); X.fill(); X.globalAlpha = o.own ? 0.2 : 0.38; shp(k); X.fill(); X.globalAlpha = 0.9; shp(1); X.stroke(); X.restore(); X.globalAlpha = 1;
 }
 function drawFx(f) {
-  const k = f.t / f.T; if (f.k === 'pfx') { X.globalAlpha = Math.min(1, f.t * 4) * (f.key[0] === 'b' ? clamp(1.5 - (f.T - f.t) / f.T * 1.3, 0.3, 1) : 1); fxDraw(f.key, f.x, f.y, f.T - f.t, f.sc); X.globalAlpha = 1; return; }
+  const k = f.t / f.T; if (f.k === 'pfx') { X.globalAlpha = Math.min(1, f.t * 4) * (f.key[0] === 'b' ? clamp(1.5 - (f.T - f.t) / f.T * 1.3, 0.3, 1) : 1); fxDraw(f.key, f.x, f.y, f.T - f.t, f.sc, f.fl); X.globalAlpha = 1; return; }
   X.save(); X.globalAlpha = Math.min(1, k * 1.5);
   if (f.k === 'ring') { const q = f.r * (1 - k * 0.7); pel(f.x, f.y, q, q * 0.88, null, f.c, Math.max(1, Math.round((f.w * k + 1) * ART))); }
   else if (f.k === 'boom') { X.translate(f.x, f.y); const r = f.r * (1.05 - k * 0.45); X.fillStyle = '#ff7a1a'; X.beginPath(); X.arc(0, 0, r, 0, TAU); X.fill(); X.fillStyle = '#ffd04d'; X.beginPath(); X.arc(0, 0, r * 0.72, 0, TAU); X.fill(); X.fillStyle = '#fff'; X.beginPath(); X.arc(0, 0, r * 0.4 * k * 1.3, 0, TAU); X.fill(); }
