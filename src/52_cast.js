@@ -32,7 +32,7 @@ function castInput(p, K, dt) {
   const H = p.hold; if (!H) return; if (solo && Math.hypot(mouse.fx - H.x, mouse.fy - H.y) > 0.012) H.m = true;
   if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
   if (anyKey(H.ks)) return; p.hold = null;
-  if (H.k === 'ult') { if (p.ult <= 0) { useUlt(p); p.ult = ultMax(p); } else sfx('no'); return; }
+  if (H.k === 'ult') { if (!castUlt(p)) sfx('no'); return; }
   if (H.k.startsWith('t_')) { const k = H.k.slice(2), S = TACT[k].sh; castTree(p, k, H.m || holdVec(H) ? aimAt(p, H, S.R || 200) : null); return; }
   if (p.sk[H.k]) { p.aimS[H.k] = H.m || holdVec(H) ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
 }
@@ -55,7 +55,7 @@ function shapeOf(p, k) {
 function drawRange(p) {
   if (p.down) return; const H = p.hold;
   if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
-  const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!ult && !tk && !p.sk[H.k]) return; const S = shapeOf(p, H.k), R = S.R || S.c, ok = (ult ? p.ult : tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
+  const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!ult && !tk && !p.sk[H.k]) return; const S = shapeOf(p, H.k), R = S.R || S.c, ok = ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
   X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2);
   if (S.s || S.as) { const T = aimAt(p, H, S.R); if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { X.save(); X.translate(p.x, y); X.rotate(T.a + q); X.globalAlpha = 0.4; X.fillStyle = c; X.fillRect(18, -S.w / 2, S.R - 18, S.w); X.globalAlpha = 0.95; X.strokeStyle = '#fff'; X.lineWidth = 3; X.strokeRect(18, -S.w / 2, S.R - 18, S.w); X.restore(); } }
   X.globalAlpha = 1; txt((ult ? HEROES[p.h].u : tk ? TNODE[tk].n : SKILLS[H.k].n) + (ok ? ' 放開施放' : ' 還在冷卻'), p.x, p.y - 104, 16, ok ? '#fff' : '#cfc6e6');

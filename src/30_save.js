@@ -25,15 +25,15 @@ function cleanSave(o) {
   for (const it of o.items.slice(0, BAGMAX * 2)) {
     if (!it || typeof it.b !== 'string' || !has(BASE, it.b) || !Number.isInteger(it.id) || it.id < 1 || ids.has(it.id)) continue;
     ids.add(it.id);
-    const a = (Array.isArray(it.a) ? it.a : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && has(STAT, q[0]) && typeof q[1] === 'number' && isFinite(q[1])).slice(0, 6).map(q => [q[0], clamp(q[1], 0, 5000)]);
+    const a = (Array.isArray(it.a) ? it.a : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && has(STAT, q[0]) && typeof q[1] === 'number' && isFinite(q[1])).slice(0, 6).map(q => q[2] ? [q[0], clamp(q[1], 0, 5000), 1] : [q[0], clamp(q[1], 0, 5000)]);
     const q = [...new Set(Array.isArray(it.q) ? it.q : [])].filter(k => typeof k === 'string' && has(TRAIT, k)).slice(0, 3);
-    s.items.push({ q, id: it.id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, 60, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 });
+    s.items.push({ q, ql: (Array.isArray(it.ql) ? it.ql : []).filter(k => q.includes(k)), id: it.id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, 60, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 });
   }
   for (const it of s.items) growTrait(it); // 舊存檔裡已經強化過的裝備補上被動
   s.nid = Math.max(1, ...[...ids].map(i => i + 1));
   for (const h of HEROK) {
     const L = obj(obj(o.lv)[h]); s.lv[h] = { l: int(L.l, 1, 60, 1), x: int(L.x, 0, 1e7, 0) }; s.own[h] = HEROES[h].cost ? (obj(o.own)[h] ? 1 : 0) : 1; s.eq[h] = {};
-    for (const [sl] of SLOTS) { const id = obj(obj(o.eq)[h])[sl], it = s.items.find(i => i.id === id); if (it && BASE[it.b].slot === sl && !HEROK.some(q => q !== h && s.eq[q] && s.eq[q][sl] === id)) s.eq[h][sl] = id; }
+    for (const [sl] of SLOTS) { const id = obj(obj(o.eq)[h])[sl], it = s.items.find(i => i.id === id); if (sl === 'weapon' && id === -1) s.eq[h][sl] = -1; else if (it && BASE[it.b].slot === sl && !HEROK.some(q => q !== h && s.eq[q] && s.eq[q][sl] === id)) s.eq[h][sl] = id; }
     if (s.own[h]) starter(s, h);
   }
   cleanTree(s, o, int);
@@ -133,7 +133,9 @@ const traitMax = it => Math.floor(it.p / 5);
 function growTrait(it) { let k = null; it.q = (it.q || []).slice(0, traitMax(it)); while (it.q.length < traitMax(it)) { k = pick(Object.keys(TRAIT).filter(t => !it.q.includes(t))); it.q.push(k); } return k; }
 const forgeCost = it => ({ c: Math.round((1 - treeLv('forge') * 0.04) * 30 * (1 + it.l * 0.35) * (it.p + 1) * (1 + it.r * 0.35)), s: Math.ceil((1 - treeLv('forge') * 0.04) * (it.p + 1) * (1 + it.r * 0.4) * 0.8) });
 const forgeRate = it => Math.min(1, (it.p < 5 ? 1 : it.p < 8 ? 0.85 : it.p < 11 ? 0.65 : it.p < 13 ? 0.5 : 0.35) + treeLv('frate') * 0.015);
-function equipItem(h, it) { const sl = BASE[it.b].slot, o = ownerOf(it.id), old = SV.eq[h][sl]; if (o && o !== h) { if (sl === 'weapon' && old) SV.eq[o][sl] = old; else delete SV.eq[o][sl]; } SV.eq[h][sl] = it.id; }
+function equipItem(h, it) { const sl = BASE[it.b].slot, o = ownerOf(it.id), old = SV.eq[h][sl]; if (o && o !== h) { if (sl === 'weapon') SV.eq[o][sl] = old || -1; else delete SV.eq[o][sl]; } SV.eq[h][sl] = it.id; }
+function unequip(h, sl) { if (sl === 'weapon') SV.eq[h][sl] = -1; else delete SV.eq[h][sl]; } // 武器記成 -1:自己脫掉的,不要再補發一把
+function affixMax(a, lv) { const s = STAT[a[0]]; return Math.round(s.af[1] * (s.lv ? 1 + 0.24 * (lv - 1) : 1 + 0.02 * Math.min(lv, 15)) * 10) / 10; } // 這條詞條在這個等級的最高數字
 
 // 角色總屬性。run:關卡內的加成 {屬性:值}
 function heroStats(h, run = {}) {

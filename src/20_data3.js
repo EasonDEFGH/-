@@ -58,8 +58,8 @@ Object.assign(HEROES, {
   clock: { n: '鐘錶匠', like: '魔法', w: 'bell', st: { cdr: 10, dcd: 8 }, u: '時光倒流', ud: '時間停住、技能全部準備好,還會回血', c: '#ffd84d', cost: 2800 },
   fortune: { n: '占卜師', like: '魔法', w: 'starwand', st: { luck: 20, skd: 8 }, u: '星象預言', ud: '流星落滿全場,還會變出一個寶物', c: '#b07ae8', cost: 2800 },
   taoist: { n: '道士', like: '魔法', w: 'lantern', st: { fire: 8, ctrl: 12 }, u: '五雷轟頂', ud: '貼滿符咒,再叫出五道巨雷', c: '#ffd84d', cost: 2800 },
-  hacker: { n: '駭客', like: '魔法', w: 'laser', st: { cdr: 7, thunder: 8 }, u: '系統當機', ud: '全部敵人當機不能動,再一起爆掉', c: '#4aff9a', cost: 2800 },
-  vampire: { n: '吸血鬼', like: '近戰', w: 'tclaw', st: { life: 1.2, atk: 0.8 }, u: '血月降臨', ud: '黑太陽升起,一直吸走敵人的血', c: '#ff5a7a', cost: 3600 },
+  hacker: { n: '駭客', like: '魔法', w: 'laser', st: { cdr: 7, thunder: 8 }, u: '系統當機', ud: '把敵人全部關進籠子動不了,再一起炸開', c: '#4aff9a', cost: 2800 },
+  vampire: { n: '吸血鬼', like: '近戰', w: 'tclaw', st: { life: 1.2, atk: 0.8 }, u: '血月降臨', ud: '血月升起,腳下的血池跟著你走,一直吸敵人的血', c: '#ff5a7a', cost: 3600 },
   alien: { n: '外星人', like: '遠程', w: 'laser', st: { rng: 12, skd: 10 }, u: '幽浮艦隊', ud: '三台幽浮在場上亂掃光束', c: '#8fe06a', cost: 3600 },
   wukong: { n: '孫悟空', like: '近戰', w: 'spear', st: { atk: 1, mspd: 6 }, u: '定海神針', ud: '三根巨大金箍棒從天上砸下來', c: '#ffb52e', cost: 3600 },
 });
