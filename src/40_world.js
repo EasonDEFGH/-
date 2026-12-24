@@ -29,7 +29,7 @@ function fxAdd(o) { if (G.fx.length < 90) { o.t = o.T = o.T || 0.2; G.fx.push(o)
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
 const shake = v => { if (OPT.shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
 function num(x, y, s, c, big) { if (G.nums.length >= Q.nums) G.nums.shift(); G.nums.push({ x: x + rand(-10, 10), y, s: String(s), c, t: 0.7, big: big || 0 }); }
-function boomFx(x, y, r, c = ['#ffe14d', '#ff8a2a', '#ff4a2a']) { ringFx(x, y, r * 1.1, '#ffd98a', 0.3, 5); if (pfx(c[0] === '#c8b090' ? 'slam' : r < 85 ? 'boomS' : r < 160 ? 'boomM' : 'boomL', x, y)) burst(x, y, 8, c, r * 3.4, 8, 0.45); else { fxAdd({ k: 'boom', x, y, r, T: 0.28 }); burst(x, y, 14, c, r * 3.4, 9, 0.5); burst(x, y, 6, '#5a5060', r * 1.4, 14, 0.8); } shake(r / 16); sfx('boom'); }
+function boomFx(x, y, r, c) { if (c && c[0] === '#c8b090') slamFx(x, y, r); else boomX(x, y, r, c); }
 function toast(s, c = '#fff', T = 3.2) { G.toasts.push({ s, c, t: T }); if (G.toasts.length > 5) G.toasts.shift(); }
 function banner(a, b = '', c = '#ffe14d', T = 2.4) { G.banner = { a, b, c, t: T, T }; }
 function updateFx(dt) {
