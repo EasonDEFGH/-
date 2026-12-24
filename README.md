@@ -150,7 +150,7 @@ node tools/build.js
 
 ## 音效來源
 
-每一招的聲音都是把好幾段真實錄音疊起來做的(雷聲來自真的雷雨、鐘聲來自真的教堂鐘、刀劍來自真的拔刀和對砍),魔法類再加一點程式合成。全部素材都是 **CC0(公眾領域)**,可以自由使用,清單在 `tools/sounds.txt`。遊戲裡聲音會跟著畫面偏左偏右;同時很多聲音時會自動收小、高音收柔,久玩不刺耳。感謝這些作者和整理的人:
+每一招的聲音都是把好幾段聲音疊起來做的(雷聲來自真的雷雨錄音、刀劍來自拔刀和對砍的錄音),魔法、鐘聲、雞叫這類再用程式合成補上。全部素材都是 **CC0(公眾領域)**,可以自由使用,清單在 `tools/sounds.txt`。遊戲裡聲音會跟著畫面偏左偏右;同時很多聲音時會自動收小、高音收柔,久玩不刺耳。感謝這些作者和整理的人:
 
 - [Kenney](https://kenney.nl/assets) 和 [OpenGameArt](https://opengameart.org/) 的作者們(StarNinjas、artisticdude、rubberduck、CoMiGo、qubodup 等),還有 Freesound FSD50K 裡的 CC0 錄音
 - 整理成合集的 [ChrisWu132/game-sfx](https://github.com/ChrisWu132/game-sfx) 和 [zuujis-cc0 的 OpenGameArt CC0 鏡像](https://github.com/zuujis-cc0/opengameart-sound-effect)
