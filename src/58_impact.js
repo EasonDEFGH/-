@@ -22,7 +22,7 @@ const opoly = (P, c, o) => { for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0,
 const BMP = { fire: ['#fff', '#fff3a0', '#ffc93c', '#ff8a2a', '#f0481c'], green: ['#fff', '#ecffb0', '#b4f04a', '#6ed03a', '#2f9a3a'], blue: ['#fff', '#dff6ff', '#8fe0ff', '#4aa8ff', '#2f6be0'], purple: ['#fff', '#f0dcff', '#cf9aff', '#9a5aff', '#5a2ac0'], pink: ['#fff', '#ffe0ee', '#ffb0d0', '#ff7ab0', '#e0457e'] };
 const bmP = c => BMP[c] || (c && (c[0] === '#7be03a' || c[0] === '#8ee02a') ? BMP.green : c && /^#(7ad4|6fd6|bfea)/.test(c[0]) ? BMP.blue : BMP.fire);
 function boomX(x, y, r, c) { // 爆炸:亮星刺出來 → 火球炸開 → 碎成一瓣一瓣的火焰縮掉
-  const C = bmP(c); fxAdd({ k: 'boomx', x, y, r, T: 0.4 + Math.min(0.2, r / 900), P: C, s: rand(0, 9) }); shake(Math.min(16, r / 11)); if (r > 125) hitstop(0.05, 0.03); sfx('boom');
+  const C = bmP(c); fxAdd({ k: 'boomx', x, y, r, T: 0.4 + Math.min(0.2, r / 900), P: C, s: rand(0, 9) }); sfx('boom');
   for (let i = Math.min(16, 4 + r / 14) * (Q === FXL[0] ? 0.4 : 1) | 0; i--;) { const a = rand(0, TAU), q = rand(1.6, 4) * r; part(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.25, Math.cos(a) * q, Math.sin(a) * q * 0.7 - rand(60, 220), rand(0.3, 0.6), rand(5, 6 + r / 18), C[1 + i % 4], 0, 700); }
   if (r >= 88 && nCr() < (Q === FXL[0] ? 3 : 9)) craterAt(x, y + 8, r * 0.72, 1);
 }
@@ -45,7 +45,7 @@ function craterAt(x, y, r, T = 1.3, gl) { // 地面被砸裂:坑洞 + 翹起來�
     if (gl && z.t < 0.45) { const q = 1 - z.t / 0.45; pel(z.x, z.y, R / ART * 0.72 * q, R / ART * 0.42 * q, '#ffb62e'); pel(z.x, z.y, R / ART * 0.45 * q, R / ART * 0.26 * q, '#fff6cf'); } } });
 }
 function slamFx(x, y, r, c = 'gold', o = {}) { // 重重砸地:尖刺光 + 坑洞石板 + 石塊噴起來 + 一圈塵土往外滾
-  const C = slP(c); craterAt(x, y, r, 1 + Math.min(0.8, r / 300)); fxAdd({ k: 'spike', x, y, r: r * 1.05, T: 0.2 + r / 1200, s: randi(0, 9), P: C }); fxAdd({ k: 'dust', x, y, r, T: 0.42, s: randi(0, 99) }); shake(Math.min(18, 4 + r / 14)); if (r > 90 && !o.soft) hitstop(r > 170 ? 0.07 : 0.045, r > 170 ? 0.05 : 0.03);
+  const C = slP(c); craterAt(x, y, r, 1 + Math.min(0.8, r / 300)); fxAdd({ k: 'spike', x, y, r: r * 1.05, T: 0.2 + r / 1200, s: randi(0, 9), P: C }); fxAdd({ k: 'dust', x, y, r, T: 0.42, s: randi(0, 99) }); if (o.hv) { shake(Math.min(18, 4 + r / 14)); hitstop(r > 170 ? 0.07 : 0.045, r > 170 ? 0.05 : 0.03); }
   for (let i = Math.min(22, 6 + r / 14) * (Q === FXL[0] ? 0.4 : 1) | 0; i--;) { const a = rand(0, TAU), q = rand(0.6, 2) * r; part(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.2, Math.cos(a) * q, Math.sin(a) * q * 0.5 - rand(200, 330 + r), rand(0.45, 0.8), rand(7, 9 + r / 18), pick(['#6b4526', '#8a5c34', '#c2925a', '#4a2e1a']), 0, 1250); }
 }
 function boltFx(x, y, sc = 1) { // 落雷:一瞬間很粗,然後變細收掉
@@ -67,4 +67,4 @@ Object.assign(FX3, {
   boltx(f, k) { const u = 1 - k, e = u < 0.3 ? 1 : 1 - ease_((u - 0.3) / 0.7), w = f.sc * e; if (w < 0.04) return; X.globalAlpha = 1; wbuf(1, () => { for (const [m, c] of [[5.2, '#3f7bff'], [3.4, '#9fe4ff'], [1.7, '#fff']]) { ribbon(f.M, q => Math.max(0.5, m * w * (0.55 + 0.45 * q)), c); if (u < 0.6) for (const b of f.B) ribbon(b, q => Math.max(0.3, m * 0.5 * w * (1 - q)), c); } }); },
   hitx(f, k) { const u = 1 - k, g = u < 0.35 ? 0.5 + u * 1.45 : 1 - ease_((u - 0.35) / 0.65), cx = f.x * ART + WTX, cy = f.y * ART + WTY, c = Math.cos(f.a), s = Math.sin(f.a), A = f.r * ART * (0.75 + u * 0.5), w = Math.max(0.6, f.r * ART * 0.14 * g); if (g < 0.05) return; wPix(); X.globalAlpha = 1; const ln = (a, L, w, col) => { const c = Math.cos(a), s = Math.sin(a); ppoly([cx - c * L, cy - s * L, cx - s * w, cy + c * w, cx + c * L, cy + s * L, cx + s * w, cy - c * w], col); }; for (const [m, col] of [[1, f.c], [0.62, '#fff']]) { ln(f.a, A * 1.25, w * 1.3 * m, col); ln(f.a + 1.57, A * 0.8, w * m, col); if (f.big) { ln(f.a + 0.75, A, w * m, col); ln(f.a - 0.75, A, w * m, col); } } wBase(); } });
 function hitFx(e, a, cr, c) { if (G.fx.length > 62 || !cr && Q === FXL[0]) return; fxAdd({ k: 'hitx', x: e.x + rand(-6, 6), y: e.y - e.h * 0.45 + rand(-6, 6), a: a + rand(-0.4, 0.4), r: cr ? 62 + e.r * 0.5 : 34, big: cr, c: c || (cr ? '#ffb62e' : '#ffe98a'), T: cr ? 0.22 : 0.13 }); }
-const PFXN = { slam: (x, y, sc) => slamFx(x, y, 105 * sc), slamL: (x, y, sc) => slamFx(x, y, 190 * sc), poof: (x, y, sc) => puffFx(x, y, sc), strike: (x, y, sc) => boltFx(x, y, sc), crit: () => { }, potion: (x, y, sc) => gooFx(x, y, sc), geyser: (x, y, sc) => geyserAt(x, y, sc) }; // 舊的烘焙特效改用新畫法
+const PFXN = { slam: (x, y, sc) => slamFx(x, y, 105 * sc), slamL: (x, y, sc) => slamFx(x, y, 190 * sc, 'gold', { hv: 1 }), poof: (x, y, sc) => puffFx(x, y, sc), strike: (x, y, sc) => boltFx(x, y, sc), crit: () => { }, potion: (x, y, sc) => gooFx(x, y, sc), geyser: (x, y, sc) => geyserAt(x, y, sc) }; // 舊的烘焙特效改用新畫法

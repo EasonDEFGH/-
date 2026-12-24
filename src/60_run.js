@@ -102,7 +102,7 @@ function renderWorld() {
   if (G.air) { const a = G.air; X.globalAlpha = 0.5; ds(sh, a.x, a.y, 1.3); X.globalAlpha = 1; ds(prop('chute'), a.x, a.y - a.z - 52); ds(prop('airdrop'), a.x, a.y - a.z); }
   drawTails(); for (const b of G.shots) if (vis(b)) { if (b.dr) { b.dr(b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
   for (const b of G.es) if (vis(b)) { if (Q.glow) ds(glow(b.sp === 'evilice' || b.sp === 'iceball' ? '#6fd6ff' : b.sp === 'webb' ? '#ffffff' : '#ff3d6e'), b.x, b.y, b.r / 18); ds(bspr(b.sp), b.x, b.y, 1, 1, b.rot || 0.001); }
-  for (const l of G.lobs) { if (l.h) { X.globalAlpha = 0.5; ds(sh, l.x, l.y + (l.h > 100 ? 14 : 0), 0.6); X.globalAlpha = 1; } ds(bspr(l.sp), l.x, l.y - l.z, l.sc, l.sc, l.h ? l.t * 9 : l.rot || -0.9); }
+  for (const l of G.lobs) { if (isDrop(l)) { const k = Math.min(1, l.t / l.T); X.globalAlpha = 0.25 + 0.5 * k; ds(sh, l.x1, l.y1 + (DROPY[l.sp] || 0) + 4, (0.5 + 1.5 * k) * Math.max(1, l.sc)); X.globalAlpha = 1; } if (l.h) { X.globalAlpha = 0.5; ds(sh, l.x, l.y + (l.h > 100 ? 14 : 0), 0.6); X.globalAlpha = 1; } ds(bspr(l.sp), l.x, l.y - l.z, l.sc, l.sc, l.h ? l.t * 9 : l.rot || -0.9); }
   drawFxAll(W, H);
   wPix(); for (const p of G.parts) { if (!vis(p, 20)) continue; const k = p.t / p.T;
     if (p.k === 1) { X.globalAlpha = k * 0.7; ds(glow(p.c, 32), p.x, p.y, p.s / 32); wPix(); continue; }
@@ -136,7 +136,6 @@ function drawFx(f) {
   if (f.k === 'ring') { const q = f.r * (1 - k * 0.7); pel(f.x, f.y, q, q * 0.88, null, f.c, Math.max(1, Math.round((f.w * k + 1) * ART))); }
   else if (f.k === 'slash') drawSlash(f, k);
   else if (f.k === 'thrust') drawStab(f, k);
-  else if (f.k === 'zap') { const dx = f.x2 - f.x, dy = f.y2 - f.y, l = Math.hypot(dx, dy), n = Math.max(2, Math.floor(l / 34)); const P = [f.x, f.y]; for (let i = 1; i < n; i++) P.push(f.x + dx * i / n + rand(-13, 13), f.y + dy * i / n + rand(-13, 13)); P.push(f.x2, f.y2); pline(P, '#3a6ad8', 4); pline(P, '#8fd8ff', 2); pline(P, '#fff', 1); }
   else if (f.k === 'beam') drawBeam(f, k);
   else if (f.k === 'cone' || f.k === 'hose' || f.k === 'hook' || f.k === 'net' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
   else if (f.k === 'spk' || f.k === 'whip') drawFx2(f, k); else if (FX3[f.k]) FX3[f.k](f, k);
@@ -160,7 +159,7 @@ const DRAW = [
   (p, sh) => { if (p.rz > 0) { drawRevive(p, sh); return; } const k = p.air > 0 ? Math.sin((1 - p.air / p.airT) * Math.PI) : 0, y = p.y - k * 120; ds(sh, p.x, p.y, 1 - k * 0.4); const col = p.i ? '#5cb4ff' : '#ff8a5a'; pel(p.x, p.y, 23, 11, null, col, 1); if (p.down) { ds(heroSpr(p.h, 0, 2), p.x, p.y - 10, 1, 1, 1.45); if (p.rev > 0) { prect(p.x - 32, p.y - 62, 64, 9, '#3a2438', OUT); prect(p.x - 32, p.y - 62, 64 * p.rev, 9, '#6fe87a'); } return; }
     drawTreeFx(p, 0); const f = p.walk ? 1 + Math.floor(p.walk) % 4 : 0; for (const o of p.tr) { X.globalAlpha = o.t * 2; ds(heroSpr(p.h, 1), o.x, o.y, p.face, 1); } X.globalAlpha = p.inv > 0 && p.hurtT <= 0 && !(p.dashT > 0) && Math.sin(G.t * 40) > 0.3 ? 0.55 : 1; if (p.star > 0 && Q.glow) ds(glow('#ffe14d'), p.x, y - 30, 2 + Math.sin(G.t * 12) * 0.2); if (p.wg > 0) { const al = X.globalAlpha; drawWings(p.x, y, 1.15, Math.min(1, p.wg * 1.5), G.t); X.globalAlpha = al; } if (p.wid2 && !(p.gun > 0)) drawHeld(p.side, p.wid2, p.x - p.face * 25, y - 50 + Math.sin(G.t * 3) * 3, 0.5); const up = Math.sin(p.aim) < -0.6 && WPN[p.wid].k !== '近戰'; if (up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 22, 0.75); let s = heroSpr(p.h, f, p.hurtT > 0 ? 1 : 0); if (p.star > 0) s = tinted('h' + p.h + f, s, '#ffe14d', 0.35); ds(s, p.x, y, p.face, 1); if (!up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 20, 0.75); X.globalAlpha = 1;
     if (p.shield > 0) { pel(p.x, y - 30, 42, 42, 'rgba(110,205,255,.25)', '#6fd6ff', 1); } if (p.slow > 0) txt('變慢', p.x, y - 98, 14, '#f0eeff');
-    drawTreeFx(p, 1); drawOrbs(p); if (skillOn(p, 'orbit')) { const S = p.sk.orbit > 5, n = S ? 6 : 1 + p.sk.orbit, R = 92 * areaMul(p); for (let i = 0; i < n; i++) { const a = p.orb + i * TAU / n; ds(bspr('basketball'), p.x + Math.cos(a) * R, p.y - 22 + Math.sin(a) * R * 0.85, 0.82, 0.82, p.orb * 3); } }
+    drawTreeFx(p, 1); drawOrbs(p); if (skillOn(p, 'orbit')) { const S = p.sk.orbit > 5, n = S ? 6 : 1 + p.sk.orbit, R = 92 * areaMul(p); if (Q !== FXL[0]) wbuf(1, () => { for (let i = 0; i < n; i++) orbTail(p.x, p.y - 22, R, p.orb + i * TAU / n, 0.75, 9, TAIL.bball); }); for (let i = 0; i < n; i++) { const a = p.orb + i * TAU / n; ds(bspr('basketball'), p.x + Math.cos(a) * R, p.y - 22 + Math.sin(a) * R * 0.85, 0.82, 0.82, p.orb * 3); } }
     if (skillOn(p, 'cloud')) { const R = (80 + p.sk.cloud * 14) * areaMul(p); drawFog(p, R); }
     if (skillOn(p, 'drone')) { const n = p.sk.drone > 5 ? 4 : p.sk.drone > 3 ? 2 : 1; for (let i = 0; i < n; i++) { const a = G.t * 1.6 + i * TAU / n; ds(icon('drone'), p.x + Math.cos(a) * 52, p.y - 66 + Math.sin(a) * 16, 0.48); } } },
   o => { X.strokeStyle = OUT; X.lineWidth = 3; rr(X, o.x - 31, o.y - 62, 62, 54, 4, '#5a5568'); for (const x of [-19, 0, 19]) rr(X, o.x + x - 5, o.y - 72, 10, 66, 3, '#aeb8cc'); },
