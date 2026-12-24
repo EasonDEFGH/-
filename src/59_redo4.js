@@ -24,3 +24,5 @@ function drawCages(z, front) { // front=0 畫怪物後面那一半,1 畫前面�
 }
 FX3.cagef = f => drawCages(f.z, 1);
 FX3.cages = (f, k) => { const t = (1 - k) * f.T; X.globalAlpha = 1; wbuf(Math.min(1, k * 3), () => { for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + hash(i, f.s) * 0.6, v = 190 + hash(i + 20, f.s) * 260, l = 10 + 16 * k, r = a + t * (6 + 9 * hash(i + 40, f.s)) * (i % 2 ? 1 : -1), x = f.x + Math.cos(a) * (f.r * 0.7 + v * t), y = f.y + Math.sin(a) * (f.r * 0.6 + v * t * 0.7) + 420 * t * t - 60 * t, c = Math.cos(r) * l, s = Math.sin(r) * l; pline([x - c, y - s, x + c, y + s], CGC[0], 3); pline([x - c, y - s, x + c, y + s], i % 3 ? CGC[1] : CGC[2], 1); } }); };
+// 每把武器記住自己的名字,出聲時才知道要用哪一種聲音
+for (const k in WPN) { WPN[k].sk = 'w_' + k; if (WPN[k].also) WPN[k].also.sk = 'w_' + k; } SMAP.w_sunf = SMAP.w_sunf2 = SMAP.w_o_florist;

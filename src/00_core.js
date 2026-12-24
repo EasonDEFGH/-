@@ -142,20 +142,19 @@ const KM = [
 ];
 const KMSOLO = {}; for (const k in KM[0]) KMSOLO[k] = k === 'sk' || k === 'tk' ? KM[0][k].map((a, i) => a.concat(KM[1][k][i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
 
-// ---------- 音效與音樂(全部由程式合成) ----------
+// ---------- 音效與音樂:音樂由程式合成,音效在 07_sound.js ----------
 let AC = null, sfxGain, musGain, noiseBuf;
 const VOL = { sfx: 0.6, mus: 0.35, mute: false };
 function initAudio() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  if (AC) { if (AC.state !== 'running') AC.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   try {
     AC = new C();
     sfxGain = AC.createGain(); musGain = AC.createGain();
-    const comp = AC.createDynamicsCompressor();
-    sfxGain.connect(comp); musGain.connect(comp); comp.connect(AC.destination);
+    sndGraph();
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyVol();
+    applyVol(); sndLoad();
   } catch (e) { AC = null; }
 }
 function applyVol() { if (!AC) return; sfxGain.gain.value = VOL.mute ? 0 : VOL.sfx; musGain.gain.value = VOL.mute ? 0 : VOL.mus * 0.6; }
@@ -171,7 +170,7 @@ function noise(dur, vol = 0.2, freq = 1200, delay = 0, type = 'lowpass', out = s
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
 }
-const SFX = {
+const SFX0 = { // 備用:錄音還沒解開時先用這些
   swing: () => noise(0.12, 0.13, 2400, 0, 'bandpass'), shoot: () => tone(620, 240, 0.09, 'square', 0.06),
   hit: () => { noise(0.06, 0.13, 1800); tone(210, 90, 0.07, 'square', 0.07); }, crit: () => { noise(0.1, 0.2, 2600); tone(420, 110, 0.14, 'sawtooth', 0.12); },
   hurt: () => { tone(300, 80, 0.25, 'sawtooth', 0.2); noise(0.15, 0.15, 900); }, die: () => { tone(260, 60, 0.16, 'square', 0.06); },
@@ -189,13 +188,6 @@ const SFX = {
   ult: () => { tone(200, 1200, 0.35, 'sawtooth', 0.14); noise(0.4, 0.2, 2600); }, win: () => [523, 523, 523, 698, 880, 784, 880, 1046].forEach((f, i) => tone(f, f, 0.2, 'square', 0.1, i * 0.12)),
   lose: () => [440, 392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.3, 'triangle', 0.18, i * 0.2)),
 };
-const sfxLast = {};
-function sfx(name) {
-  if (!AC || VOL.mute || AC.state !== 'running') return;
-  const now = AC.currentTime, gap = name === 'hit' || name === 'die' || name === 'gem' ? 0.05 : 0.035;
-  if (now - (sfxLast[name] || -1) < gap) return;
-  sfxLast[name] = now; SFX[name]();
-}
 // 音樂:16 步一小節的簡單音序器
 const MUS = {
   base: { bpm: 96, chords: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], root: 48, lead: [0, -1, 2, -1, 1, -1, 2, 1, 0, -1, 2, -1, 1, 2, 1, -1], drum: 0.35, wave: 'triangle' },

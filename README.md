@@ -147,3 +147,10 @@ node tools/build.js
 爆炸、閃電、冰霜、漩渦、龍捲風、落葉等像素特效來自 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT 授權,授權全文在 `src/05_pixelfx.js` 開頭)。
 
 毒瓶、毒液噴泉、煙霧彈、海嘯、超新星、彩帶、愛心、迪斯可球、音符、齒輪爆炸、水晶、瞄準鎖定、骷髏手和鬼嚎、章魚墨汁、彩虹、靈魂收割、笑臉、駭客光圈、能量護罩、故障爆炸、霓虹斬、星星等來自 [Leira PixelFX](https://github.com/Leira-Studio/leira-pixelfx) 的 70 特效包(同樣是 MIT 授權)。武士的紅色 X 斬是自己畫的(`tools/fx-xslash.js`)。
+
+## 音效來源
+
+音效是真實錄音再疊一點程式合成的低音,全部素材都是 **CC0(公眾領域)**,可以自由使用。每段都修短、把刺耳的頻段壓柔、統一音量,清單在 `tools/sounds.txt`。感謝這些作者和整理的人:
+
+- [Kenney](https://kenney.nl/assets)、[OpenGameArt](https://opengameart.org/) 的作者們(StarNinjas 的刀劍、artisticdude、rubberduck 等)和 Freesound FSD50K
+- 整理成合集的 [ChrisWu132/game-sfx](https://github.com/ChrisWu132/game-sfx) 和 zuujis-cc0 的 OpenGameArt CC0 鏡像
