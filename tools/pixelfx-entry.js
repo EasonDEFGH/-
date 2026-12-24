@@ -1,4 +1,5 @@
 // 遊戲用到的 pixelfx 特效清單。重新打包的方法寫在 README。
+// 重新打包後,記得在 text(t,a,n,e,s={}){ 後面補上 return; —— 特效裡不畫任何字(POW!、LOCK、OK)。
 // 欄位:[模組, 選項, 開始秒, 結束秒, 每秒張數, 是否循環, 只留下面幾列(0 = 全部)]
 import { createFrame, clearFrame, createFx, composite } from 'pixelfx';
 import * as small from 'pixelfx/fx/explosions/small-explosion';
