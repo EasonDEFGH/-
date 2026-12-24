@@ -56,7 +56,7 @@ function hurt(p, d, src) {
   if (p.shield > 0) { p.shield--; shieldBoom(p); p.inv = 0.7 * (1 + p.s.invt / 100); p.dgT = 3; num(p.x, p.y - 80, '擋住!', '#6fd6ff', 1); ringFx(p.x, p.y - 30, 60, '#6fd6ff'); sfx('ice'); return false; }
   d = Math.max(1, d * 60 / (60 + Math.max(0, p.s.def)) * treeHurt(src) * (1 - Math.min(65, p.s.red + (p.s.tr.clutch && p.hp < p.s.hp * 0.3 ? 20 * p.s.tr.clutch : 0)) / 100)); p.hp -= d; p.focT = 0; p.inv = 0.55 * (1 + p.s.invt / 100); if (p.s.tr.saver && !p.svU && p.hp > 0 && p.hp < p.s.hp * 0.5) { p.svU = 1; p.shield = Math.max(p.shield, p.s.tr.saver); sfx('ice'); } p.hurtT = 0.3; num(p.x, p.y - 80, '-' + fmt(d), '#ff5a62', 1); sfx('hurt'); G.hit = 0.25; p.taken = (p.taken || 0) + d; p.lastSrc = src;
   if (p.s.refl) { ringFx(p.x, p.y - 14, 120, '#ff8a5a', 0.25, 5); eachNear(p.x, p.y - 14, 120, e => { hitEnemy(e, p.s.atk * p.s.refl / 100, p, { np: 1, a: angTo(p, e), kb: 160 }); }); }
-  if (p.s.sp.has('frost') && !(p.frT > G.t)) { p.frT = G.t + 5; pfx('frost', p.x, p.y); eachNear(p.x, p.y, 150, e => { freeze(e, 1.4); }); ringFx(p.x, p.y - 20, 150, '#9ce8ff'); }
+  if (p.s.sp.has('frost') && !(p.frT > G.t)) { p.frT = G.t + 5; pfx('frost', p.x, p.y, 1); eachNear(p.x, p.y, 150, e => { freeze(e, 1.4); }); ringFx(p.x, p.y - 20, 150, '#9ce8ff'); }
   if (p.hp <= 0) goDown(p); return true;
 }
 function goDown(p) {
@@ -95,7 +95,7 @@ function collect(q, p) {
   num(p.x, p.y - 86, PKN[q.k] + '!', '#ffe14d', 1);
   if (q.k === 'heal') { heal(p, p.s.hp * 0.3 * (1 + 0.5 * (p.s.tr.food || 0))); sfx('heal'); } else if (q.k === 'magnet') { for (const o of G.picks) if (o.k !== 'item') o.fly = p; sfx('item'); }
   else if (q.k === 'bomb') { boomFx(p.x, p.y, 420); shake(16); for (const e of G.en) if (!e.dead && dist(e, p) < 760) hitEnemy(e, e.boss ? p.s.atk * 14 : e.mhp * 0.8 + p.s.atk * 4, p, { np: 1, nc: 1 }); }
-  else if (q.k === 'freeze') { for (const e of G.en) { if (e.boss) e.slowT = 5; else freeze(e, 5); } G.es.length = 0; pfx('frost', p.x, p.y); ringFx(p.x, p.y, 700, '#9ce8ff', 0.7, 16); sfx('ice'); }
+  else if (q.k === 'freeze') { for (const e of G.en) { if (e.boss) e.slowT = 5; else freeze(e, 5); } G.es.length = 0; pfx('frost', p.x, p.y, 2.2); ringFx(p.x, p.y, 700, '#9ce8ff', 0.7, 16); sfx('ice'); }
   else if (q.k === 'inv') { p.star = 7 * mg; sfx('level'); } else if (q.k === 'gun') { p.gun = 9 * mg; sfx('level'); } else if (q.k === 'fast') { p.fast = 9 * mg; sfx('level'); } else if (q.k === 'shld') { p.shield = Math.max(p.shield, Math.min(4, p.shield + 2)); ringFx(p.x, p.y - 20, 90, '#6fd6ff'); sfx('ice'); }
   else if (q.k === 'zapall') { for (let i = 0; i < 16; i++) later(i * 0.08, () => { const l = G.en.filter(e => !e.dead && dist(e, p) < 700); if (l.length) { const e = pick(l); skyZap(e, p, e.boss ? p.s.atk * 3 : e.mhp * 0.45 + p.s.atk * 3, 80); } }); }
 }
@@ -238,7 +238,7 @@ function updateSkills(p, dt) {
     else if (k === 'peel') { if (T(k, S ? 1.5 : 2.6)) for (let i = 0, n = S ? 4 : Math.ceil(l / 2); i < n; i++) { const a = rand(0, TAU), x = p.x + Math.cos(a) * 80, y = p.y + Math.sin(a) * 70; if (!solidPx(x, y)) lob(p.x, cy, x, y, 0.3, 'banana', () => peel(x, y, A * (1.5 + l * 0.35), p), 50, 0.8); } }
     else if (k === 'star') { if (T(k, S ? 1.4 : 2.6) && near(420, P)) { const n = 4 + l * 2; for (let i = 0; i < n; i++) shoot(p, p.x, cy, i * TAU / n + p.orb, 560, { d: A * (0.7 + l * 0.1), sp: 'shuriken', sc: 0.6, spin: 20, life: 0.75, pierce: S ? 3 : 1 }); sfx('swing'); } }
     else if (k === 'trail') { if ((man || p.mx || p.my) && T(k, 0.24)) zone({ x: p.x, y: p.y, r: (S ? 40 : 27) * am, T: S ? 3 : 2, k: 'fire', d: A * (1 + l * 0.4), p }); }
-    else if (k === 'frost') { if (T(k, S ? 3 : 4.6)) { const r = (120 + l * 16) * am; pfx('frost', p.x, p.y); ringFx(p.x, p.y - 10, r, '#9ce8ff', 0.45, 10); burst(p.x, cy, 10, ['#9ce8ff', '#fff'], r * 3, 7, 0.45); eachNear(p.x, p.y - 10, r, e => { freeze(e, 0.8 + l * 0.2); hitEnemy(e, A * (0.9 + l * 0.2), p, { np: 1, el: 'ice' }); }); sfx('ice'); } }
+    else if (k === 'frost') { if (T(k, S ? 3 : 4.6)) { const r = (120 + l * 16) * am; pfx('frost', p.x, p.y, r / 150); ringFx(p.x, p.y - 10, r, '#9ce8ff', 0.45, 10); burst(p.x, cy, 10, ['#9ce8ff', '#fff'], r * 3, 7, 0.45); eachNear(p.x, p.y - 10, r, e => { freeze(e, 0.8 + l * 0.2); hitEnemy(e, A * (0.9 + l * 0.2), p, { np: 1, el: 'ice' }); }); sfx('ice'); } }
     else if (k === 'cloud') { if (T(k, 0.5)) eachNear(p.x, p.y - 10, (80 + l * 14) * am, e => { hitEnemy(e, A * (0.2 + l * 0.06) * (S ? 1.7 : 1), p, { np: 1, el: 'poison', nc: 1 }); }); }
     else if (k === 'boom') { if (T(k, S ? 1.3 : 2.2)) { const e = near(420, P); if (e) for (let i = 0, n = Math.ceil(l / 2) + (S ? 2 : 0); i < n; i++) shoot(p, p.x, cy, angTo(p, e) + (i - (n - 1) / 2) * (S ? TAU / n : 0.4), 560, { d: A * (0.9 + l * 0.15), sp: 'boomerang', r: 18, spin: 16, boom: 1, o: p, life: 3 }); } }
     else if (k === 'drone') { const n = S ? 4 : l > 3 ? 2 : 1; if (T(k, S ? 0.2 : 0.42)) { const i = (p.dn = ((p.dn || 0) + 1) % n), a = G.t * 1.6 + i * TAU / n, x = p.x + Math.cos(a) * 52, y = p.y - 66 + Math.sin(a) * 16, e = nearestEnemy(x, y, 420); if (e) { shoot(p, x, y, Math.atan2(e.y - e.h * 0.4 - y, e.x - x), 820, { d: A * (0.5 + l * 0.1), sp: 'bullet', r: 6, life: 0.6 }); sfx('shoot'); } } }
@@ -269,7 +269,7 @@ function useUlt(p) {
   else if (p.h === 'nurse') { for (const q of G.players) { if (q.down) reviveP(q, 0.6); heal(q, q.s.hp * 0.5); q.star = Math.max(q.star, 4); } pfx('heal', p.x, p.y); ringFx(p.x, p.y, 320, '#ff9ac4', 0.6, 10); eachNear(p.x, p.y, 260, e => { hitEnemy(e, A * 4, p, { a: angTo(p, e), kb: 420, np: 1 }); }); }
   else if (ULT[p.h]) ULT[p.h](p, A, am);
 }
-const p2 = a => { pfx('frost', a.x, a.y); sfx('ice'); eachNear(a.x, a.y, 120, e => { freeze(e, 1.2); hitEnemy(e, a.p.s.atk * 3 * a.mul, a.p, { np: 1, el: 'ice' }); }); return true; }; // 雪人融化時凍住附近敵人
+const p2 = a => { pfx('frost', a.x, a.y, 0.8); sfx('ice'); eachNear(a.x, a.y, 120, e => { freeze(e, 1.2); hitEnemy(e, a.p.s.atk * 3 * a.mul, a.p, { np: 1, el: 'ice' }); }); return true; }; // 雪人融化時凍住附近敵人
 function updateAllies(dt) {
   for (const a of G.allies) {
     if (a.t != null && (a.t -= dt) <= 0) { a.gone = 1; if (a.k === 'snow' && p2(a)) continue; if (a.k === 'turret' && pfx('cog', a.x, a.y + 6)) { shake(6); sfx('boom'); eachNear(a.x, a.y, 130, e => { hitEnemy(e, a.p.s.atk * 4, a.p, { np: 1, a: angTo(a, e), kb: 300 }); }); continue; } pfx('poof', a.x, a.y) || burst(a.x, a.y - 20, 8, ['#d5dae3', '#fff'], 150, 11, 0.5); continue; } const still = a.k === 'turret' || a.k === 'snow' || a.k === 'sun'; if (a.swT > 0) a.swT -= dt; a.cd -= dt; const p = a.p, W = WPN[a.wid], e = nearestEnemy(a.x, a.y - 20, still ? 460 : 380);

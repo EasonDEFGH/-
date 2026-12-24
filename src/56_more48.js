@@ -124,7 +124,7 @@ function splitShot(b, e) { const a = Math.atan2(b.vy, b.vx); for (const s of [-0
 function room48() { for (const p of G.players) { if (p.down) continue; p.openT = 12; p.svU = 0; if (p.s.sp.has('army')) { const h = pick(HEROK); G.allies.push({ k: 'army', h, x: p.x + rand(-40, 40), y: p.y + 30, p, t: 15, cd: 0.6, walk: 0, face: 1, wid: 'o_' + h, mul: 0.5 }); pfx('poof', p.x, p.y + 30); num(p.x, p.y - 96, HEROES[h].n + '來幫忙!', '#6fe87a', 0); } } }
 // 特殊能力的計時技能
 function special48(p, T, tgt, am) {
-  const S = p.s.sp; if (S.has('ice2') && T('_i', 7)) { const r = 175 * am; pfx('frost', p.x, p.y); ringFx(p.x, p.y, r, '#9ce8ff', 0.45, 12); eachNear(p.x, p.y, r, e => { freeze(e, 1.2); hitEnemy(e, p.s.atk * 1.2, p, { np: 1, el: 'ice' }); }); sfx('ice'); }
+  const S = p.s.sp; if (S.has('ice2') && T('_i', 7)) { const r = 175 * am; pfx('frost', p.x, p.y, r / 150); ringFx(p.x, p.y, r, '#9ce8ff', 0.45, 12); eachNear(p.x, p.y, r, e => { freeze(e, 1.2); hitEnemy(e, p.s.atk * 1.2, p, { np: 1, el: 'ice' }); }); sfx('ice'); }
   if (S.has('stormw') && T('_w', 8)) { const e = tgt(); if (e) { const a = angTo(p, e); zone({ x: p.x + Math.cos(a) * 40, y: p.y + Math.sin(a) * 34, vx: Math.cos(a) * 165, vy: Math.sin(a) * 165, r: 74 * am, T: 3.2, k: 'torn', d: p.s.atk * 1.8, p }); } }
   if (S.has('orb')) for (let i = 0; i < 3; i++) { const a = G.t * 2.6 + i * TAU / 3, x = p.x + Math.cos(a) * 74, y = p.y - 22 + Math.sin(a) * 62; eachNear(x, y, 14, e => { if ((e.orT || 0) < G.t) { e.orT = G.t + 0.45; hitEnemy(e, p.s.atk * 0.9, p, { np: 1, a: angTo(p, e), kb: 90 }); } }); }
 }
