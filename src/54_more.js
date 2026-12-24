@@ -2,7 +2,7 @@
 const PAINT = ['#ff5a7a', '#ff9a3d', '#ffe14d', '#5ee06a', '#4ac0ff', '#7a6cff', '#ff7ae0'];
 function paintAt(x, y, r, d, hit, p, c = pick(PAINT)) { zone({ x, y, r, T: 3.2, k: 'paint', c, d, p }); burst(x, y - 6, 9, [c, c, '#fff'], 260, 9, 0.4); eachNear(x, y, r, e => { hitEnemy(e, hit, p, { np: 1, a: Math.atan2(e.y - y, e.x - x), kb: 60 }); }); hitProps(x, y, r * 0.7, p); sfx('slip'); }
 Object.assign(ULT, {
-  fireman(p, A, am) { for (const q of G.players) if (!q.down) q.shield = Math.max(q.shield, 2); G.es.length = 0; pfx('wave', p.x - 150, p.y + 60, 1, 0, 1); pfx('wave', p.x + 150, p.y + 60); spray(p, 3, 0.32, i => { const r = (190 + i * 95) * am; splashFx(p.x, p.y, r); shake(9); eachNear(p.x, p.y - 12, r, e => { hitEnemy(e, A * 4, p, { np: 1, el: 'ice', a: angTo(p, e), kb: 620, stun: 0.3 }); }); G.zones = G.zones.filter(z => !z.foe); G.es.length = 0; hitProps(p.x, p.y, r * 0.7, p); }); },
+  fireman(p, A, am) { for (const q of G.players) if (!q.down) q.shield = Math.max(q.shield, 2); G.es.length = 0; spray(p, 3, 0.32, i => { const r = (190 + i * 95) * am, x = p.x, y = p.y, T = 0.3 + i * 0.08; waterRing(x, y, 24, r, 46 + i * 12, T + 0.12); burst(x, y - 12, 16, ['#2f8fe0', '#6fd0ff', '#c4f0ff', '#fff'], 420, 11, 0.6); sfx('boom'); shake(9); eachNear(x, y - 12, r, e => { later(T * 0.8 * Math.min(1, Math.hypot(e.x - x, e.y - y) / r), () => { if (!e.dead) hitEnemy(e, A * 4, p, { np: 1, el: 'ice', a: Math.atan2(e.y - y, e.x - x), kb: 620, stun: 0.3 }); }); }); G.zones = G.zones.filter(z => !z.foe); G.es.length = 0; hitProps(x, y, r * 0.7, p); }); },
   painter(p, A, am) { pfx('rainbow', p.x, p.y + 30); spray(p, 21, 0.07, i => { const e = i % 3 ? anyFoe(p, 520) : null, a = i * 2.4, x = e ? e.x + rand(-20, 20) : p.x + Math.cos(a) * (90 + i * 13), y = e ? e.y + rand(-16, 16) : p.y + Math.sin(a) * (75 + i * 11); if (solidPx(x, y)) return; lob(p.x, p.y - 40, x, y, 0.4, 'paintb', () => paintAt(x, y, 96 * am, A * 0.5, A * 1.6, p, PAINT[i % 7]), 150, 1.3); }); },
   icecream(p, A, am) { spray(p, 3, 0.5, () => { const c = dense(p, 520), r = 185 * am; tele({ s: 'circle', x: c.x, y: c.y, r, T: 0.6, own: 1 }); G.lobs.push({ x: c.x, y: c.y - 640, x0: c.x, y0: c.y - 640, x1: c.x, y1: c.y - 40, t: 0, T: 0.6, sp: 'sundae', h: 0, rot: 0.001, sc: 1.9, z: 0, fn: () => { pfx('snowf', c.x, c.y - 30); ringFx(c.x, c.y, r, '#ffb0d8', 0.4, 14); burst(c.x, c.y - 20, 26, ['#ffa8d0', '#fff4d8', '#8fe0c8', '#fff'], 480, 12, 0.6); shake(12); sfx('boom'); eachNear(c.x, c.y, r, e => { freeze(e, 2.4); hitEnemy(e, A * 6, p, { np: 1, el: 'ice', a: Math.atan2(e.y - c.y, e.x - c.x), kb: 200 }); }); hitProps(c.x, c.y, r * 0.7, p); } }); }); },
   tamer(p, A) { const a = p.aim, cs = Math.cos(a), sn = Math.sin(a); pfx('leaf', p.x, p.y + 10); sfx('roar'); spray(p, 24, 0.075, i => { let b = rand(120, 300); const o = ((i * 5) % 9 - 4) * 58 + rand(-20, 20); let x, y; do { x = p.x - cs * b - sn * o; y = p.y - 16 - sn * b + cs * o; b -= 60; } while (b > -120 && solidPx(x, y + 12)); shoot(p, x, y, a + rand(-0.06, 0.06), rand(560, 680), { d: A * 3, sp: 'lion', r: 30, sc: 1.25, pierce: 99, life: 1.5, kb: 320, up: 1 }); if (i % 4 === 0) shake(5); if (i % 6 === 0) sfx('crate'); }); },
@@ -64,6 +64,48 @@ function drawFx2(f, k) {
   else { const u = 1 - k, cs = Math.cos(f.a), sn = Math.sin(f.a), n = 12, P = [], L = f.r * Math.min(1, u * 2.4), b = Math.sin(Math.min(1, u * 1.5) * Math.PI) * 46 * f.s; for (let i = 0; i <= n; i++) { const q = i / n, w = Math.sin(q * Math.PI * (1 + u)) * b * (1 - q * 0.3); P.push(f.x + cs * L * q - sn * w, f.y + sn * L * q + cs * w); } X.globalAlpha = Math.min(1, k * 3); pline(P, OUT, 4); pline(P, '#e8a04a', 2); if (u > 0.35 && u < 0.75) { const x = f.x + cs * L, y = f.y + sn * L; pel(x, y, 16, 16, '#fff', '#ffe14d', 2); } }
 }
 const gspike = () => spr('gspike', 56, 66, g => { po(g, [-21, 0, -14, -26, -6, 0], '#c8b890'); po(g, [6, 0, 15, -30, 22, 0], '#c8b890'); po(g, [-11, 2, 1, -52, 12, 2], '#f0e6c8'); po(g, [2, -2, 1, -40, 8, -2], '#c8b890', 0); }, 0.5, 0.88);
+// ---------- 水和聖光(都直接一點一點畫,不用半透明,顏色才乾淨) ----------
+// 一整圈水牆:後半圈畫在角色後面,前半圈畫在角色前面。q 半徑、h 高度
+function waterWall(x, y, q, h, t, front) {
+  const R = q * ART, H = h * ART, cx = Math.round(x * ART + WTX), cy = Math.round(y * ART + WTY), st = Q === FXL[0] ? 3 : 2, n = Math.ceil(Math.PI * R / st), P = []; if (R < 2 || H < 1.5) return;
+  for (let i = 0; i <= n; i++) { const a = front ? Math.PI * i / n : -Math.PI * i / n, v = H * (0.78 + 0.2 * Math.sin(a * 11 + t * 9) + 0.12 * Math.sin(a * 23 - t * 13)); P.push(cx + Math.round(Math.cos(a) * R), cy + Math.round(Math.sin(a) * R * 0.8), Math.max(2, Math.round(v)), (i * 7 + (t * 14 | 0) * 3) % 5); }
+  wPix(); const w = st + 1;
+  X.fillStyle = '#1c5fb8'; for (let i = 0; i < P.length; i += 4) X.fillRect(P[i], P[i + 1] - P[i + 2], w, P[i + 2] + 1);
+  X.fillStyle = '#2f8fe0'; for (let i = 0; i < P.length; i += 4) X.fillRect(P[i], P[i + 1] - P[i + 2], w, Math.ceil(P[i + 2] * 0.68));
+  X.fillStyle = '#6fd0ff'; for (let i = 0; i < P.length; i += 4) { X.fillRect(P[i], P[i + 1] - P[i + 2], w, Math.ceil(P[i + 2] * 0.34)); if (!P[i + 3]) X.fillRect(P[i], P[i + 1] - Math.round(P[i + 2] * 0.5), 1, Math.ceil(P[i + 2] * 0.3)); }
+  X.fillStyle = '#fff'; for (let i = 0; i < P.length; i += 4) { const o = P[i + 3] > 2 ? 1 : 0; X.fillRect(P[i], P[i + 1] - P[i + 2] - 1 - o, w, 2 + o); if (P[i + 3] === 1) X.fillRect(P[i], P[i + 1], 1, 1); } wBase();
+}
+function waterRing(x, y, r0, r1, h, T) { // 從 r0 擴到 r1 的圓形水浪
+  const at = t => { const u = Math.min(1, t / T); return [lerp(r0, r1, 1 - (1 - u) ** 1.8), h * Math.min(1, u * 5) * (1 - Math.max(0, u - 0.55) / 0.45)]; };
+  zone({ x, y, r: 0, T, k: 'wring', big: r1 + 40, up() { }, dr(z) { const [q, v] = at(z.t); for (const [m, c] of [[0.82, '#c4f0ff'], [0.62, '#6fd0ff']]) if (z.t < T * 0.85) pel(x, y, q * m, q * m * 0.8, null, c, m > 0.7 ? 2 : 1); waterWall(x, y, q, v, z.t, 0); } });
+  fxAdd({ k: 'wring', x, y, T, at });
+}
+function drawWhirl(z) { // 圓形漩渦:一圈圈往中間轉,鯊魚鰭繞著游
+  const g = Math.min(1, ease_(z.t / 0.22), ease_((z.T - z.t) / 0.25)), R = z.r * g; if (R < 6) return; const cx = z.x * ART + WTX, cy = z.y * ART + WTY, q = R * ART;
+  pel(z.x, z.y, R, R * 0.8, '#2f8fe0', '#e8faff', 2); pel(z.x, z.y, R * 0.7, R * 0.56, '#2478cc'); pel(z.x, z.y, R * 0.4, R * 0.32, '#1a5aa8'); pel(z.x, z.y, R * 0.16, R * 0.13, '#0e2f68');
+  wPix(); const n = Q === FXL[0] ? 50 : 105; for (const [o, c, s] of [[0, '#6fd0ff', 3], [0.16, '#e8faff', 2]]) { X.fillStyle = c; for (let i = 0; i < 5; i++) for (let j = 0; j < n; j++) { const v = 0.95 - j / n * 0.83, a = i * TAU / 5 + z.t * 5.5 + (1 - v) * 4.2 + o, w = Math.max(1, Math.round(s * v)); if (o && j % 23 > 15) continue; X.fillRect(Math.round(cx + Math.cos(a) * q * v), Math.round(cy + Math.sin(a) * q * v * 0.8), w, w); } } wBase();
+  if (z.fin && z.t > 0.12 && z.t < z.fin) { const a = z.t * 8.5 - 0.6, x = z.x + Math.cos(a) * R * 0.66, y = z.y + Math.sin(a) * R * 0.52, s = Math.min(1, (z.t - 0.12) * 8, (z.fin - z.t) * 8); pel(x, y + 2, 26, 8, '#e8faff'); ds(bspr('sfin'), x, y, -Math.sign(Math.sin(a) || 1) * 1.1, s * 1.1, 0.001); }
+}
+ART_B.sfin = [60, 60, g => { po(g, [-20, 0, -12, -16, 4, -27, 9, -28, 8, -14, 14, 0], '#7f9fc0'); po(g, [-10, -3, -4, -13, 3, -18, 0, -3], '#a8c4e0', 0); }];
+// 聖光柱:白色的心、金色的邊,底下張開;最後收成一條細線
+function drawHoly(x, y, w, k, t) {
+  const u = 1 - k, e = u < 0.18 ? 0.25 + u * 5 : u < 0.55 ? 1.12 - (u - 0.18) * 0.3 : Math.max(0.06, 1 - ease_((u - 0.5) / 0.5)), W = Math.max(1, Math.round(w * ART * e)), cx = Math.round(x * ART + WTX), cy = Math.round(y * ART + WTY), H = Math.round(640 * ART); X.globalAlpha = 1;
+  { const q = w * (0.9 + 2.2 * ease_(u / 0.6)); if (u < 0.62) { pel(x, y, q, q * 0.62, null, '#ffb62e', 2); pel(x, y, q * 0.72, q * 0.45, null, '#fff', 1); } if (u < 0.5) for (const [s, c] of [[1, '#ffc93c'], [0.72, '#fff']]) { const d = w * 3 * s * Math.sin(Math.min(1, u * 2.2) * Math.PI); pline([x - d, y, x + d, y], c, 1); pline([x - d * 0.55, y - d * 0.36, x + d * 0.55, y + d * 0.36], c, 1); pline([x - d * 0.55, y + d * 0.36, x + d * 0.55, y - d * 0.36], c, 1); } } wPix();
+  for (const [c, d] of [['#ffb62e', 0], ['#ffe27a', 1], ['#fff6cf', Math.max(2, Math.round(W * 0.34))], ['#fff', Math.max(3, Math.round(W * 0.6))]]) { const h = W - d; if (h < 0) continue; X.fillStyle = c; X.fillRect(cx - h, cy - H, h * 2 + 1, H + 1 - (d > 1 ? 2 : 0)); if (W > 3) for (let i = 0; i < 6; i++) { const f = Math.round((6 - i) ** 1.6 * 0.3 * W / 11); X.fillRect(cx - h - f, cy - i, (h + f) * 2 + 1, 1); } }
+  if (W > 4) { X.fillStyle = '#ffd050'; for (let i = 0; i < 7; i++) { const s = (i * 5 % 7) / 7 * 1.7 - 0.85, v = (t * -520 + i * 61) % 240; X.fillRect(cx + Math.round(s * W), cy - 14 - Math.round(Math.abs(v)), 1, 9); } } wBase();
+}
+function holyX(x, y, s) { // 小十字架:金邊白心,下面比較長
+  const a = Math.round(x * ART + WTX), b = Math.round(y * ART + WTY), h = 3 + s * 2, w = 1 + s; wPix(); X.fillStyle = '#ff9a2e'; X.fillRect(a - 1, b - h * 2 - 1, 4, h * 2 + 2); X.fillRect(a - w - 1, b - h * 1.4 - 1 | 0, w * 2 + 4, 4); X.fillStyle = '#fff'; X.fillRect(a, b - h * 2, 2, h * 2); X.fillRect(a - w, b - h * 1.4 | 0, w * 2 + 2, 2); wBase();
+}
+function haloAt(p, r) { // 牧師腳下的金色光環,跟著人走
+  zone({ x: p.x, y: p.y, r: 0, T: 1.9, k: 'halo', big: r, up(z) { z.x = p.x; z.y = p.y; }, dr(z) {
+    const g = ease_(z.t / 0.25) * (1 - ease_((z.t - 1.6) / 0.3)), R = r * g, a0 = z.t * 0.9, P = (a, m) => [z.x + Math.cos(a) * R * m, z.y + Math.sin(a) * R * m * 0.8]; if (R < 4) return; X.globalAlpha = 1;
+    if (z.t < 0.75) drawHoly(z.x, z.y, 48, 1 - z.t / 0.75, z.t);
+    pel(z.x, z.y, R, R * 0.8, null, '#ffc93c', 3); pel(z.x, z.y, R * 0.93, R * 0.744, null, '#fff6cf', 1); pel(z.x, z.y, R * 0.6, R * 0.48, null, '#ffc93c', 1);
+    for (let i = 0; i < 8; i++) pline([...P(a0 + i * TAU / 8, 0.6), ...P(a0 + (i + 0.5) * TAU / 8, 0.92), ...P(a0 + (i + 1) * TAU / 8, 0.6)], '#ffe27a', 1);
+    for (let i = 0; i < 4; i++) { const [x, y] = P(-a0 * 0.8 + i * TAU / 4, 1); holyX(x, y + 8, 2); } for (let i = 0; i < 7; i++) { const v = (z.t * 0.8 + i * 0.37) % 1, a = i * 2.4; if (v < 0.85) holyX(z.x + Math.cos(a) * R * 0.66, z.y + Math.sin(a) * R * 0.5 - v * 70, v < 0.7 ? 1 : 0); }
+  } });
+}
 function drawZone2(z, k) {
   if (z.k === 'ink') { X.globalAlpha = 0.72 * k; pel(z.x, z.y, z.r, z.r * 0.72, '#241c44', '#ff4a6a', 2); X.globalAlpha = 0.8 * k; for (let i = 0; i < 4; i++) { const a = i * 1.7 + z.x; pel(z.x + Math.cos(a) * z.r * 0.5, z.y + Math.sin(a) * z.r * 0.36, 11 + Math.sin(z.t * 3 + i) * 5, 6, '#4a3f86'); } X.globalAlpha = 1; return; }
   X.globalAlpha = 0.62 * k; pel(z.x, z.y, z.r, z.r * 0.72, z.c); for (let i = 0; i < 6; i++) { const a = i * 1.05 + z.x * 0.13, q = 0.86 + hash(i, 3, Math.round(z.x)) * 0.3; pel(z.x + Math.cos(a) * z.r * q, z.y + Math.sin(a) * z.r * 0.72 * q, 10 + hash(i, 5, Math.round(z.y)) * 11, 8, z.c); } X.globalAlpha = 0.5 * k; pel(z.x - z.r * 0.3, z.y - z.r * 0.24, z.r * 0.3, z.r * 0.13, '#fff'); X.globalAlpha = 1;

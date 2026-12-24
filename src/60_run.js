@@ -119,7 +119,7 @@ const LOW = { frost: 1, slam: 1, slamL: 1, heal: 1, magic: 1, gate: 1, acid: 1, 
 let vignC; function vign() { if (vignC) return vignC; vignC = document.createElement('canvas'); vignC.width = 320; vignC.height = 180; const g = vignC.getContext('2d'), q = g.createRadialGradient(160, 90, 90, 160, 90, 200); q.addColorStop(0, 'rgba(10,0,30,0)'); q.addColorStop(1, 'rgba(10,0,30,.2)'); g.fillStyle = q; g.fillRect(0, 0, 320, 180); return vignC; }
 function drawZone(z) {
   const k = Math.min(1, z.t * 5, (z.T - z.t) * 3); if (z.dr) { z.dr(z, k); X.globalAlpha = 1; return; } if (z.k === 'peel') { ds(bspr('banana'), z.x, z.y - 6, 0.72 * Math.max(0.2, k)); return; }
-  if (z.wat) { X.globalAlpha = 0.5 * k; pel(z.x, z.y, z.r, z.r * 0.72, '#2f8fe0'); X.globalAlpha = 0.9 * k; for (let i = 0; i < 4; i++) { const q = z.r * (1 - (z.t * 1.4 + i / 4) % 1); pel(z.x, z.y, q, q * 0.72, null, i % 2 ? '#c4f0ff' : '#6fd0ff', 1); } X.globalAlpha = 1; return; }
+  if (z.wat) { drawWhirl(z); return; }
   if (z.k === 'hole') { X.globalAlpha = 0.22 * k; pel(z.x, z.y - 10, z.r, z.r * 0.8, '#2c1250', '#c99aff'); X.globalAlpha = k; if (!fxDraw('hole', z.x, z.y + 60, z.t)) ds(bspr('hole'), z.x, z.y - 10, 1.7, 1.7, -z.t * 7); X.globalAlpha = 1; return; }
   if (z.k === 'ink' || z.k === 'paint') return drawZone2(z, k);
   const c = { fire: ['#c9381a', '#ff8a2a'], poison: ['#3c6a1c', '#a6d42a'], web: ['#b8b4c8', '#ffffff'] }[z.k]; X.globalAlpha = (z.k === 'fire' ? 0.45 : 0.6) * k; pel(z.x, z.y, z.r, z.r * 0.72, c[0], z.foe ? '#ff3a4a' : c[1], z.foe ? 2 : 1); X.globalAlpha = k;
