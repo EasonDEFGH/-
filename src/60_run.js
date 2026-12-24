@@ -135,8 +135,8 @@ function drawFx(f) {
   X.save(); X.globalAlpha = Math.min(1, k * 1.5);
   if (f.k === 'ring') { const q = f.r * (1 - k * 0.7); pel(f.x, f.y, q, q * 0.88, null, f.c, Math.max(1, Math.round((f.w * k + 1) * ART))); }
   else if (f.k === 'boom') { X.translate(f.x, f.y); const r = f.r * (1.05 - k * 0.45); X.fillStyle = '#ff7a1a'; X.beginPath(); X.arc(0, 0, r, 0, TAU); X.fill(); X.fillStyle = '#ffd04d'; X.beginPath(); X.arc(0, 0, r * 0.72, 0, TAU); X.fill(); X.fillStyle = '#fff'; X.beginPath(); X.arc(0, 0, r * 0.4 * k * 1.3, 0, TAU); X.fill(); }
-  else if (f.k === 'slash') { const x = f.o ? f.o.x : f.x, y = f.o ? f.o.y - 22 : f.y, p = 1 - k, a0 = f.a - f.arc / 2 * f.s, a1 = a0 + f.arc * f.s * Math.min(1, p * 1.5), tail = a0 + f.arc * f.s * Math.max(0, p * 1.5 - 0.7); X.translate(x, y); X.fillStyle = f.c; X.globalAlpha = 0.8 * Math.min(1, k * 2); X.beginPath(); X.arc(0, 0, f.r, tail, a1, f.s < 0); X.arc(0, 0, f.r * 0.62, a1, tail, f.s > 0); X.closePath(); X.fill(); X.strokeStyle = '#fff'; X.lineWidth = 3; X.beginPath(); X.arc(0, 0, f.r, tail, a1, f.s < 0); X.stroke(); }
-  else if (f.k === 'thrust') { X.translate(f.x, f.y); X.rotate(f.a); X.fillStyle = '#fff'; X.beginPath(); X.moveTo(10, -f.w / 3 * k); X.lineTo(f.r, 0); X.lineTo(10, f.w / 3 * k); X.closePath(); X.fill(); }
+  else if (f.k === 'slash') drawSlash(f, k);
+  else if (f.k === 'thrust') drawStab(f, k);
   else if (f.k === 'zap') { const dx = f.x2 - f.x, dy = f.y2 - f.y, l = Math.hypot(dx, dy), n = Math.max(2, Math.floor(l / 34)); const P = [f.x, f.y]; for (let i = 1; i < n; i++) P.push(f.x + dx * i / n + rand(-13, 13), f.y + dy * i / n + rand(-13, 13)); P.push(f.x2, f.y2); pline(P, '#3a6ad8', 4); pline(P, '#8fd8ff', 2); pline(P, '#fff', 1); }
   else if (f.k === 'beam') { X.translate(f.x, f.y); X.rotate(f.a); const w = f.w * k; X.fillStyle = f.c; X.globalAlpha = 0.6; X.fillRect(0, -w * 0.75, f.r, w * 1.5); X.globalAlpha = 1; X.fillStyle = '#fff'; X.fillRect(0, -w * 0.3, f.r, w * 0.6); }
   else if (f.k === 'cone' || f.k === 'hose' || f.k === 'hook' || f.k === 'net' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
@@ -145,7 +145,7 @@ function drawFx(f) {
   else if (f.k === 'ice') { X.globalAlpha = 1; ds(prop('icerock'), f.x, f.y + 8, 0.85, 0.85 * Math.min(1, (1 - k) * 6, k * 4)); } X.restore();
 }
 function drawHeld(o, wid, x, y, sc) { // 手上的武器
-  const melee = WPN[wid].k === '近戰'; let a = o.swT > 0 ? o.swA : o.aim || 0; if (melee) { if (o.swT > 0) { const k = 1 - o.swT / o.swD; a = o.swA + (WPN[wid].pat === 'thrust' ? 0 : lerp(-1.3, 1.3, k) * o.swS); } else a = o.face > 0 ? -0.7 : Math.PI + 0.7; } const f = Math.cos(a) < 0 ? -1 : 1, rc = !melee && o.swT > 0 ? -6 * o.swT / o.swD : WPN[wid].pat === 'thrust' && o.swT > 0 ? 26 : 0;
+  const melee = WPN[wid].k === '近戰'; let a = o.swT > 0 ? o.swA : o.aim || 0; if (melee) { if (o.swT > 0) { const k = 1 - o.swT / o.swD; a = o.swA + (WPN[wid].pat === 'thrust' ? 0 : (swEase(k) - 0.5) * (o.swH || 2.6) * o.swS); } else a = o.face > 0 ? -0.7 : Math.PI + 0.7; } const f = Math.cos(a) < 0 ? -1 : 1, rc = !melee && o.swT > 0 ? -6 * o.swT / o.swD : WPN[wid].pat === 'thrust' && o.swT > 0 ? 26 : 0;
   ds(weaponSpr(wid), x + Math.cos(a) * (12 + rc), y + Math.sin(a) * (8 + rc), sc, sc * f, a || 0.001);
 }
 const DRAW = [
