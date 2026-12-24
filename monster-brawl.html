@@ -2913,7 +2913,7 @@ const TACT = {
   mirror: { cd: 22, T: l => 4 + l * 0.5, need: 520, d: l => (4 + l * 0.5) + ' 秒內三面鏡子繞著你轉,把子彈反射回去,碰到的敵人也會受傷', sh: { c: 90 }, go(p) { sfx('ice'); ringFx(p.x, p.y - 20, 100, '#bfeaff', 0.4, 12); } },
   bell: { cd: 34, T: l => 2.4 + l * 0.3, need: 420, hp: 0.5, d: l => '大金鐘罩住你,' + (2.4 + l * 0.3).toFixed(1) + ' 秒完全無敵,結束時把敵人震飛', sh: { c: 150 }, go(p, l, A) { p.inv = Math.max(p.inv, 2.4 + l * 0.3); later(0.22, () => { sfx('boom'); shake(9); ringFx(p.x, p.y, 120, '#ffe14d', 0.35, 12); hitC(p.x, p.y, 110, A * 1.5, p, { kb: 420, stun: 0.5 }); }); } },
   spring: { cd: 30, T: () => 0, hp: 0.65, d: l => '地上冒出泉水 6 秒,站在裡面每秒回復 ' + (2.5 + l * 0.5) + '% 生命,隊友也可以', sh: { c: 130 }, go(p, l) { const x = p.x, y = p.y, r = 130; sfx('heal'); ringFx(x, y, r, '#6fe87a', 0.5, 10); zone({ x, y, r, T: 6, k: 'spring', p, tall: 1, big: r, iv: 0.5, up(z, hit) { if (hit) for (const q of G.players) if (!q.down && Math.hypot(q.x - x, q.y - y) < r) { heal(q, q.s.hp * (0.0125 + l * 0.0025), 1); num(q.x + rand(-14, 14), q.y - 84, '+', '#6fe87a', 0); } if (chance(0.25)) { const a = rand(0, TAU), d = rand(20, r * 0.9); part(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, 0, -70, 0.7, 8, pick(['#6fe87a', '#c8ffa0'])); } }, dr(z, k) { const u = Math.min(1, z.t * 3); X.globalAlpha = 0.22 * k; pel(x, y, r * u, r * 0.72 * u, '#6fe0a0', '#c8ffe0', 1); X.globalAlpha = k; ds(bspr('fount'), x, y - 30 * u + 4, 1, u, 0.001); for (let i = 0; i < 6; i++) { const q = (z.t * 1.4 + i / 6) % 1, d = (i % 2 ? 1 : -1) * (10 + i * 5); prect(x + d * q * 1.6 - 3, y - 58 - Math.sin(q * 3.14) * 34 + q * 40, 6, 6, i % 3 ? '#8fe8ff' : '#fff'); } X.globalAlpha = 1; } }); } },
-  swd: { cd: 24, T: l => 12 + l, need: 0, d: l => '叫出 ' + (l > 4 ? 3 : l > 2 ? 2 : 1) + ' 把紅劍圍著你轉 ' + (12 + l) + ' 秒,攻擊 +' + (8 + l * 2) + '%,碰到的敵人會被砍', sh: { c: 100 }, go(p) { sfx('legend'); G.flash = 0.08; fxAdd({ k: 'swdin', o: p, x: p.x, y: p.y, T: 0.8 }); later(0.42, () => { sfx('swing'); shake(5); ringFx(p.x, p.y - 14, 110, '#ff4a5a', 0.35, 12); burst(p.x, p.y - 70, 16, ['#ff4a5a', '#ffb0a0', '#ffe14d'], 380, 9, 0.5); }); } },
+  swd: { cd: 24, T: l => 12 + l, need: 0, d: l => '紅劍繞身一圈後融入身體,' + (12 + l) + ' 秒內攻擊 +' + (8 + l * 2) + '%,身上會發紅光', sh: { c: 70 }, go(p) { const at = (t, fn) => later(t, () => { if (tbOn(p, 'swd')) fn(); }); sfx('legend'); G.flash = 0.06; at(SWIN, () => { sfx('swing'); shake(4); ringFx(p.x, p.y - 12, 120, '#ff4a5a', 0.32, 9); }); at(SWEND, () => { sfx('crit'); shake(5); ringFx(p.x, p.y - 20, 90, '#ff4a5a', 0.3, 12); burst(p.x, p.y - 34, 18, ['#ff3a4a', '#ffb0a0', '#ffe14d'], 380, 7, 0.45); }); } },
   slow: { cd: 28, T: l => 4 + l * 0.5, need: 520, d: l => (4 + l * 0.5) + ' 秒內,所有敵人和子彈都慢一半', sh: { c: 420 }, go(p) { sfx('ice'); pfx('tstop', p.x, p.y + 10, 1.2); ringFx(p.x, p.y, 460, '#c9a8ff', 0.7, 14); num(p.x, p.y - 118, '時間變慢!', '#d9b8ff', 1); } },
   wind: { cd: 20, T: l => 5 + l * 0.6, need: 0, d: l => (5 + l * 0.6).toFixed(1) + ' 秒內移速 +' + (26 + l * 4) + '%、閃避 +20%,衝刺快一倍', sh: { c: 70 }, go(p) { sfx('dash'); p.dashCd = 0; ringFx(p.x, p.y, 90, '#8ff0c8', 0.35, 10); burst(p.x, p.y - 14, 16, ['#8ff0c8', '#fff'], 340, 8, 0.4); } },
   clone: { cd: 32, need: 460, d: l => '變出 ' + (l > 3 ? 2 : 1) + ' 個自己一起打 ' + (10 + l) + ' 秒,攻擊力是你的 ' + (45 + l * 5) + '%', sh: { c: 120 }, go(p, l) { const n = l > 3 ? 2 : 1; sfx('ult'); for (let i = 0; i < n; i++) { const x = p.x + (i ? 46 : -46), y = p.y + 8; pfx('poof', x, y) || burst(x, y - 20, 10, ['#d5dae3', '#fff'], 200, 11, 0.5); G.allies.push({ k: 'clone', h: p.h, x, y, p, t: 10 + l, cd: 0.2 + i * 0.2, walk: 0, face: p.face, wid: ownId(p.h, (p.pas.own || 0) >= OWNMAX ? 1 : 0), mul: 0.45 + l * 0.05 }); } } },
@@ -2929,7 +2929,7 @@ function castTree(p, k, P) {
 function tickTree(p, dt) {
   for (const o of [p.tb, p.tcd]) for (const k in o) if (o[k] > 0) o[k] -= dt; if (p.down) { p.tb = {}; return; } treeRegen(p, dt);
   if ((!manSkill() || p.botSk) && G.scene === 'run' && G.room && G.room.state === 'active' && (p.tauto = (p.tauto || 1) - dt) <= 0) { p.tauto = 0.8; const k = treeSlots(p).find(k => k && !(p.tcd[k] > 0) && (!TACT[k].hp || p.hp < p.s.hp * TACT[k].hp) && nearestEnemy(p.x, p.y - 22, Math.min(330, TACT[k].need || 330))); if (k) castTree(p, k, null); }
-  if (tbOn(p, 'swd')) { const l = treeLv('swd'), A = treeA(p) * (0.7 + l * 0.12); swordPos(p, (x, y) => eachNear(x, y, 26, e => { if ((e.swdT || 0) < G.t) { e.swdT = G.t + 0.4; hitEnemy(e, A, p, { np: 1, a: angTo(p, e), kb: 110 }); burst(e.x, e.y - 20, 3, ['#ff4a5a', '#fff'], 200, 7, 0.25); } })); }
+  if (p.swOn && !tbOn(p, 'swd')) { ringFx(p.x, p.y, 56, '#ff8a8a', 0.25, 4); burst(p.x, p.y - 30, 8, ['#ff3a4a', '#ffb0a0'], 200, 6, 0.35); } p.swOn = tbOn(p, 'swd');
   if (tbOn(p, 'mirror')) { const l = treeLv('mirror'), A = treeA(p) * (1 + l * 0.3); for (const b of G.es) if (b.life > 0 && Math.hypot(b.x - p.x, b.y - p.y + 22) < 84) { b.life = 0; ringFx(b.x, b.y, 26, '#bfeaff', 0.2, 5); const e = nearestEnemy(p.x, p.y - 20, 560), a = e ? Math.atan2(e.y - e.h * 0.4 - b.y, e.x - b.x) : Math.atan2(-b.vy, -b.vx); shoot(p, b.x, b.y, a, 620, { d: A * 1.6, sp: b.sp, r: 13, pierce: 1, home: 4, life: 1.2 }); sfx('ice'); } eachNear(p.x, p.y - 20, 74, e => { if ((e.mirT || 0) < G.t) { e.mirT = G.t + 0.5; hitEnemy(e, A * 0.6, p, { np: 1, a: angTo(p, e), kb: 260 }); } }); }
   if (tbOn(p, 'slow')) for (const e of G.en) e.slowT = Math.max(e.slowT || 0, 0.2);
   if (tbOn(p, 'rage') && chance(0.35)) part(p.x + rand(-26, 26), p.y - rand(0, 14), rand(-20, 20), -rand(90, 170), 0.5, rand(5, 8), pick(['#ff3a4a', '#ff8a2a', '#ffd04a']));
@@ -2944,21 +2944,45 @@ function treeRegen(p, dt) {
 // 受傷時依來源減少的傷害
 const TRAPN = new Set(['爆炸', '火焰', '毒液', '墨汁'].concat(Object.values(PROPS).filter(o => o.lab).map(o => o.lab))), MOBN = new Set(Object.values(EN).map(e => e.n).concat('炸彈怪'));
 const treeHurt = src => 1 - (src === '飛行物' ? treeLv('bul') * 0.03 : TRAPN.has(src) ? treeLv('trap') * 0.08 : MOBN.has(src) ? treeLv('touch') * 0.03 : treeLv('bossd') * 0.03);
-// 紅劍的位置:出場 0.75 秒內從頭上轉開,之後繞圈
-function swordPos(p, f) {
-  const l = treeLv('swd'), n = l > 4 ? 3 : l > 2 ? 2 : 1, t = p.tt.swd - p.tb.swd, u = clamp((t - 0.42) / 0.36, 0, 1); if (u <= 0) return; const R = 82 * (u * (2 - u)), a0 = t * 4.1;
-  for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; f(p.x + Math.cos(a) * R, p.y - 26 + Math.sin(a) * R * 0.74, a, Math.sin(a) < 0, R); }
+// 劍舞:紅劍從背後張開成扇形 → 甩出去繞身一圈 → 收進身體。之後只留紅色描邊和腳下的光圈,表示攻擊加成還在
+const SWIN = 0.66, SWEND = 1.95, swordN = l => l > 4 ? 4 : l > 2 ? 3 : 2, ease_ = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+// 第 i 把劍在第 t 秒的樣子(x、y 從腳底算起);還沒出現或已經收進身體就回傳 null
+function swordPose(i, n, t) {
+  const k = (t - 0.05 - i * 0.09) / 0.2; if (k <= 0 || t > SWEND) return null;
+  const m = i - (n - 1) / 2, a = (t - 0.79) * 6.6 - Math.PI / 2 + m * TAU / n, sn = Math.sin(a), cs = Math.cos(a), q = 1 - ease_((t - SWEND + 0.34) / 0.34), R = 92 * q, f = t < SWIN ? 1 : 1 - ease_((t - SWIN) / 0.26); // f 1:扇形,0:繞圈;q:收進身體時半徑變小
+  let x = cs * R, y = -30 + sn * R * 0.54, r = Math.atan2(cs * 0.54, -sn), s = Math.hypot(sn, cs * 0.54) * (0.5 + q * 0.5);
+  if (f > 0) { const b = -Math.PI / 2 + m * (n > 3 ? 0.5 : n > 2 ? 0.62 : 0.8), u = Math.min(1, k), d = 72 * (1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2), e = ((b - r) % TAU + TAU * 1.5) % TAU - Math.PI; x = lerp(x, Math.cos(b) * d, f); y = lerp(y, -36 + Math.sin(b) * d, f); r += e * f; s = lerp(s, Math.max(0.5, u), f); }
+  return { x, y, r, s: (s > 0.88 ? 1 : s > 0.7 ? 0.84 : 0.7) * (n > 3 ? 0.8 : n > 2 ? 0.9 : 1), back: f > 0.5 || sn < 0, k };
+}
+const SWO1 = [[-1, 0], [1, 0], [0, -1], [0, 1]], SWO2 = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]; // 描邊的位置(像素點)
+const SWC = ['#ff4a58', '#ff4a58', '#f02c48', '#d81c40', '#b81238'];
+function drawSwords(p, front) {
+  const n = swordN(treeLv('swd')), t = p.tt.swd - p.tb.swd, m = Q === FXL[0] ? 8 : 13, px = v => Math.round((p.x + v) * ART + WTX), py = v => Math.round((p.y + v) * ART + WTY);
+  if (!front) {
+    const on = t > SWEND, left = p.tb.swd, u = on ? 1 - ease_((t - SWEND) / 0.25) * 0.36 : ease_(t / 0.25), R = 70 * u, blink = on && left < 2 && Math.sin(left * 16) > 0.2;
+    if (!on) for (const w of [0, Math.PI]) { const P = []; for (let i = 0; i < 4; i++) { const a = t * 1.6 + w + i * TAU / 3; P.push(p.x + Math.cos(a) * R * 0.98, p.y + Math.sin(a) * R * 0.58); } pline(P, '#ff5a68', 1); } // 出場時的六芒星
+    if (!blink) { pel(p.x, p.y, R, R * 0.6, null, '#ff5a68', on ? 2 : 1); for (let i = 0; i < 4; i++) { const a = t * 1.6 + i * TAU / 4; pel(p.x + Math.cos(a) * R, p.y + Math.sin(a) * R * 0.6, 5, 5, '#ffe0a0', '#ff3a4a', 1); }
+      if (on) { const f = p.walk ? 1 + Math.floor(p.walk) % 4 : 0, h = heroSpr(p.h, f), y = p.y - (p.air > 0 ? Math.sin((1 - p.air / p.airT) * Math.PI) * 120 : 0), d = 1.01 / ART, c = Math.sin(t * 7) > 0; for (const [s, L] of [[tinted('swo' + p.h + f, h, '#ff2a44'), SWO2], [tinted('swo' + p.h + f, h, c ? '#ffd0b8' : '#ff8a7a'), SWO1]]) for (const [a, b] of L) ds(s, p.x + a * d, y + b * d, p.face, 1); } } // 角色的紅色描邊
+  }
+  else if (t > SWEND && !(p.tb.swd < 2 && Math.sin(p.tb.swd * 16) > 0.2)) { wPix(); for (let i = 0; i < 3; i++) { const u = (t * 0.75 + i / 3) % 1, x = px([-42, 42, -34][i]), y = py(-2 - u * 66), h = u < 0.1 || u > 0.88 ? 4 : 7; X.fillStyle = '#ff2a44'; for (let r = 0; r < h; r++) { const w = r < 4 ? r : 1; X.fillRect(x - w, y + r, w * 2 + 1, 1); } X.fillStyle = '#ffe0c8'; X.fillRect(x, y + 1, 1, h - 2); X.fillRect(x - 1, y + 2, 3, 1); if (h > 4) X.fillRect(x - 2, y + 3, 5, 1); } wBase(); } // 往上飄的小箭頭:能力提升中
+  if (t > SWEND + 0.35) return;
+  for (let i = 0; i < n; i++) {
+    const L = []; for (let j = 0; j <= m; j++) { const q = swordPose(i, n, t - j * 0.024); if (q) L.push([q, j]); } if (!L.length) continue;
+    wPix(); for (let o = 0; o < 2; o++) for (let h = L.length - 1; h > 0; h--) { const A = L[h][0], [B, j0] = L[h - 1], j = j0 + 1; if (B.back === !!front) continue; // 拖尾:外紅內白,越後面、越慢就越細
+      const x0 = px(A.x), y0 = py(A.y), x1 = px(B.x), y1 = py(B.y), N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); let w = Math.min(N + 1, Math.max(1, Math.round(5 * (1 - j / (m + 1))))); if (!N || o && w < 3) continue; if (o) w -= 2; X.fillStyle = o ? '#fff0e0' : SWC[Math.min(4, j * 5 / (m + 1) | 0)]; for (let k = 0; k < N; k++) X.fillRect(Math.round(lerp(x0, x1, k / N)) - (w >> 1), Math.round(lerp(y0, y1, k / N)) - (w >> 1), w, w); } wBase();
+    const [q, j] = L[0]; if (j || q.back === !!front) continue; ds(bspr('rsword'), p.x + q.x, p.y + q.y, q.s, q.s, q.r || 0.001);
+    const g = q.k - 1; if (g > 0 && g < 1.2) { const d = 5 + Math.sin(g / 1.2 * Math.PI) * 15, x = p.x + q.x + Math.cos(q.r) * 58 * q.s, y = p.y + q.y + Math.sin(q.r) * 58 * q.s; pline([x - d, y, x + d, y], '#fff', 1); pline([x, y - d, x, y + d], '#fff', 1); pel(x, y, 5, 5, '#fff'); } // 劍尖閃光
+  }
 }
 function drawTreeFx(p, front) {
   if (!p.tb) return; const end = k => Math.min(1, p.tb[k] * 3);
-  if (tbOn(p, 'swd')) { const q = end('swd'); if (!front) { X.globalAlpha = 0.45 * q; pel(p.x, p.y, 84, 60, null, '#ff5a62', 1); X.globalAlpha = 1; } swordPos(p, (x, y, a, back, R) => { if (back === !!front) return; for (let i = 3; i > 0; i--) { const b = a - i * 0.2; X.globalAlpha = (0.42 - i * 0.11) * q; ds(bspr('rswt'), p.x + Math.cos(b) * R, p.y - 26 + Math.sin(b) * R * 0.74, 0.8, 0.8, Math.atan2(Math.cos(b) * 0.74, -Math.sin(b))); } X.globalAlpha = q; ds(bspr('rsword'), x, y, 0.86, 0.86, Math.atan2(Math.cos(a) * 0.74, -Math.sin(a)) || 0.001); }); X.globalAlpha = 1; }
+  if (tbOn(p, 'swd')) drawSwords(p, front);
   if (tbOn(p, 'mirror')) { const t = p.tt.mirror - p.tb.mirror, R = 70 * Math.min(1, t * 5), q = end('mirror'); for (let i = 0; i < 3; i++) { const a = t * 3 + i * TAU / 3; if (Math.sin(a) < 0 === !!front) continue; X.globalAlpha = q; ds(bspr('mirr'), p.x + Math.cos(a) * R, p.y - 26 + Math.sin(a) * R * 0.72, 0.6 + Math.abs(Math.sin(a)) * 0.4, 1, 0.001); } X.globalAlpha = 1; }
   if (tbOn(p, 'bell') && front) { const t = p.tt.bell - p.tb.bell, d = Math.max(0, 1 - t / 0.22); X.globalAlpha = 0.72 * end('bell'); ds(bspr('bellg'), p.x, p.y - 44 - d * d * 260, 1, 1, t > 0.22 && t < 0.6 ? Math.sin(t * 40) * 0.05 || 0.001 : 0.001); X.globalAlpha = 1; }
   if (tbOn(p, 'rage') && !front) { X.globalAlpha = (0.3 + Math.sin(G.t * 14) * 0.08) * end('rage'); pel(p.x, p.y - 6, 40, 26, '#ff3a4a', '#ffb04a', 1); X.globalAlpha = end('rage'); for (let i = 0; i < 4; i++) { const f = 0.8 + Math.sin(G.t * 13 + i * 2) * 0.16; ds(bspr('rflame'), p.x + [-24, -9, 9, 24][i], p.y - 2 - (i % 3 ? 10 : 0), i % 2 ? -0.95 : 0.95, f * (i % 3 ? 1.35 : 1), 0.001); } X.globalAlpha = 1; }
   if (tbOn(p, 'wind') && !front) { X.globalAlpha = 0.7 * end('wind'); for (let i = 0; i < 3; i++) { const a = G.t * 9 + i * TAU / 3; pline([p.x + Math.cos(a) * 34, p.y - 4 + Math.sin(a) * 16, p.x + Math.cos(a + 0.6) * 36, p.y - 4 + Math.sin(a + 0.6) * 17, p.x + Math.cos(a + 1.2) * 34, p.y - 4 + Math.sin(a + 1.2) * 16], '#c4ffe4', 2); } X.globalAlpha = 1; }
 }
 Object.assign(FX3, {
-  swdin(f, k) { const o = f.o, u = (1 - k) * f.T, w = 26 * Math.min(1, u * 9) * Math.min(1, k * 2.4), y = o.y; X.globalAlpha = 0.35; prect(o.x - w, y - 420, w * 2, 420, '#ff3a4a'); X.globalAlpha = 0.65; prect(o.x - w * 0.4, y - 420, w * 0.8, 420, '#ffc0b0'); X.globalAlpha = 1; if (u > 0.46) return; const q = Math.min(1, u / 0.26), z = lerp(330, 92, q * q), s = u > 0.26 ? (u - 0.26) * 40 : 0; ds(bspr('rsword'), o.x, y - z, 1.5, 1.5, 1.57 + s); },
   cut(f, k) { const u = 1 - k, c = Math.cos(f.a), s = Math.sin(f.a), r = f.r * Math.min(1, u * 5), w = Math.max(1, 5 * k); X.globalAlpha = 1; pline([f.x - c * r, f.y - s * r, f.x + c * r, f.y + s * r], '#ff3a5a', w + 3); pline([f.x - c * r * 0.9, f.y - s * r * 0.9, f.x + c * r * 0.9, f.y + s * r * 0.9], '#fff', w); },
 });
 const FXTREE = { slow: ['tstop'] };
@@ -2966,8 +2990,7 @@ const FXTREE = { slow: ['tstop'] };
 // ---------- 圖案 ----------
 const crescent_ = (g, c1, c2) => { g.beginPath(); g.arc(-18, 0, 50, -1.15, 1.15); g.arc(-44, 0, 60, 0.86, -0.86, true); g.closePath(); g.fillStyle = c1; g.fill(); g.stroke(); g.beginPath(); g.arc(-18, 0, 44, -0.9, 0.9); g.arc(-34, 0, 54, 0.66, -0.66, true); g.closePath(); g.fillStyle = c2; g.fill(); };
 Object.assign(ART_B, {
-  rsword: [128, 46, g => { po(g, [-16, -9, 40, -8, 58, 0, 40, 8, -16, 9], '#ff3a4a'); po(g, [-14, -3.4, 42, -3, 50, 0, 42, 3, -14, 3.4], '#ffd8cc', 0); rr(g, -24, -17, 10, 34, 3, '#ffcf2e'); rr(g, -46, -5, 24, 10, 3, '#8a1c30'); el(g, -49, 0, 7, 7, '#ffcf2e'); }],
-  rswt: [128, 30, g => { po(g, [-46, -5, 40, -8, 58, 0, 40, 8, -46, 5], '#ff5a62', 0); }],
+  rsword: [136, 40, g => { po(g, [-18, -7, 44, -6.5, 64, 0, 44, 6.5, -18, 7], '#ff3448'); po(g, [-16, -2.7, 44, -2.5, 55, 0, 44, 2.5, -16, 2.7], '#fff0e6', 0); rr(g, -27, -15, 10, 30, 3, '#ffcf2e'); rr(g, -45, -4.5, 19, 9, 3, '#8a1c3a'); el(g, -49, 0, 6.5, 6.5, '#ffcf2e'); }],
   gsword: [84, 200, g => { po(g, [-14, -34, 14, -34, 13, 66, 0, 94, -13, 66], '#8fe0ff'); po(g, [-4, -32, 4, -32, 4, 66, 0, 78, -4, 66], '#fff', 0); rr(g, -34, -48, 68, 16, 5, '#ffcf2e'); el(g, 0, -40, 8, 8, '#e8323e'); rr(g, -6, -80, 12, 33, 4, '#7a4ad8'); el(g, 0, -86, 9, 9, '#ffcf2e'); }],
   rcres: [90, 130, g => { g.translate(8, 0); crescent_(g, '#ff3a4a', '#ffd0c4'); }],
   rflame: [44, 100, g => { flame(g, 0, 0, 1.7); }],
