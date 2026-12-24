@@ -1,112 +1,35 @@
-# src/06_sndbank.js 的素材清單:名字|原始檔案|從第幾秒開始|最長幾秒|低通 Hz|2.5~6 kHz 刺耳頻段壓低幾 dB
-# 全部是 CC0,來源網址寫在 README 的「音效來源」
-sw1|sword - StarNinjas/sword.1.ogg|0|.75|9000|8
-sw2|sword - StarNinjas/sword.10.ogg|0|.70|9000|8
-sw3|sword - StarNinjas/sword.7.ogg|0|.38|9000|8
-sw4|sword - StarNinjas/sword.4.ogg|0|.25|8500|8
-sw5|sword - StarNinjas/sword.3.ogg|0|.32|8500|8
-uns|battle/sword-unsheathe.wav|0|.32|8500|8
-uns2|rpg-audio/drawKnife2.mp3|0|.32|7500|8
-cl1|sword_clash.9.ogg|0|.50|8500|8
-cl2|sword_clash.10.ogg|0|.35|8000|8
-cut1|rpg-audio/knifeSlice.mp3|0|.30|7000|6
-cut2|rpg-audio/knifeSlice2.mp3|0|.36|7000|6
-snip|opengameart/scissors-1.mp3|0|.28|6500|4
-wh1|battle_sound_effects/swish_3.wav|0|.33|6000|0
-wh2|battle/swing3.wav|0|.12|6000|0
-wh3|battle/swing.wav|0|.12|6000|0
-wh4|battle_sound_effects/swish_2.wav|0|.16|6000|0
-air1|opengameart/whoosh-4.mp3|0|.80|5200|3
-air2|sfx_100_v2/sfx100v2_air_03.ogg|0|.21|5200|3
-lowwh|sci-fi-sounds/forceField_001.mp3|0|.57|4000|0
-p1|impactPunch_medium_000.mp3|0|.2|6000|0
-p2|impactPunch_medium_002.mp3|0|.22|6000|0
-p3|impactPunch_medium_003.mp3|0|.2|6000|0
-ph1|impactPunch_heavy_000.mp3|0|.3|6000|0
-ph2|impactPunch_heavy_002.mp3|0|.26|6000|0
-so1|impactGeneric_light_001.mp3|0|.13|6000|0
-so2|impactGeneric_light_002.mp3|0|.13|6000|0
-so3|impactGeneric_light_004.mp3|0|.13|6000|0
-rock1|impactMining_000.mp3|0|.45|5500|0
-rock2|impactMining_003.mp3|0|.45|5500|0
-rub|80-CC0-RPG-SFX_0/stones_02.ogg|0|.55|4500|5
-slam1|ground_slam-1.mp3|0|.40|5000|0
-slam2|ground_slam-4.mp3|0|.30|5000|0
-sld|sci-fi-sounds/impactMetal_003.mp3|0|.42|5000|0
-mtl|impactMetal_medium_001.mp3|0|.1|6000|3
-bell1|impactBell_heavy_000.mp3|0|.90|6000|0
-bell2|impactBell_heavy_001.mp3|0|1.05|6000|0
-gong|opengameart/clang-1.mp3|0|1.30|5000|0
-bm1|lowFrequency_explosion_000.mp3|0|.95|4000|0
-bm2|lowFrequency_explosion_001.mp3|0|.50|4000|0
-bm4|explosions4.ogg|0|.43|3500|3
-f1|spell_fire_07.ogg|0|.44|5000|2
-f2|julien-matthey|0|1.10|5000|1
-f3|LEGIT_FIR_Fire_Staff 1-Audio.wav|0|1.05|4500|1
-f4|LEGIT_FIR_Fire_Staff 19-Audio.wav|0|1.50|4500|0
-f5|LEGIT_FIR_Fire_Staff 6-Audio.wav|0|.45|4500|0
-el1|opengameart/electric-1.mp3|3.0|.34|4200|7
-el2|opengameart/electric-1.mp3|3.9|.55|4200|7
-th1|opengameart/thunder-1.mp3|0|1.70|4000|0
-ic1|opengameart/ice-4.mp3|0|.70|6500|3
-ic2|opengameart/ice-3.mp3|0|.80|6500|3
-ic3|freeze.wav|0|1.30|6000|4
-ic4|LedasLuzta33.ogg|0|.80|6000|10
-gl1|impactGlass_light_000.mp3|0|.1|7000|0
-gl2|impactGlass_light_001.mp3|0|.1|7000|2
-gl3|impactGlass_light_003.mp3|0|.1|7000|0
-m1|opengameart/magic-4.mp3|0|1.50|6000|0
-m3|opengameart/magic-1.mp3|0|1.60|6000|0
-m4|magical_4.ogg|0|1.50|5500|2
-m5|teleport-spell/teleport.wav|0|1.10|6000|0
-m6|opengameart/portal-4.mp3|0|.62|5000|0
-m7|sci-fi-sounds/forceField_002.mp3|0|.56|5000|0
-m9|Earth Element Magic Spell_3.ogg|0|1.60|5000|0
-m10|magical_6_0.ogg|0|1.05|5000|4
-wt1|ocean_wave-2.mp3|0|1.80|5000|2
-wt2|opengameart/splash-3.mp3|0|1.40|5000|3
-wt3|sfx/splash_04.ogg|0|.70|5000|2
-sp1|slime_10.ogg|0|.38|5000|2
-sp2|slime_15.ogg|0|.34|5000|2
-sq1|opengameart/squish-4.mp3|0|.25|5000|4
-bub|bubble_02.ogg|0|.21|6000|0
-bub2|bubbles-2.mp3|0|.48|6000|0
-bow|battle_sound_effects/Bow.wav|0|.21|5500|5
-gun|opengameart/gunshot-4.mp3|0|.42|2800|3
-gun2|opengameart/turret-2.mp3|0|.11|3500|4
-las1|laserRetro_001.mp3|0|.23|4000|0
-las2|laserSmall_000.mp3|0|.23|4000|2
-wd1|impactWood_heavy_000.mp3|0|.14|6000|0
-wd2|impactWood_medium_002.mp3|0|.12|6000|0
-crk|80-CC0-RPG-SFX_0/item_wood_02.ogg|0|.20|5000|2
-chop|opengameart/wood_chop-3.mp3|0|.18|6000|0
-r1|opengameart/roar-1.mp3|0|1.50|4000|0
-r2|opengameart/roar-2.mp3|0|1.80|4000|0
-r3|creature_roar_02.ogg|0|.62|4000|0
-coin|item_coins_02.ogg|0|.45|6500|5
-gem|item_gem_01.ogg|0|.20|6500|3
-pop1|opengameart/pop-1.mp3|0|.15|6000|0
-pop2|opengameart/pop-2.mp3|0|.12|6000|0
-pop3|opengameart/pop-3.mp3|0|.20|6000|0
-page|page_turn-4.mp3|0|.45|5000|4
-whip|opengameart/whip-1.mp3|0|.45|6000|5
-cam|opengameart/camera-2.mp3|0|.34|6500|5
-tick|clock_tick-3.mp3|0|.15|6000|2
-drum|opengameart/drum-3.mp3|0|.60|4000|0
-drum2|opengameart/drum-5.mp3|0|.80|4000|0
-wing|wing_flap-2.mp3|0|.30|5000|0
-chn|opengameart/chain-2.mp3|0|.34|7000|6
-leaf|opengameart/leaves-1.mp3|0|.70|6000|5
-clo|rpg-audio/cloth1.mp3|0|.40|5000|0
-sir|opengameart/siren-1.mp3|2|1.10|3000|0
-spry|opengameart/spray-1.mp3|0|.30|6000|6
-saw|opengameart/sawing-1.mp3|0|.55|4000|2
-gtr|accept.ogg|0|.67|4000|7
-buz|buzz_0.ogg|0|.50|2600|4
-chi1|opengameart/chime-1.mp3|0|1.20|6000|0
-chi2|opengameart/chime-4.mp3|0|.80|6000|0
-ding|opengameart/ding-4.mp3|0|.90|6000|0
-clk|interface-sounds/select_002.mp3|0|.04|6000|0
-clk2|interface-sounds/drop_003.mp3|0|.07|6000|0
-conf|interface-sounds/confirmation_001.mp3|0|.28|6000|0
-nope|interface-sounds/bong_001.mp3|0|.06|6000|0
+# src/06_sndbank.js 的素材清單
+# 全部取自 CC0(公眾領域)的素材包,用程式切段、疊合、調音、統一音量,再轉成 44.1 kHz 單聲道 mp3;有幾段(魔法、鐘聲餘音、雞叫、蜂群)是程式合成的
+# 來源網址寫在 README 的「音效來源」
+
+## 音效段落(170 段,共 114 秒):名字 秒數
+lt1 1.4 | lt2 1.4 | lt3 1.4 | zp1 0.23 | zp2 0.24 | zp3 0.24 | zpL 0.6 | thn 3.5 | thM 2.1 | ehum 0.9
+dr1 0.6 | dr2 0.72 | dr3 0.62 | sl1 0.32 | sl2 0.25 | sl3 0.28 | sl4 0.28 | slH 0.49 | slB 0.94 | cl1 0.38
+cl2 0.3 | clL 0.83 | she 0.63 | sld 0.63 | mt1 0.26 | mt2 0.22 | pan 0.55 | anv 1 | chn 0.55 | ger 0.5
+lok 0.4 | ht1 0.17 | ht2 0.17 | ht3 0.17 | ht4 0.12 | hh1 0.31 | hh2 0.3 | hh3 0.35 | ko 0.66 | sm1 0.85
+sm2 0.85 | sm3 0.85 | stp1 0.4 | wd1 0.17 | wd2 0.12 | bat 0.3 | crk1 0.7 | crk2 0.7 | tree 1.5 | rk1 0.6
+rk2 0.6 | crn 0.3 | sub 0.6 | bmS1 0.55 | bmS2 0.55 | bmM 0.95 | bmL 1.63 | bmX 2.2 | cnn 0.85 | gn1 0.42
+gn2 0.42 | mg1 0.14 | mg2 0.12 | fw1 1.09 | fw2 1.07 | fwl 0.55 | whs1 0.25 | whs2 0.25 | whs3 0.25 | whm1 0.34
+whm2 0.34 | whb 0.51 | whx 1 | whp 0.42 | bow1 0.34 | bow2 0.23 | wnL 1.33 | sct 0.95 | car 0.95 | jet 0.68
+frs1 0.48 | frs2 0.48 | frM 0.85 | frL 1.6 | siz 0.85 | icL 1.15 | icM1 0.67 | icM2 0.7 | gl1 0.19 | gl2 0.16
+gl3 0.3 | frz 0.95 | wtL 1.9 | sp1 0.5 | sp2 0.5 | sp3 0.5 | sp4 0.5 | spry 0.6 | sry 0.45 | bub1 0.45
+bub2 0.45 | spt1 0.36 | spt2 0.31 | leaf1 0.7 | leaf4 0.7 | dth1 0.2 | dth2 0.22 | dth3 0.22 | hol 2.35 | hol2 1.1
+hl1 1.1 | hl2 0.75 | shm 1.2 | spk 0.42 | bl1 2 | bl4 2 | blS 0.95 | gng 2.2 | drk 1.4 | drs 0.44
+prt 1.45 | prs 0.5 | shd 1 | arc 0.3 | arc2 0.3 | pwr 1.1 | glk 1 | gmk 0.2 | chd 1.5 | roB 1.62
+roR 0.97 | drg 0.97 | chk1 0.56 | chk2 0.59 | chs 0.18 | crw 0.55 | bee 1 | wng1 0.36 | wng2 0.36 | bal1 0.25
+bal2 0.24 | pag1 0.3 | pag2 0.26 | cam 0.3 | coi1 0.42 | coi2 0.42 | snp1 0.12 | snp2 0.14 | saw 0.65 | drl 0.56
+key1 0.11 | key2 0.11 | whi 0.68 | sir 1.5 | gtr 1.5 | gts 0.6 | drm1 0.6 | pop1 0.16 | pop2 0.08 | pob 0.08
+clk2 0.04 | tck1 0.12 | tck2 0.12 | hrt 0.38 | glt 0.29 | chr 1.6 | las1 0.34 | las2 0.34 | bem 1.35 | ufo 1.4
+
+## 製作時用到或試過的素材包(都是 CC0)
+- zuujis-cc0/opengameart-sound-effect-10:100-cc0-metal-and-wood-sfx、100-cc0-sfx、202-more-sound-effects、30-weird-cc0-sfx、40-cc0-water-splash-slime-sfx、50-cc0-sci-fi-sfx、58-random-sound-effects、60-cc0-sci-fi-sfx、75-cc0-breaking-falling-hit-sfx、80-cc0-creature-sfx、80-cc0-creture-sfx-2、80-cc0-rpg-sfx、baoding-balls、big-scary-troll-sounds、camera、gunshots、haydenwoffle-sfx-dump、misc-sfx-pack、monster-snarls、ogazuhl-sound-effects、sound-effects-for-oh-gully、sound-effects-mini-pack15、sound-effects-pack、sound-effects-pack-2、soundpack-02、soundpack-04、ufo-beam、various-sound-effects-pack-1、water-drops
+- zuujis-cc0/opengameart-sound-effect-11:18-random-video-game-sound-effects、31-pings-and-metal-filing-sounds、33-metal-clang-sounds-cast-iron-pans、68-workshop-sounds、action-sounds、big-and-small-item-fall-sounds2、break-pumpkin、card-game-sounds、chain-winch-sounds、chunky-explosion、coin-drop、coin-sounds、equipment-click、equipment-clicks-iii、explosion-0、fantasy-accessory-sfx-library、fantasy-sound-effects-tinysized-sfx、fantasy-weapons-and-apparel-sfx-library、fireball-1、fly-swatter-squish-sound、game-sound-effects、gunshot-sounds、hit-sounds、level-up-power-up-coin-get-13-sounds、light-sabre-sounds、mech-stomp-step-sound、metal-clang-sounds、monster-or-beast-sounds、nhfea-sound、object-dropping-into-water-0、punch、random-sfx、siclone-sound-effects、skippy-fish-water-sound-collection、space-sound-effects
+- zuujis-cc0/opengameart-sound-effect-12:20-rustles-dry-leaves、35-wooden-crackshitsdestructions、37-hitspunches、5-break-crunch-impacts、6-short-water-splashes、8-wet-squish-slurp-impacts、atmospheric-interaction-sound-pack、flare-ignition、ice-spells、rpg-sound-pack、scorchers-foley-sounds、sound-effects-from-monster-rpg-2、spell-sounds、supertuxkart-sound-effects、swish-bamboo-stick-weapon-swhoshes、tiny-naval-battle-sounds-set、war-on-water-sndfx、water-waves、wind-hit-time-morph、wood-and-metal-sound-effects-volume-2
+- zuujis-cc0/opengameart-sound-effect-3:25-sounds-from-avalanche-minigame、action-gameshmup-sfx-pack、chimey-ui-sounds、horror-hit-soundpack-1、some-sounds-2、toy-double-barrel-shotgun-sounds、typewriter-sounds、typing-soundeffect、various-scissors、wierd-whooshes
+- zuujis-cc0/opengameart-sound-effect-4:pop-sounds-0
+- zuujis-cc0/opengameart-sound-effect-5:some-sounds-0
+- zuujis-cc0/opengameart-sound-effect-6:various-sound-effects-0
+- zuujis-cc0/opengameart-sound-effect-8:baby-animals-sounds-pack、basic-sound-effects、crunch-sounds-cucumber、deep-bone-crackbreak-sfx、electricity-game-sound-pack、magic-words-healing-sound-effect、medieval-sound-effects-weapon-impacts、medieval-sound-effects-weapon-textures、opening-and-closing-a-map-sounds、pop-effect-sounds、space-shoot-sounds、theremin-sci-fi-sparkles、ui-sound-effects-button-clicks-user-feedback-notifications、various-sound-effects
+- zuujis-cc0/opengameart-sound-effect-9:100-cc0-sfx-2、12-coin-sound-effects、20-sword-sound-effects-attacks-and-clashes、25-cc0-bang-firework-sfx、27-metal-audio-samples-sfx、4-metal-dingsrings、air-woosh-move、assorted-sfx、bat-screeches、battle-at-sea、bear-growls、bubble-sound-effects、cannon-hit-cannon、clock-wind-sounds、coin-sounds-1、digging-underground、electricity-sound-effects-0、fire-staff-sound-effects、fx-pack、hammer-on-anvil、keyboard-soundpack-1-typing-and-single-keystrokes、large-wings-flap、mechanical-sounds、playing-card-sounds、rain-long-thunder、rpg-sound-effect-pack、sack-of-gold、scissors、t-rex-calls、unleeched-sound-effects-pack、various-paper-sound-effects、water-splash-and-sand-footsteps、win-jingle
+- zuujis-cc0/opengameart-sound-effect:150-combat-sound-effects、gem-collect-sfx
+- ChrisWu132/game-sfx:casino-audio、digital-audio、freesound、impact-sounds、interface-sounds、opengameart、rpg-audio、sci-fi-sounds、ui-audio

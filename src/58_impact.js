@@ -22,7 +22,7 @@ const opoly = (P, c, o) => { for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0,
 const BMP = { fire: ['#fff', '#fff3a0', '#ffc93c', '#ff8a2a', '#f0481c'], green: ['#fff', '#ecffb0', '#b4f04a', '#6ed03a', '#2f9a3a'], blue: ['#fff', '#dff6ff', '#8fe0ff', '#4aa8ff', '#2f6be0'], purple: ['#fff', '#f0dcff', '#cf9aff', '#9a5aff', '#5a2ac0'], pink: ['#fff', '#ffe0ee', '#ffb0d0', '#ff7ab0', '#e0457e'] };
 const bmP = c => BMP[c] || (c && (c[0] === '#7be03a' || c[0] === '#8ee02a') ? BMP.green : c && /^#(7ad4|6fd6|bfea)/.test(c[0]) ? BMP.blue : BMP.fire);
 function boomX(x, y, r, c) { // 爆炸:用原版的像素爆炸;毒液噴開和還沒算好的時候用畫的
-  const C = bmP(c), v = C === BMP.blue ? '_b' : '', goo = C === BMP.green; sfx('boom'); if (!goo) ringFx(x, y, r * 1.1, C[1], 0.3, 5); if (goo || !pfx((r < 85 ? 'boomS' : r < 160 ? 'boomM' : 'boomL') + v, x, y, r > 230 ? 1.4 : 1)) fxAdd({ k: 'boomx', x, y, r, T: 0.4 + Math.min(0.2, r / 900), P: C, s: rand(0, 9) });
+  const C = bmP(c), v = C === BMP.blue ? '_b' : '', goo = C === BMP.green; sfx('boom', x); if (!goo) ringFx(x, y, r * 1.1, C[1], 0.3, 5); if (goo || !pfx((r < 85 ? 'boomS' : r < 160 ? 'boomM' : 'boomL') + v, x, y, r > 230 ? 1.4 : 1)) fxAdd({ k: 'boomx', x, y, r, T: 0.4 + Math.min(0.2, r / 900), P: C, s: rand(0, 9) });
   for (let i = Math.min(16, 4 + r / 14) * (Q === FXL[0] ? 0.4 : 1) | 0; i--;) { const a = rand(0, TAU), q = rand(1.6, 4) * r; part(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.25, Math.cos(a) * q, Math.sin(a) * q * 0.7 - rand(60, 220), rand(0.3, 0.6), rand(5, 6 + r / 18), C[1 + i % 4], 0, 700); }
   if (r >= 88 && nCr() < (Q === FXL[0] ? 3 : 9)) craterAt(x, y + 8, r * 0.72, 1);
 }

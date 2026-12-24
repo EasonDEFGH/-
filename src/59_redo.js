@@ -13,7 +13,7 @@ function vineAt(x, y, r) {
 // 巨人拳頭:天上砸下來的大拳頭,後面拖著一條尖尖的尾巴
 ART_B.gfist = [120, 150, g => { g.lineWidth = 4; rr(g, -24, -70, 48, 44, 6, '#c8323e'); rr(g, -31, -38, 62, 20, 6, '#ffcf2e'); rr(g, -40, -24, 80, 66, 18, '#f2c09a'); for (let i = 0; i < 4; i++) rr(g, -40 + i * 20, 14, 21, 38 - (i === 0 || i === 3 ? 4 : 0), 9, '#ffd8b4'); rr(g, -46, -2, 58, 22, 11, '#ffe2c4'); }];
 function fistDrop(x, y, r, fn, s = 1) {
-  fxAdd({ k: 'gfist', x, y, r, sc: s, T: 0.62 }); tele({ s: 'circle', x, y, r, T: 0.3, own: 1 }); later(0.3, () => { slamFx(x, y, r * 1.12, 'gold', { hv: 1 }); shake(12); sfx('boom'); fn(); });
+  fxAdd({ k: 'gfist', x, y, r, sc: s, T: 0.62 }); tele({ s: 'circle', x, y, r, T: 0.3, own: 1 }); later(0.3, () => { slamFx(x, y, r * 1.12, 'gold', { hv: 1 }); shake(12); sfx('boom', x); fn(); });
 }
 // 黑洞:紫色的光一圈圈捲進去,中間一顆全黑的洞,最後縮成一點
 function drawHole(z) {

@@ -170,7 +170,7 @@ function craterSpr(R, v) { // 被砸出來的坑:不規則的洞、翻起來的�
 }
 function holySlam(p, x, y, w, r, d, big) { // 一道聖光砸到地上
   fxAdd({ k: 'holy', x, y, w, T: big ? 0.6 : 0.42 }); later(0.07, () => {
-    const v = randi(0, 3); shake(big ? 16 : 8); sfx('boom'); if (big) { G.flash = Math.max(G.flash, 0.16); sfx('crit'); }
+    const v = randi(0, 3); shake(big ? 16 : 8); sfx(big ? 'holyb' : 'boom', x); if (big) G.flash = Math.max(G.flash, 0.16);
     craterAt(x, y, big ? 176 : 108, big ? 2.4 : 1.6, 1); if (big) hitstop(0.09, 0.06);
     fxAdd({ k: 'spike', x, y, r: r * (big ? 1.15 : 1), T: big ? 0.34 : 0.24, s: v }); ringFx(x, y, r * 1.15, '#ffc93c', 0.28, 10);
     for (let i = big ? 26 : 13; i--;) { const a = rand(0, TAU), q = rand(90, big ? 420 : 300), s = rand(8, big ? 20 : 15); part(x + Math.cos(a) * w * 0.7, y + Math.sin(a) * w * 0.4, Math.cos(a) * q, Math.sin(a) * q * 0.5 - rand(230, big ? 620 : 470), rand(0.5, 0.85), s, pick(['#6b4526', '#8a5c34', '#c2925a', '#4a2e1a']), 0, 1250); }
