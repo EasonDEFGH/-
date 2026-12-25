@@ -150,7 +150,7 @@ function heroStats(h, run = {}, E = SV.eq[h]) { // E:用哪一套裝備算
   s.regen += s.hp * (run['regen%'] || 0) / 100;
   s.dodge = Math.min(s.dodge, 55); s.cdr = Math.min(s.cdr, 60); s.red = Math.min(s.red, 40); s.dcd = Math.min(s.dcd, 50); s.killh += s.hp * (run['killh%'] || 0) / 100; s.low = (run.low || 0) + treeLv('low') * 12; s.life = Math.min(s.life, 12);
   s.sp = sp; s.tr = tr; s.sets = sets; s.multi = (run.multi || 0) + treeLv('multi'); s.pierce = (run.pierce || 0) + treeLv('pierce'); s.dashd = run.dashd || 0; s.thorn = (run.thorn || 0) + treeLv('thorn') * 0.3; s.ric = (run.ric || 0) + treeLv('ric');
-  s.atk += s.hp * 0.008 * (tr.thick || 0) + s.def * 0.08 * (tr.defatk || 0); s.dbl = Math.min(s.dbl, 45); s.stn = Math.min(s.stn, 25); s.invt = Math.min(s.invt, 70);
+  s.atk += s.hp * 0.008 * (tr.thick || 0) + s.def * 0.08 * (tr.defatk || 0); s.crit += Math.min(10, s.luck / 10) * 0.5 * treeLv('luckcrit'); s.dbl = Math.min(s.dbl, 45); s.stn = Math.min(s.stn, 25); s.invt = Math.min(s.invt, 70);
   return s;
 }
 const gearAt = v => typeof v === 'object' ? v : itemById(v);
