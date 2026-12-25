@@ -21,14 +21,18 @@ function enterBase() {
 // tf(0~1):碰到很強的玩家時,怪物跑得更快、出手更快、比較不怕被推開和定住。結果記在存檔裡,下次從差不多的強度開始。難度選「弱」就不會這樣
 const ADMAX = [[6, 2.6], [60, 10], [600, 50]], adKey = () => SV.coop ? 'co' : SV.p[0], hurtSum = () => G.players.reduce((s, p) => s + (p.taken || 0) / p.s.hp, 0) / G.players.length;
 const fitLv = v => { let i = 0; while (i < 17 && v > RECP[i + 1]) i++; const s = i < 17 ? RECP[i + 1] - RECP[i] : 200; return 1 + i + Math.max(0, v - RECP[i]) / s; }; // 這個戰力剛好適合第幾級的敵人
-function adSet(R, a, b) { const x = R.dl + R.dl * R.dl / (R.dl + 4), f = (v, i) => clamp(v, R.k0 * 0.8, R.k0 * Math.min(ADMAX[R.diff][i], i ? 1.1 * 1.25 ** x : 1.2 * 1.4 ** x)); R.hk = f(R.hk * a, 0); R.mk = f(R.mk * b, 1); R.tf = clamp(Math.log2(R.mk / R.k0) / 4, 0, 1); SV.ad[adKey()] = [Math.log2(R.hk * enemyHpMul(R.lv)), Math.log2(R.mk * enemyDmgMul(R.lv))].map(v => Math.round(v * 100) / 100); }
+function adSet(R, a, b) { const H = hard(), x = (R.dl + R.dl * R.dl / (R.dl + 4)) * (0.55 + 0.45 * H.up), f = (v, i) => clamp(v, R.k0 * H.low, R.k0 * Math.min(ADMAX[R.diff][i], i ? 1.1 * 1.25 ** x : 1.2 * 1.4 ** x)); R.hk = f(R.hk * a, 0); R.mk = f(R.mk * b, 1); R.tf = clamp(Math.log2(R.mk / R.k0) / 4, 0, 1); SV.ad[adKey()] = [Math.log2(R.hk * enemyHpMul(R.lv)), Math.log2(R.mk * enemyDmgMul(R.lv))].map(v => Math.round(v * 100) / 100); }
 function adStart(R) {
-  R.hk = R.mk = R.k0 = 1; R.kt = R.kn = R.tk = R.tf = 0; if (!hard().lead) return; R.k0 = DIFF[R.diff].k; const P = SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower), a = SV.ad[adKey()], r = R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); if (a) { R.hk = 2 ** a[0] / enemyHpMul(R.lv) * 0.8; R.mk = 2 ** a[1] / enemyDmgMul(R.lv) * 0.9; }
+  R.hk = R.mk = R.k0 = 1; R.kt = R.kn = R.tk = R.tf = 0; if (!hard().lead) return; R.k0 = DIFF[R.diff].k; const P = SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower), a = SV.ad[adKey()], r = R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); if (a) { const q = hard().st; R.hk = 2 ** a[0] / enemyHpMul(R.lv) * q[0]; R.mk = 2 ** a[1] / enemyDmgMul(R.lv) * q[1]; }
   else { R.hk = R.k0 * 1.38 ** (r * 0.5); R.mk = R.k0 * 1.215 ** (r * 0.5); } adSet(R, 1, 1); // 第一次先用戰力猜
 }
 function adapt() {
-  const R = G.run, t = hurtSum(), lost = t - R.tk, n = R.kn, life = R.kt / Math.max(1, n); R.tk = t; R.kt = R.kn = 0; if (!hard().lead || n < 8) return; let a = clamp((3.4 / life) ** 0.8, 0.85, 3.2); if (lost > 0.5) a = Math.min(a, lost > 0.8 ? 0.9 : 1); else if (lost < 0.15) a = Math.max(a, 1);
-  adSet(R, a, lost < 0.05 ? 1.45 : lost < 0.15 ? 1.28 : lost < 0.3 ? 1.12 : lost < 0.5 ? 1 : lost < 0.8 ? 0.9 : 0.8);
+  const R = G.run, H = hard(), t = hurtSum(), lost = t - R.tk, n = R.kn, life = R.kt / Math.max(1, n), g = [0.05, 0.15, 0.3, 0.5, 0.8, 1e9].findIndex(v => lost < v); R.tk = t; R.kt = R.kn = 0; if (!H.lead || n < 8) return;
+  let a = clamp((H.life / life) ** 0.8, 0.85, 1 + 2.2 * H.up); if (g > 3) a = Math.min(a, H.adj[g] + 0.1); else if (g < 2) a = Math.max(a, 1); adSet(R, a, H.adj[g]);
+}
+function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟著變
+  const R = G.run, A = hard(), h = R ? R.hk : 1, m = R ? R.mk : 1, bm = bossMk(m); OPT.hard = v; const B = hard(); if (!R || R.over || A === B) return; const s = A.spd * (1 + R.tf * 0.35); adStart(R); R.tk = hurtSum();
+  for (const e of G.en) { const b = e.boss, k = b ? B.boss / A.boss * (R.hk / h) ** 0.75 : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
 }
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = SV.coop; G.scene = 'run'; G.ui = null;
@@ -77,7 +81,7 @@ function endlessTick(dt) {
   if (!G.boss && Math.floor(t / 150) > R.bossN) { R.bossN++; spawnBoss(STAGES[(R.bossN - 1) % STAGES.length].boss, r.cx, r.cy, 0.6); } else if (!G.boss) music('fight');
 }
 function endRun(win) {
-  const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, 0.85, 0.85); later(win ? 0.1 : 1.2, () => {
+  const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
     bagAll(); const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
     if (win) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeLv('bonus') * 0.08)); SV.coins += b; R.bonus = b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });

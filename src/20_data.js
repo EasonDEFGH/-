@@ -142,12 +142,13 @@ const STAGES = [
   { n: '火山龍穴', boss: 'dragon', en: ['imp', 'firebat', 'mummy', 'bomber', 'skeleton', 'fat'], obs: ['lavarock', 'rock'], f: ['#6e5058', '#664a52', '#583e46'], w: ['#3e2a32', '#5c3a3c', '#3a2226'], cor: '#806068', v: '#d8501e', deco: 'lava', amb: 'rgba(90,20,0,.15)', trap: 'vent' },
 ];
 // 敵人強度(設定裡可以改):hp 生命、dmg 傷害、spd 移速、act 出手速度、cnt 數量、boss 頭目生命、bdmg 頭目傷害、fast 頭目節奏(越小越快)、heal 補血掉落、rest 打完一間補多少血、elite 隨機菁英、lead 包抄(往玩家前方幾秒的位置走)、cap 一下最多打掉多少血
+// 難度看表現用的:up 怪物變強的速度(1 最快)、low 最多放鬆到幾倍、life 怪物平均活幾秒算剛好、adj 打完一間掉了 0~5%、~15%、~30%、~50%、~80%、更多血時,怪物的傷害變幾倍、lose 輸了下次變幾倍、bx 頭目的傷害跟著變強的程度(1 完全跟著)、st 每一關剛開始先放鬆到幾倍(生命、傷害)
 const HARD = {
-  easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 0.9, bdmg: 1, fast: 1, heal: 1, rest: 0.08, elite: 0, lead: 0, cap: 0.5 },
-  normal: { hp: 2.9, dmg: 3.6, spd: 1.26, act: 1.8, cnt: 1.4, boss: 2.6, bdmg: 2.9, fast: 0.68, heal: 0.27, rest: 0.05, elite: 0.035, lead: 1, cap: 0.55 },
-  hard: { hp: 4, dmg: 5, spd: 1.34, act: 2.1, cnt: 1.5, boss: 3.5, bdmg: 4.3, fast: 0.6, heal: 0.16, rest: 0.03, elite: 0.055, lead: 1.3, cap: 0.7 },
+  easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 0.9, bdmg: 1, fast: 1, heal: 1, rest: 0.08, elite: 0, lead: 0, cap: 0.5, bx: 1 },
+  normal: { hp: 2.7, dmg: 2.9, spd: 1.2, act: 1.68, cnt: 1.35, boss: 2.5, bdmg: 2.5, fast: 0.71, heal: 0.32, rest: 0.07, elite: 0.025, lead: 0.6, cap: 0.5, up: 0.6, low: 0.55, life: 2.6, adj: [1.25, 1.12, 1, 0.9, 0.8, 0.7], lose: 0.72, bx: 0.88, st: [0.7, 0.75] },
+  hard: { hp: 4, dmg: 5, spd: 1.34, act: 2.1, cnt: 1.5, boss: 3.5, bdmg: 4.3, fast: 0.6, heal: 0.16, rest: 0.03, elite: 0.055, lead: 1.3, cap: 0.7, up: 1, low: 0.8, life: 3.4, adj: [1.45, 1.28, 1.12, 1, 0.9, 0.8], lose: 0.85, bx: 1, st: [0.8, 0.9] },
 };
-const hard = () => HARD[OPT.hard] || HARD.normal;
+const hard = () => HARD[OPT.hard] || HARD.normal, bossMk = m => m > 1 ? m ** hard().bx : m;
 const DIFF = [{ n: '普通', k: 1, c: '#6fe87a' }, { n: '困難', k: 1.1, c: '#ffb53d' }, { n: '惡夢', k: 1.25, c: '#ff6472' }]; // k:這個難度的敵人再強幾倍
 const lvOf = (stage, d) => stage + 1 + d * 5 + (d ? Math.round(3 - stage * 0.42) : 0); // 每一關的敵人等級:困難和惡夢的第一關接在上一個難度的最後一關後面
 const enemyHpMul = lv => Math.pow(1.38, lv - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, lv - 1) * Math.min(1, 0.8 + lv * 0.05); // 最前面三關先手下留情
