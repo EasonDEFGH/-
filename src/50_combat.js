@@ -77,7 +77,7 @@ const ultOk = p => p.ult <= 0 && !ulting(p);
 function castUlt(p) { if (!ultOk(p)) return false; const s = p.star || 0; inSnd('u_' + p.h, () => inUlt(p, () => useUlt(p))); p.ultE = G.t + Math.max(0.6, p.star > s ? p.star : 0); p.ult = ultMax(p); return true; }
 function chainZap(x, y, p, d, n, hit = [], r = 240) { let px = x, py = y; const P = [x, y]; for (let i = 0; i < n; i++) { const e = nearestEnemy(px, py, r, hit); if (!e) break; const ty = e.y - e.h * 0.4; P.push(e.x, ty); hit.push(e); hitEnemy(e, d, p, { np: 1, el: 'thunder' }); px = e.x; py = ty; } if (P.length > 2) fxAdd({ k: 'zap', x, y, P, T: Math.min(0.42, 0.22 + P.length * 0.012) }); if (n) sfx('zap', x); }
 function skyZap(e, p, d, r = 50) { const y = e.y; if (!pfx('strike', e.x, y)) fxAdd({ k: 'zap', x: e.x + rand(-60, 60), y: y - 620, x2: e.x, y2: y - 10, T: 0.22 }); ringFx(e.x, y, r, '#8fd8ff', 0.25, 5); eachNear(e.x, y - 10, r, q => { hitEnemy(q, d, p, { np: 1, el: 'thunder' }); }); const M = SCX && SCX[0] !== 'w' && SMAP[SCX]; sfx(M && M.zap !== undefined ? 'zap' : 'b_bolt', e.x); }
-const isDrop = l => l.y1 - l.y0 > 300; // 從天上掉下來的:越掉越快
+const isDrop = l => !l.h && l.y1 - l.y0 > 300; // 從天上掉下來的:越掉越快
 function lob(x0, y0, x1, y1, T, sp, fn, h = 110, sc = 1) { G.lobs.push({ sx: SCX, x: x0, y: y0, x0, y0, x1, y1, t: 0, T, sp, fn, h, sc, z: 0 }); }
 function zone(o) { o.t = 0; o.tick = 0; o.sx = SCX; if (UC) o.ut = UC; G.zones.push(o); if (G.zones.length > 70) G.zones.shift(); return o; }
 function eshot(x, y, a, spd, d, sp, life = 3, r = 9, o) { if (G.es.length < 260) G.es.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, d, sp, life, r, a, rot: a }, o)); }
