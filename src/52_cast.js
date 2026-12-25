@@ -56,12 +56,12 @@ function shapeOf(p, k) {
     drone: { R: 420 }, meteor: { R: 460, s: 110 * am }, beam: { R: 600, w: (18 + l * 3) * am, as: S ? [0, TAU / 4, TAU / 2, TAU * 0.75] : l > 2 ? [0, TAU / 2] : [0] }, shield: { c: 130 * am }, bowl: { R: 520, w: 44 * am, as: fan(n, 0.35) } }[k];
 }
 function drawRange(p) {
-  if (p.down) return; const H = p.hold;
+  if (p.down || p.tf) return; const H = p.hold, gs = p.gi && H && GSK[H.k]; if (p.gi && !gs) return;
   if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
-  const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!ult && !tk && !p.sk[H.k]) return; const S = shapeOf(p, H.k), R = S.R || S.c, ok = ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
+  const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!gs && !ult && !tk && !p.sk[H.k]) return; const S = gs ? gShape(H.k) : shapeOf(p, H.k), R = S.R || S.c, ok = gs ? !(p.gcd[H.k] > 0) : ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
   X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2);
   if (S.s || S.as) { const T = aimAt(p, H, S.R); if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { const a = Math.cos(T.a + q), b = Math.sin(T.a + q), w = S.w / 2, at = (u, v) => [p.x + a * u - b * v, y + b * u + a * v]; hardPoly([].concat(at(18, -w), at(S.R, -w), at(S.R, w), at(18, w)), c, 0.4, 1, '#fff'); } }
-  X.globalAlpha = 1; txt((ult ? HEROES[p.h].u : tk ? TNODE[tk].n : SKILLS[H.k].n) + (ok ? ' 放開施放' : ' 還在冷卻'), p.x, p.y - 104, 16, ok ? '#fff' : '#cfc6e6');
+  X.globalAlpha = 1; txt((gs ? GNODE[H.k].n : ult ? HEROES[p.h].u : tk ? TNODE[tk].n : SKILLS[H.k].n) + (ok ? ' 放開施放' : ' 還在冷卻'), p.x, p.y + (gs ? 48 : -104), 16 / Math.min(1, G.cam.z), ok ? '#fff' : '#cfc6e6');
 }
 // 滑鼠指到的世界座標
 const mouseW = () => ({ x: G.cam.x + (mouse.fx - 0.5) * VW / G.cam.z, y: G.cam.y + (mouse.fy - 0.5) * VH / G.cam.z });

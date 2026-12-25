@@ -3,7 +3,7 @@ const SAVE_KEY = 'monster-brawl-save', SAVE_BAK = 'monster-brawl-save-before-imp
 let SV = null, saveOK = true;
 function newSave() {
   const s = {
-    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
+    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
     p: ['batter', 'archer'], coop: false, seen: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
     stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0 },
   };
@@ -33,7 +33,7 @@ function cleanSave(o) {
     const L = obj(obj(o.lv)[h]); s.lv[h] = { l: int(L.l, 1, 60, 1), x: int(L.x, 0, 1e7, 0) }; s.own[h] = HEROES[h].cost ? (obj(o.own)[h] ? 1 : 0) : 1; s.eq[h] = bareGear();
     if (s.own[h]) for (const [sl] of SLOTS) { const id = obj(obj(o.eq)[h])[sl], it = s.items.find(i => i.id === id); if (sl === 'weapon' && id === -1) s.eq[h][sl] = -1; else if (it && BASE[it.b].slot === sl) s.eq[h][sl] = id; else if (o.kit && id == null) delete s.eq[h][sl]; } // 沒有 kit 的是舊存檔:空的格子等上場時補
   }
-  cleanTree(s, o, int);
+  cleanTree(s, o, int); cleanGiant(s, o, int, obj);
   for (let d = 0; d < 3; d++) for (let i = 0; i < STAGES.length; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
   for (const k of HEROK.concat('co')) { const a = obj(o.ad)[k]; if (Array.isArray(a) && a.length === 2) s.ad[k] = a.map(v => num(v, -2, 60, 0)); }
   s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;

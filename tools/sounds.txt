@@ -23,6 +23,13 @@ clk2 0.04 | tck1 0.12 | tck2 0.12 | hrt 0.38 | glt 0.29 | chr 1.6 | las1 0.34 | 
 hole 2.6 | roll 1.5 | pin1 0.72 | pin2 0.6 | pin3 0.69 | wav 2.13 | hyc 0.3 | wjt 3.48 | rsr 1.05 | stm 0.15
 scr 0.28
 
+## 巨人變身的 8 段(src/06_sndgiant.js)
+tch 蓄電 | tlt 落雷 | tnk 大爆炸 | tas 石頭拼起來 | ts1、ts2 腳步和重踩 | tro 大吼 | tbk 石頭掉下來
+- 雷:rain-long-thunder(真的雷雨錄音)、misc-sfx-pack 的 LightningStrike、150-combat-sound-effects 的 Lightning Spell Impact
+- 爆炸:action-gameshmup-sfx-pack 的 Explosion1 和 3、battle-at-sea 的 ship_destroyed_short、chunky-explosion、metal-clang-explosions-zing 的 explosion-fuzzy1、rumble-fx、low-rumbling
+- 石頭和腳步:cave-in、80-cc0-rpg-sfx 的 stones、impact-sounds 的 impactMining、37-hitspunches、35-wooden-crackshitsdestructions 的 impactwood、ChrisWu132/game-sfx 的 ground_slam-1
+- 大吼:big-scary-troll-sounds 和 bear-growls,疊起來再調低;沒有用任何動畫或遊戲的原音
+
 ## 製作時用到或試過的素材包(都是 CC0)
 - zuujis-cc0/opengameart-sound-effect:150-combat-sound-effects、drawing-with-chalk、gem-collect-sfx
 - zuujis-cc0/opengameart-sound-effect-10:100-cc0-metal-and-wood-sfx、100-cc0-sfx、202-more-sound-effects、30-weird-cc0-sfx、40-cc0-water-splash-slime-sfx、50-cc0-sci-fi-sfx、58-random-sound-effects、60-cc0-sci-fi-sfx、75-cc0-breaking-falling-hit-sfx、80-cc0-creature-sfx、80-cc0-creture-sfx-2、80-cc0-rpg-sfx、baoding-balls、big-scary-troll-sounds、camera、gunshots、haydenwoffle-sfx-dump、misc-sfx-pack、monster-snarls、ogazuhl-sound-effects、sound-effects-for-oh-gully、sound-effects-mini-pack15、sound-effects-pack、sound-effects-pack-2、soundpack-02、soundpack-04、ufo-beam、various-sound-effects-pack-1、water-drops

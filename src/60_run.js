@@ -1,5 +1,5 @@
 // ---------- 關卡流程 ----------
-function clearWorld() { for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; grid.clear(); }
+function clearWorld() { for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
 function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
 function enterBase() {
@@ -40,7 +40,7 @@ function startRun(stage, diff, endless) {
   adStart(G.run); SV.stat.runs++;
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
-  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); } needFx(); if (treeLv('start')) later(0.8, () => { if (G.run) { G.run.pend += treeLv('start'); G.run.ask = 1; } }); // 專屬技能一開場就會
+  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); if (GHERO[p.h]) gWarmQ(p); } needFx(); if (treeLv('start')) later(0.8, () => { if (G.run) { G.run.pend += treeLv('start'); G.run.ask = 1; } }); // 專屬技能一開場就會
   music('fight'); if (!SV.tut.run) { SV.tut.run = 1; G.tutT = 14; }
 }
 // 升級先存起來(R.pend),不打斷戰鬥:整間打完、寶石都飛進來後一次選完;想先選就自己按。UPN:選一次升幾級
@@ -51,7 +51,7 @@ function lvFlash(R) {
   if (R.endless) { if (R.pend % 3 === 1) toast('升級存起來了,' + how + '就能選', '#ffe14d', 4.5); } else if (!SV.tut.pick) { SV.tut.pick = 1; toast('升級先存起來,打完這一間再選(' + how + '可以先選)', '#ffe14d', 6); }
 }
 function pickTick(R, dt) { // 傳回 true:打開三選一了
-  for (const f of R.lvf) f.t += dt; if (R.lvf.length && R.lvf[0].t > 0.62) R.lvf.shift(); if (!R.pend || G.ui || R.over || R.won || !alive().length) return false;
+  for (const f of R.lvf) f.t += dt; if (R.lvf.length && R.lvf[0].t > 0.62) R.lvf.shift(); if (!R.pend || G.ui || R.over || R.won || !alive().length || G.players.some(p => p.tf)) return false;
   if (anyPressed(PICKK)) R.ask = 1; const calm = !R.endless && G.room.state !== 'active';
   if (!R.ask && calm) { let n = 0; for (const q of G.picks) if (q.k[0] === 'x') { n++; if (q.t > 0.4 && !q.fly) q.fly = nearestPlayer(q.x, q.y); } R.pickT += dt; if (R.pickT > 1.3 && !n || R.pickT > 3) R.ask = 1; } else if (!calm) R.pickT = 0;
   if (!R.ask) return false; R.ask = R.pickT = 0; openUI('levelup'); return true;
@@ -104,11 +104,11 @@ const stageOpen = (i, d) => (d === 0 || SV.clear[d - 1][4]) && (i === 0 || SV.cl
 function update(dt) {
   G.t += dt; if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
-  const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { updatePlayer(p, dt); if (G.ui) return; } leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); updateCam(rd);
+  const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { updatePlayer(p, dt); if (G.ui) return; } leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
 function leash() { if (G.players.length < 2) return; const [a, b] = G.players, MX = Math.min(1180, VW / 0.8 - 160), MY = VH / 0.8 - 190, dx = b.x - a.x, dy = b.y - a.y, ox = Math.abs(dx) - MX, oy = Math.abs(dy) - MY; if (ox > 260 || oy > 260) { const [p, q] = a.down || a.i ? [a, b] : [b, a]; p.x = q.x; p.y = q.y; return; } if (ox > 0) { const s = Math.sign(dx) * ox / 2; moveEnt(a, s, 0, a.r); moveEnt(b, -s, 0, b.r); } if (oy > 0) { const s = Math.sign(dy) * oy / 2; moveEnt(a, 0, s, a.r); moveEnt(b, 0, -s, b.r); } }
 function updateCam(dt) {
-  dramaTick(dt);
+  if (gCam(dt)) return; dramaTick(dt);
   const c = G.cam, P = G.players; let x = 0, y = 0, z = 1; for (const p of P) { x += p.x; y += p.y - 24; } x /= P.length; y /= P.length; if (P.length > 1) z = clamp(Math.min(VW / (Math.abs(P[0].x - P[1].x) + 420), VH / (Math.abs(P[0].y - P[1].y) + 330)), 0.78, 1); else { x += P[0].mx * 34; y += P[0].my * 26; }
   if (G.boss) z = Math.min(z, 0.88); const k = Math.min(1, dt * 6); c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (z - c.z) * Math.min(1, dt * 3);
 }
@@ -129,7 +129,7 @@ function renderWorld() {
   for (const q of G.picks) if (vis(q)) D.push([q.y, 1, q]); for (const e of G.en) if (vis(e, 160)) D.push([e.y, 2, e]); for (const a of G.allies) D.push([a.y, 3, a]); for (const p of G.players) D.push([p.y, 4, p]);
   for (const r of m.rooms) if (r.state === 'active') for (const d of r.doors) { for (let j = 0; j < d[3]; j++) for (let i = 0; i < d[2]; i++) D.push([(d[1] + j + 1) * TILE - 6, 5, { x: (d[0] + i + 0.5) * TILE, y: (d[1] + j + 1) * TILE }]); }
   for (const f of G.fx) if (LOW[f.key]) drawFx(f);
-  D.sort((a, b) => a[0] - b[0]); const sh = shadowS(); for (const [, k, o] of D) DRAW[k](o, sh); for (const f of G.fx) if (f.k === 'frame' && !f.c) snapPhoto(f);
+  D.sort((a, b) => a[0] - b[0]); const sh = shadowS(); for (const [, k, o] of D) DRAW[k](o, sh); if (GFLY.length) gFlyDraw(); for (const f of G.fx) if (f.k === 'frame' && !f.c) snapPhoto(f);
   if (G.air) { const a = G.air; X.globalAlpha = 0.5; ds(sh, a.x, a.y, 1.3); X.globalAlpha = 1; ds(prop('chute'), a.x, a.y - a.z - 52); ds(prop('airdrop'), a.x, a.y - a.z); }
   drawTails(); for (const b of G.shots) if (vis(b)) { if (b.dr) { b.dr(b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
   for (const b of G.es) if (vis(b)) { if (Q.glow) ds(glow(b.sp === 'evilice' || b.sp === 'iceball' ? '#6fd6ff' : b.sp === 'webb' ? '#ffffff' : '#ff3d6e'), b.x, b.y, b.r / 18); ds(bspr(b.sp), b.x, b.y, 1, 1, b.rot || 0.001); }
@@ -141,7 +141,7 @@ function renderWorld() {
   X.globalAlpha = 1; for (const n of G.nums) { n.px = 0; if (n.t < 0.1 && G.t * 30 % 2 < 1) { n.px = 1; continue; } if (drawNum(n)) n.px = 1; }
   // 放大貼到螢幕,再畫清楚的文字
   WM = false; X = main; const k = PX * z / ART; X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.imageSmoothingEnabled = false; X.drawImage(WC, 0, 0, W, H, -(fx - ox) * k, -(fy - oy) * k, W * k, H * k);
-  TK = PX; X.setTransform(PX * z, 0, 0, PX * z, PX * (VW / 2 - c.x * z + sx), PX * (VH / 2 - c.y * z + sy)); for (const q of TXQ) txt(...q); drawLabels(vis);
+  TK = PX * z; X.setTransform(PX * z, 0, 0, PX * z, PX * (VW / 2 - c.x * z + sx), PX * (VH / 2 - c.y * z + sy)); for (const q of TXQ) txt(...q); drawLabels(vis);
   for (const n of G.nums) if (!n.px) { X.globalAlpha = Math.min(1, n.t * 3); txt(n.s, n.x, n.y, n.big ? 25 : 17, n.c); } X.globalAlpha = 1; X.setTransform(PX, 0, 0, PX, 0, 0);
   if (G.flash > 0) { X.globalAlpha = Math.min(0.5, G.flash * 1.4); X.fillStyle = '#fffdf0'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }
   if (G.hit > 0) { X.globalAlpha = G.hit * 0.75; X.fillStyle = '#ff2a3a'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }
@@ -189,7 +189,7 @@ const DRAW = [
     const fl = e.fly && !e.boss ? 10 + Math.sin(e.t * 6) * 4 : 0, sq = e.st > 0 && e.def.ai === 'leap' ? 0.7 : 1; if (e.alpha) X.globalAlpha = e.alpha; ds(s, e.x + (caged(e) ? Math.sin(G.t * 34 + e.x) * 2.6 : 0), e.y - z - fl, e.sc * e.face * (2 - sq), e.sc * sq, e.slip > 0 ? Math.min(1.5, (1.1 - e.slip) * 8) * e.face : 0); X.globalAlpha = 1;
     if (e.shieldT > 0) { { const q = e.boss ? 105 : e.r * 1.6; pel(e.x, e.y - e.h * 0.42, q, q, null, '#6fd6ff', 2); } } if (!e.boss && e.hp < e.mhp && (e.elite || e.heavy || Q.glow)) { const w = e.elite ? 70 : e.r * 1.8, y = e.y - e.h - (e.elite ? 40 : 26) - fl - z; prect(e.x - w / 2, y, w, e.elite ? 7 : 5, '#3a2438', OUT); prect(e.x - w / 2, y, w * clamp(e.hp / e.mhp, 0, 1), e.elite ? 7 : 5, e.elite ? '#ff4ad0' : '#ff5a62'); } },
   (a, sh) => { ds(sh, a.x, a.y, 0.9); if (a.k === 'turret') { drawTurret(a); return; } if (a.k === 'sun') { const q = Math.min(1, a.t * 3), u = a.swT > 0 ? 1.08 : 1; ds(bspr('sunfl'), a.x, a.y - 42 * q * u, u * a.face, q * u, Math.sin(G.t * 3) * 0.05 || 0.001); return; } if (a.k === 'snow') { ds(icon('snowman'), a.x, a.y - 26 + (a.swT > 0 ? 3 : 0), 1.05, 1.05 + Math.sin(G.t * 5) * 0.03); return; } X.globalAlpha = a.k === 'clone' ? 0.72 : 1; ds(heroSpr(a.h, a.walk ? 1 + Math.floor(a.walk) % 4 : 0), a.x, a.y, a.face * 0.85, 0.85); drawHeld(a, a.wid, a.x, a.y - 20, 0.62); X.globalAlpha = 1; },
-  (p, sh) => { if (p.rz > 0) { drawRevive(p, sh); return; } const k = p.air > 0 ? Math.sin((1 - p.air / p.airT) * Math.PI) : 0, y = p.y - k * 120; ds(sh, p.x, p.y, 1 - k * 0.4); const col = p.i ? '#5cb4ff' : '#ff8a5a'; pel(p.x, p.y, 23, 11, null, col, 1); if (p.down) { ds(heroSpr(p.h, 0, 2), p.x, p.y - 10, 1, 1, 1.45); if (p.rev > 0) { prect(p.x - 32, p.y - 62, 64, 9, '#3a2438', OUT); prect(p.x - 32, p.y - 62, 64 * p.rev, 9, '#6fe87a'); } return; }
+  (p, sh) => { if (p.rz > 0) { drawRevive(p, sh); return; } if (p.tf || p.gi) { drawGiant(p, sh); return; } const k = p.air > 0 ? Math.sin((1 - p.air / p.airT) * Math.PI) : 0, y = p.y - k * 120; ds(sh, p.x, p.y, 1 - k * 0.4); const col = p.i ? '#5cb4ff' : '#ff8a5a'; pel(p.x, p.y, 23, 11, null, col, 1); if (p.down) { ds(heroSpr(p.h, 0, 2), p.x, p.y - 10, 1, 1, 1.45); if (p.rev > 0) { prect(p.x - 32, p.y - 62, 64, 9, '#3a2438', OUT); prect(p.x - 32, p.y - 62, 64 * p.rev, 9, '#6fe87a'); } return; }
     drawTreeFx(p, 0); const f = p.walk ? 1 + Math.floor(p.walk) % 4 : 0; for (const o of p.tr) { X.globalAlpha = o.t * 2; ds(heroSpr(p.h, 1), o.x, o.y, p.face, 1); } X.globalAlpha = p.inv > 0 && p.hurtT <= 0 && !(p.dashT > 0) && Math.sin(G.t * 40) > 0.3 ? 0.55 : 1; if (p.star > 0 && Q.glow) ds(glow('#ffe14d'), p.x, y - 30, 2 + Math.sin(G.t * 12) * 0.2); if (p.wg > 0) { const al = X.globalAlpha; drawWings(p.x, y, 1.15, Math.min(1, p.wg * 1.5), G.t); X.globalAlpha = al; } if (p.wid2 && !(p.gun > 0)) drawHeld(p.side, p.wid2, p.x - p.face * 25, y - 50 + Math.sin(G.t * 3) * 3, 0.5); const up = Math.sin(p.aim) < -0.6 && WPN[p.wid].k !== '近戰'; if (up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 22, 0.75); let s = heroSpr(p.h, f, p.hurtT > 0 ? 1 : 0); if (p.star > 0) s = tinted('h' + p.h + f, s, '#ffe14d', 0.35); ds(s, p.x, y, p.face, 1); if (!up) drawHeld(p, p.gun > 0 ? 'machinegun' : p.wid, p.x, y - 20, 0.75); X.globalAlpha = 1;
     if (p.shield > 0) { pel(p.x, y - 30, 42, 42, 'rgba(110,205,255,.25)', '#6fd6ff', 1); } if (p.slow > 0) txt('變慢', p.x, y - 98, 14, '#f0eeff');
     drawTreeFx(p, 1); drawOrbs(p); if (skillOn(p, 'orbit')) { const S = p.sk.orbit > 5, n = S ? 6 : 1 + p.sk.orbit, R = 92 * areaMul(p); if (Q !== FXL[0]) wbuf(1, () => { for (let i = 0; i < n; i++) orbTail(p.x, p.y - 22, R, p.orb + i * TAU / n, 0.75, 9, TAIL.bball); }); for (let i = 0; i < n; i++) { const a = p.orb + i * TAU / n; ds(bspr('basketball'), p.x + Math.cos(a) * R, p.y - 22 + Math.sin(a) * R * 0.85, 0.82, 0.82, p.orb * 3); } }
@@ -203,7 +203,7 @@ function drawLabels(vis) {
   const near = o => G.players.some(p => Math.abs(p.x - o.x) < 210 && Math.abs(p.y - o.y) < 170);
   if (OPT.labels) { for (const o of G.props) if (o.lab && !o.bld && vis(o) && near(o) && !G.players.some(p => p.near === o)) txt(o.lab, o.x, o.y + 15, 17, o.k === 'barrel' ? '#ff9a8a' : '#fff'); for (const q of G.picks) if (q.k !== 'item' && q.k !== 'coin' && q.k[0] !== 'x' && vis(q)) txt(PKN[q.k], q.x, q.y + 15, 17, '#fff'); }
   for (const q of G.picks) if (q.k === 'item' && vis(q)) txt(RAR[q.it.r].n + ' ' + BASE[q.it.b].n, q.x, q.y + 18, 17, RAR[q.it.r].c);
-  for (const e of G.en) if (e.elite && vis(e)) txt(e.elite + '的' + e.def.n, e.x, e.y - e.h - 54, 17, '#ff9ae6'); for (const a of G.allies) if (a.k === 'comp') txt('夥伴', a.x, a.y - 80, 17, '#6fe87a'); if (G.players.length > 1) for (const p of G.players) txt((p.i + 1) + 'P', p.x, p.y - 94, 18, p.i ? '#5cb4ff' : '#ff8a5a');
+  for (const e of G.en) if (e.elite && vis(e)) txt(e.elite + '的' + e.def.n, e.x, e.y - e.h - 54, 17, '#ff9ae6'); for (const a of G.allies) if (a.k === 'comp') txt('夥伴', a.x, a.y - 80, 17, '#6fe87a'); if (G.players.length > 1) for (const p of G.players) txt((p.i + 1) + 'P', p.x, p.y - (gBig(p) ? 540 : 94), 18, p.i ? '#5cb4ff' : '#ff8a5a');
   for (const p of G.players) { if (p.down) { txt('倒地!按住 ' + keyName(G.players[1 - p.i] || p).act + ' 救人', p.x, p.y - 94, 19, '#ff6472'); continue; } const o = p.near; if (o) bubble(o.x, o.y - o.h - 26, keyName(p).act, typeof o.verb === 'function' ? o.verb(o) : o.verb, '#fff'); const q = p.nearItem; if (q) { const cur = itemById(SV.eq[p.h][BASE[q.it.b].slot]), d = itemPower(q.it) - (cur ? itemPower(cur) : 0); bubble(q.x, q.y - 62, keyName(p).act, '換上(戰力 ' + (d >= 0 ? '+' : '') + d + ')', d >= 0 ? '#6fe87a' : '#ff8a8a'); } }
 }
 function bubble(x, y, k, s, c) { const kw = Math.max(30, measure(k, 19) + 14), w = kw + measure(s, 19) + 28; X.lineWidth = 3; X.strokeStyle = OUT; rr(X, x - w / 2, y - 20, w, 40, 9, 'rgba(38,28,54,.94)'); rr(X, x - w / 2 + 6, y - 14, kw, 28, 6, '#ffe14d'); txt(k, x - w / 2 + 6 + kw / 2, y + 1, 19, OUT, 0.5, ''); txt(s, x - w / 2 + 15 + kw, y + 1, 19, c, 0, ''); }
