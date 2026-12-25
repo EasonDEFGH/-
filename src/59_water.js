@@ -1,14 +1,8 @@
-// ---------- 水、泡沫、火:很多顆水珠靠在一起,先全部塗深色再塗亮色,就融成一片會流動的水 ----------
+// ---------- 水、泡沫、火:很多條水舌靠在一起,先全部塗深色再塗亮色,就融成一片會流動的水 ----------
 const FLU = { // 外框、暗、中、亮、最亮
   water: ['#1f54a8', '#3c96e8', '#86dafe', '#e6f9ff', '#ffffff'], holy: ['#2a68c0', '#4eb0f4', '#a0e2ff', '#f2fdff', '#ffe98a'], foam: ['#4a86c8', '#9accf2', '#def3ff', '#ffffff', '#ffffff'],
   fire: ['#9a2414', '#ee5420', '#ffa834', '#ffe88a', '#fffbe0'], snow: ['#5a90cc', '#b4dcf6', '#eaf7ff', '#ffffff', '#ffffff'], tomato: ['#7c1424', '#d42a3a', '#ff6a5e', '#ffc4b0', '#ffffff'], scoop: ['#b04a7e', '#ff94c4', '#ffd0e4', '#fff4e4', '#ffffff'],
   wbal: ['#1f54a8', '#3c96e8', '#86dafe', '#e6f9ff', '#ffffff'], eggb: ['#b8741c', '#ffc42e', '#ffe88a', '#fffdf0', '#ffffff'], orbp: ['#5a2f9c', '#a868f0', '#d9b0ff', '#f8ecff', '#ffffff'], eraser: ['#7f8cb0', '#c8d2e8', '#eef2fb', '#ffffff', '#ffffff'] };
-function fluid(S, C) { // S:每 4 個數字一顆:x、y、半徑(低解析度像素)、亮的部分有多大
-  const n = S.length; wPix(); X.globalAlpha = 1; X.fillStyle = C[0]; for (let i = 0; i < n; i += 4) if (S[i + 2] > 1.2) disc(S[i], S[i + 1], S[i + 2] + 1);
-  X.fillStyle = C[1]; for (let i = 0; i < n; i += 4) disc(S[i], S[i + 1], S[i + 2]);
-  X.fillStyle = C[2]; for (let i = 0; i < n; i += 4) { const r = S[i + 2], h = S[i + 3]; if (r > 1 && h > 0.2) disc(S[i] - r * 0.12, S[i + 1] - r * 0.22, r * 0.8 * Math.min(1, h)); }
-  X.fillStyle = C[3]; for (let i = 0; i < n; i += 4) { const r = S[i + 2], h = S[i + 3]; if (r > 1.9 && h > 0.35) disc(S[i] - r * 0.26, S[i + 1] - r * 0.42, r * 0.42 * h); } wBase();
-}
 function tongues(S, C, bg) { // 水舌:頭圓圓的、尾巴尖尖的。每 6 個數字一條:頭 x、y、半徑、亮的部分、尾巴往後多長(x、y)
   const n = S.length; wPix(); X.globalAlpha = 1; for (const [c, m, g, f, u] of [[C[0], 1, 1, 0, 0], [C[1], 1, 0, 0, 0], [C[2], 0.68, 0, 0.16, 0.16], [C[3], 0.36, 0, 0.42, 0.3]]) { if (bg) bg(g ? 0 : m === 1 ? 1 : m > 0.5 ? 2 : 3); X.fillStyle = c; const l = m === 1 ? 1 : m > 0.5 ? 0.74 : 0.42;
     for (let i = 0; i < n; i += 6) { const R = S[i + 2], h = m < 1 ? S[i + 3] : 1, r = R * m * Math.min(1, h) + (R > 1.2 ? g : 0); if (g && R <= 1.2 || r < (m < 1 ? 0.7 : 0.45)) continue; const tx = S[i + 4], ty = S[i + 5], L = Math.hypot(tx, ty) || 1, cx = -tx / L, cy = -ty / L, x = S[i] + cx * R * f, y = S[i + 1] + cy * R * f - R * u; disc(x, y, r); if (L * l > r * 0.8 + 1) { const q = r > 1 ? r * 0.96 : 0.5, k = l * (1 + g / L); ppoly([x - cy * q, y + cx * q, x + tx * k, y + ty * k, x + cy * q, y - cx * q], c); } } } wBase();
@@ -22,7 +16,7 @@ function jetOn(p, key, o) {
   const J = p.jets || (p.jets = {}); let f = J[key]; if (!f || f.t <= 0 || !G.fx.includes(f)) { f = J[key] = { k: 'jet', B: [], em: G.t, ca: o.a, T: 0.7, wt: 0 }; fxAdd(f); } Object.assign(f, o); f.p = p; f.t = f.T; f.on = G.t + o.hold; f.em = Math.max(f.em, G.t - 0.03); return f;
 }
 function jetFeed(f, t) { // 補水珠:時間、起點、方向、多遠、大小亂數、往旁邊偏多少
-  const st = f.st * (Q === FXL[0] ? 1.7 : 1), e = Math.min(t, f.on); if (f.em < t - 0.2) f.em = t - 0.2; while (f.em < e) { f.em += st; f.ca += angDiff(f.ca, f.a) * Math.min(1, st * 24); const s = Math.random(), core = f.mist && s < 0.42, sp = f.mist ? rand(-0.5, 0.5) * f.arc * (core ? 0.45 : 1) : 0, a = f.ca + sp; f.B.push([f.em, f.p.x + f.dx + Math.cos(f.ca) * f.m, f.p.y + f.dy + Math.sin(f.ca) * f.m * 0.8, a, f.L * (f.mist ? (core ? 1 : rand(0.66, 1)) : 1), s, core ? 1 : 0]); }
+  const st = f.st * (Q === FXL[0] ? 1.7 : 1), e = Math.min(t, f.on); if (f.em < t - 0.2) f.em = t - 0.2; while (f.em < e) { f.em += st; f.ca += angDiff(f.ca, f.a) * Math.min(1, st * 24); const s = Math.random(), core = f.mist && s < 0.42, sp = f.mist ? rand(-0.5, 0.5) * f.arc * (core ? 0.45 : 1) : 0, a = f.ca + sp; f.B.push([f.em, f.p.x + f.dx + Math.cos(f.ca) * f.m, f.p.y + f.dy + Math.sin(f.ca) * f.m * 0.8, a, f.L * (f.mist ? (core ? 1 : rand(0.66, 1)) : 1), s, core ? 1 : 0, Math.random()]); }
 }
 function drawJet(f) {
   const t = G.t, z = f.z, W = f.w * ART / 2, C = FLU[f.c], S = [], tw = []; if (z) { if (z.t < z.T - 0.32 && !z.dead) { f.a = f.ca = f.a0 + z.t * 2.7; f.L = (z.q[f.i] || 40) - 14; f.on = t; } f.p = z; } jetFeed(f, t);
@@ -30,11 +24,12 @@ function drawJet(f) {
     let q = (t - b[0]) / T; if (q >= 1) { dead++; f.ex = b[1] + Math.cos(b[3]) * b[4]; f.ey = b[2] + Math.sin(b[3]) * b[4]; f.ea = b[3]; f.et = t; continue; } if (q < 0) q = 0; const s = b[5], c = Math.cos(b[3]), n = Math.sin(b[3]); let d, r, h = 1, w = 0, y = 0;
     if (f.mist) { d = b[4] * (1 - (1 - q) ** 1.6); r = W * (b[6] ? 0.3 + 0.42 * q : 0.17 + 0.62 * q ** 0.8) * (0.62 + 0.6 * s) * (q > 0.6 ? 1 - ((q - 0.6) / 0.4) ** 1.6 : 1); const l = Math.min(d * ART, (f.hot ? 20 : 30) * (1 - q) ** 1.1 + 3); if (f.hot) { h = 1.35 - q * 1.05; y = -34 * q * q; w = Math.sin(b[0] * 31 + q * 7) * 6 * q; } else y = 14 * q * q;
       if (r >= 0.45) { const x = (b[1] + c * d - n * w) * ART + WTX, v = (b[2] + n * d * 0.92 + c * w + y) * ART + WTY; S.push(x, v, r, h, -c * l, -n * l * 0.92 - y * ART * 0.3); if (f.bub && s > 0.78 && r > 2.4 && q > 0.35) tw.push(x, v, 0); } continue; }
-    else { d = b[4] * q; r = W * (0.62 + 0.38 * q) * (0.78 + 0.4 * s) * (q > 0.8 ? 1 - (q - 0.8) * 1.6 * s : 1); w = (Math.sin(b[0] * 24) * 5 + Math.sin(b[0] * 61) * 2.4) * q; y = 9 * q * q; if (s > 0.9) w += (s > 0.95 ? 1 : -1) * W * 2.1 * q, r *= 0.5; }
-    if (r < 0.5) continue; const x = (b[1] + c * d - n * w) * ART + WTX, v = (b[2] + n * d + c * w + y) * ART + WTY; S.push(x, v, r, h); if (f.sp && s > 0.93 && q > 0.12 && q < 0.92) tw.push(x + n * r, v - c * r, (b[0] * 7 + t * 5) % 1 > 0.4 ? 2 : 1); else if (f.bub && s > 0.8 && r > 2.6) tw.push(x, v, 0);
+    // 水管:好幾股水混在一起往前衝,越遠越散開,旁邊甩出水珠,最後一股一股斷掉
+    const e = b[7], fly = e > 0.86, k = s * 2 - 1, H = W / ART; d = b[4] * q * (fly ? 0.62 + 0.36 * s : 1); w = k * H * (0.2 + 0.66 * q) + Math.sin(b[0] * 19 + q * 5) * 3.4 * q; y = 9 * q * q; if (fly) { w += Math.sign(k) * H * 1.7 * q; y = 40 * q * q - 14 * q; }
+    r = W * (fly ? 0.2 : 0.34 + 0.2 * e) * (0.58 + 0.56 * q) * (q > 0.78 ? 1 - (q - 0.78) * (1.6 + 2.4 * s) : 1); if (r < (fly ? 0.95 : 0.5)) continue; const l = Math.min(d * ART, fly ? 4 + 4 * s : 13 + 22 * e), x = (b[1] + c * d - n * w) * ART + WTX, v = (b[2] + n * d + c * w + y) * ART + WTY; S.push(x, v, r, fly || e > 0.26 ? 1 : 0.32, -c * l + n * w * 0.12, -n * l - c * w * 0.12); if (f.sp && s > 0.9 && q > 0.1 && q < 0.94) tw.push(x + n * r, v - c * r, (b[0] * 7 + t * 5) % 1 > 0.4 ? 2 : 1);
   }
-  if (dead) B.splice(0, dead); if (!f.mist && t - f.et < 0.09 && f.et) for (let i = 0; i < 9; i++) { const u = (t * 3.6 + i / 9) % 1, v = Math.floor(t * 3.6 + i / 9), a = f.ea + (hash(i, v, 5) - 0.5) * 4.4, d = W * (0.5 + 3.4 * u * (0.5 + hash(i, v, 7))), r = W * (0.62 - 0.55 * u) * (0.5 + 0.6 * hash(i, 9)); S.push(f.ex * ART + WTX + Math.cos(a) * d, (f.ey + 9) * ART + WTY + Math.sin(a) * d * 0.7 - Math.sin(u * Math.PI) * W * 1.3, r, 1); } // 打到底:往四周濺開
-  if (!S.length) return; (f.mist ? tongues : fluid)(S, C); wPix(); for (let i = 0; i < tw.length; i += 3) { const x = Math.round(tw[i]), y = Math.round(tw[i + 1]); if (tw[i + 2]) twk(x, y, tw[i + 2], C[4]); else { X.fillStyle = C[1]; X.fillRect(x, y - 1, 2, 1); X.fillRect(x - 1, y, 1, 2); X.fillRect(x + 2, y, 1, 2); X.fillRect(x, y + 2, 2, 1); } } wBase();
+  if (dead) B.splice(0, dead); if (!f.mist && t - f.et < 0.09 && f.et) for (let i = 0, m = Q === FXL[0] ? 6 : 11; i < m; i++) { const u = (t * 3.3 + i / m) % 1, v = Math.floor(t * 3.3 + i / m), a = f.ea + (hash(i, v, 5) - 0.5) * 4.8, d = W * (0.3 + 3.6 * u * (0.55 + 0.6 * hash(i, v, 7))), r = W * (0.5 - 0.42 * u) * (0.55 + 0.6 * hash(i, 9)), X0 = Math.cos(a) * d, Y0 = Math.sin(a) * d * 0.7 - Math.sin(u * Math.PI) * W * 1.7, g = 0.92 * (1 - u) ** 0.7; if (r >= 0.95) S.push(f.ex * ART + WTX + X0, (f.ey + 9) * ART + WTY + Y0, r, 1, -X0 * g, -Y0 * g); } // 打到底:往四周濺開
+  if (!S.length) return; tongues(S, C); wPix(); for (let i = 0; i < tw.length; i += 3) { const x = Math.round(tw[i]), y = Math.round(tw[i + 1]); if (tw[i + 2]) twk(x, y, tw[i + 2], C[4]); else { X.fillStyle = C[1]; X.fillRect(x, y - 1, 2, 1); X.fillRect(x - 1, y, 1, 2); X.fillRect(x + 2, y, 1, 2); X.fillRect(x, y + 2, 2, 1); } } wBase();
 }
 // 潑一下:一條條水舌往外衝,尾巴跟著離開手,最後斷成一滴滴
 function splatFx(x, y, a, r, arc, c, o = {}) {
