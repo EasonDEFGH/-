@@ -98,9 +98,11 @@ const OWN = {
     '銀河光圈', '三道大光圈,再加一道綠色光束', { k: '遠程', pat: 'shot', d: 1, cd: 0.44, r: 480, spd: 560, spr: 'ringb', n2: 3, sp: 0.34, sz: 28, sc: 1.25, pierce: 99, kb: 80, also: { k: '遠程', pat: 'beam', d: 1.5, cd: 0.44, r: 460, w: 34, c: '#8fe06a', ev: 2 } }),
   wukong: own_('staff', '金箍棒', '又長又重,一棒打一排', { k: '近戰', pat: 'thrust', d: 1.6, cd: 0.42, r: 196, w: 42, kb: 200 },
     '如意金箍棒', '轉一大圈,還會突然變長戳出去', { k: '近戰', pat: 'spin', d: 1.45, cd: 0.42, r: 160, kb: 180, also: { k: '近戰', pat: 'thrust', d: 2.4, cd: 0.42, r: 340, w: 64, kb: 260, ev: 2 } }),
+  shepherd: own_('crook', '趕羊出擊', '小羊衝出去撞人,撞完自己跑回來', { k: '遠程', pat: 'boom', d: 1.25, cd: 0.7, r: 340, spd: 560, spr: 'sheepb', sz: 27, sc: 0.8, kb: 240, up: 1 },
+    '金角羊王', '一次三隻金角羊,又大又痛', { k: '遠程', pat: 'boom', d: 1.05, cd: 0.62, r: 390, spd: 620, spr: 'ramb', n2: 3, sp: 0.34, sz: 27, kb: 320, up: 1 }),
 };
 const OWNMAX = 4, ownId = (h, ev) => (ev ? 'x_' : 'o_') + h, SIDE = 0.35; // SIDE:副武器的傷害比例
-for (const h in OWN) for (const ev of [0, 1]) { const O = OWN[h]; WPN[ownId(h, ev)] = Object.assign({ art: ev && { priest: 'hose', fisher: 'netw' }[h] || O.art, own: 1, n: ev ? O.en : O.n, t: ev ? O.et : O.t }, ev ? O.b : O.a); }
+for (const h in OWN) for (const ev of [0, 1]) { const O = OWN[h]; WPN[ownId(h, ev)] = Object.assign({ art: ev && { priest: 'hose', fisher: 'netw', shepherd: 'crookg' }[h] || O.art, own: 1, n: ev ? O.en : O.n, t: ev ? O.et : O.t }, ev ? O.b : O.a); }
 const ownLv = p => p.pas && p.pas.own || 0;
 const ownStart = h => SV.lv[h].l >= 25 ? 2 : SV.lv[h].l >= 10 ? 1 : 0; // 角色等級夠高,開場就強化過
 function ownW(p) { // 算出目前的專屬攻擊

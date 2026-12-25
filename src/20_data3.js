@@ -62,6 +62,7 @@ Object.assign(HEROES, {
   vampire: { n: '吸血鬼', like: '近戰', w: 'tclaw', st: { life: 1.2, atk: 0.8 }, u: '血月降臨', ud: '血月升起,腳下的血池跟著你走,一直吸敵人的血', c: '#ff5a7a', cost: 3600 },
   alien: { n: '外星人', like: '遠程', w: 'laser', st: { rng: 12, skd: 10 }, u: '幽浮艦隊', ud: '三台幽浮在場上亂掃光束', c: '#8fe06a', cost: 3600 },
   wukong: { n: '孫悟空', like: '近戰', w: 'spear', st: { atk: 1, mspd: 6 }, u: '定海神針', ud: '三根巨大金箍棒從天上砸下來,最後一根橫著壓垮全場', c: '#ffb52e', cost: 3600 },
+  shepherd: { n: '牧羊人', like: '遠程', w: 'boomerang', st: { hp: 20, kbk: 15 }, u: '山岳巨人', ud: '被雷劈中,變成像山一樣大的巨人!有第二條血,1~4 換成巨人專用的招式,血歸零或時間到就變回人', c: '#8fd06a', cost: 3600 },
 });
 for (const h in HEROES) { HEROES[h].s = 'h_' + h; if (!HEROK.includes(h)) HEROK.push(h); } // 每個職業都有自己的專屬技能
 

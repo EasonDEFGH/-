@@ -43,7 +43,7 @@ function trailDraw(H, hx, hy, L, w, C) { // 從頭往回沿著路線畫一串越
 const tailL = (b, v) => Math.min(b.r >= 22 ? 170 : 92, v * 0.2), tailW = b => b.r >= 22 ? b.r * 0.72 : Math.min(7, b.r * 0.42);
 function shotTail(b) { // 飛得快的東西後面拖一條尖尖的尾巴;越大越粗
   const v = Math.hypot(b.vx, b.vy); if (v < 120 || !b.tp) return; trailDraw(b.tp, b.x, b.y, tailL(b, v), tailW(b), tailC(b));
-  if (b.r >= 22 && chance(0.3)) part(b.x - b.vx / v * b.r + rand(-8, 8), b.y + b.r * 0.6, -b.vx * 0.12 + rand(-50, 50), -rand(20, 120), 0.35, 9, pick(['#fff6e0', '#dcc79c']), 0, 400);
+  if (b.r >= 22 && !b.nd && chance(0.3)) part(b.x - b.vx / v * b.r + rand(-8, 8), b.y + b.r * 0.6, -b.vx * 0.12 + rand(-50, 50), -rand(20, 120), 0.35, 9, pick(['#fff6e0', '#dcc79c']), 0, 400);
 }
 const ZPC = ['#fff', '#3f7bff', '#9fe4ff'];
 function zapPath(P) { // 電流的路線:穿過每個敵人,中間都是圓弧
@@ -66,7 +66,7 @@ function steer(b, a, w, dt) { // 慢慢轉過去,不會一下子硬轉
 }
 const DROPY = { lcross: 66, staffb: 120, icicb: 26, gsword: 70, sundae: 40 }; // 東西的中心離地多高:影子要畫在地上
 function skyTail(l) { // 從天上砸下來的東西:後面一條長長的尖尾巴
-  const w = (/ic|gsword|lcross/.test(l.sp) ? 11 : 26) * l.sc, x = l.x * ART + WTX, y = (l.y - l.z - 20 * l.sc) * ART + WTY, dx = l.x0 - l.x1, dy = l.y0 - l.y1, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, ice = /ic|gsword/.test(l.sp); wPix(); X.globalAlpha = 1; const C = l.tc || (ice ? ['#6fc8ff', '#c8f2ff', '#fff'] : ['#ff9a2e', '#ffe27a', '#fff']); for (const [m, c] of [[1, C[0]], [0.62, C[1]], [0.25, C[2]]]) ppoly([x + uy * w * m * ART, y - ux * w * m * ART, x + ux * 230 * m * ART, y + uy * 230 * m * ART, x - uy * w * m * ART, y + ux * w * m * ART], c); wBase();
+  const w = (/ic|gsword|lcross/.test(l.sp) ? 11 : 26) * l.sc, x = l.x * ART + WTX, y = (l.y - l.z - 20 * l.sc) * ART + WTY, dx = l.x0 - l.x1, dy = l.y0 - l.y1, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, ice = /ic|gsword/.test(l.sp); wPix(); X.globalAlpha = 1; const C = l.tc || (ice ? ['#6fc8ff', '#c8f2ff', '#fff'] : ['#ff9a2e', '#ffe27a', '#fff']); for (const [m, c] of [[1, C[0]], [0.62, C[1]], [0.25, C[2] || '#fff']]) ppoly([x + uy * w * m * ART, y - ux * w * m * ART, x + ux * 230 * m * ART, y + uy * 230 * m * ART, x - uy * w * m * ART, y + ux * w * m * ART], c); wBase();
 }
 function powerUp(p) { // 放大招的起手:腳下一震、光刺炸開、碎光往上衝
   const c = DRC[p.h] || 'gold', C = slP(c); fxAdd({ k: 'spike', x: p.x, y: p.y + 2, r: 92, T: 0.3, s: randi(0, 9), P: C }); ringFx(p.x, p.y, 120, C[2], 0.28, 9); if (nCr() < (Q === FXL[0] ? 3 : 9)) craterAt(p.x, p.y + 4, 74, 0.8); shake(9); fxAdd({ k: 'aura', o: p, T: 0.55, C, s: randi(0, 99) });
@@ -78,7 +78,7 @@ Object.assign(PFXN, { smoke: (x, y) => { puffFx(x, y - 10, 2.3); fxAdd({ k: 'spi
 const VEC1 = { boomx: drawBoom, geyx: FX3.geyx, dust: FX3.dust, puff: FX3.puff }, VEC2 = { spike: FX3.spike, boltx: FX3.boltx, arcx: FX3.arcx, slash: drawSlash, thrust: drawStab, beam: drawBeam, aura: FX3.aura, cut: FX3.cut, gust: FX3.gust, hitx: FX3.hitx, zap: drawZap, tailx: (f, k) => trailDraw(f.H, f.x, f.y, f.L * k, f.w * k ** 0.6, f.C), ring(f, k) { const q = f.r * (1 - k * 0.7); pel(f.x, f.y, q, q * 0.88, null, f.c, Math.max(1, Math.round((f.w * Math.min(1, k * 1.2) + 1) * ART))); } };
 const isVec = f => VEC1[f.k] || VEC2[f.k] && (f.k !== 'ring' || f.c[0] === '#' && f.c.length < 8);
 function drawFxAll(W, H) { let v = G.dr ? 1 : 0; for (const f of G.fx) if (isVec(f)) v = 1; else if (!LOW[f.key]) drawFx(f); if (v) wbuf(1, () => { for (const V of [VEC1, VEC2]) for (const f of G.fx) if (V[f.k] && isVec(f)) V[f.k](f, f.t / f.T); dramaLines(W, H); }); }
-function drawTails() { if (!G.shots.length && !G.lobs.length) return; const all = Q !== FXL[0] && G.shots.length < 90; wbuf(1, () => { for (const b of G.shots) if (!b.dr && (all || b.r >= 22)) shotTail(b); for (const l of G.lobs) if (l.y1 - l.y0 > 300) { if (l.t > 0.02) skyTail(l); } else if (all && l.h) lobTail(l); }); }
+function drawTails() { if (!G.shots.length && !G.lobs.length) return; const all = Q !== FXL[0] && G.shots.length < 90; wbuf(1, () => { for (const b of G.shots) if (!b.dr && (all || b.r >= 22)) shotTail(b); for (const l of G.lobs) if (!l.h && l.y1 - l.y0 > 300) { if (l.t > 0.02) skyTail(l); } else if (all && l.h) lobTail(l); }); }
 function drawSlabs() { if (!STQ.length) return; wbuf(1, () => { for (const f of STQ) f(); }); STQ.length = 0; }
 const GOO = { paint: 1, ink: 1, poison: 1, fire: 1 }; // 地上一灘一灘的東西:一起塗、一次貼
 function drawGoo(vis) { const L = G.zones.filter(z => !z.dr && GOO[z.k] && vis(z, z.big)); if (!L.length) return; wbuf(1, () => { for (const z of L) if (z.k === 'paint' || z.k === 'ink') drawPaint(z); if (L.some(z => z.k === 'poison')) { drawPools(false); drawPools(true); }

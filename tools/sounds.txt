@@ -23,6 +23,29 @@ clk2 0.04 | tck1 0.12 | tck2 0.12 | hrt 0.38 | glt 0.29 | chr 1.6 | las1 0.34 | 
 hole 2.6 | roll 1.5 | pin1 0.72 | pin2 0.6 | pin3 0.69 | wav 2.13 | hyc 0.3 | wjt 3.48 | rsr 1.05 | stm 0.15
 scr 0.28
 
+## 巨人變身的 8 段(src/06_sndgiant.js)
+tch 蓄電 | tlt 落雷 | tnk 大爆炸 | tas 石頭拼起來 | ts1、ts2 腳步和重踩 | tro 大吼 | tbk 石頭掉下來
+- 雷:rain-long-thunder(真的雷雨錄音)、misc-sfx-pack 的 LightningStrike、150-combat-sound-effects 的 Lightning Spell Impact
+- 爆炸:action-gameshmup-sfx-pack 的 Explosion1 和 3、battle-at-sea 的 ship_destroyed_short、chunky-explosion、metal-clang-explosions-zing 的 explosion-fuzzy1、rumble-fx、low-rumbling
+- 石頭和腳步:cave-in、80-cc0-rpg-sfx 的 stones、impact-sounds 的 impactMining、37-hitspunches、35-wooden-crackshitsdestructions 的 impactwood、ChrisWu132/game-sfx 的 ground_slam-1
+- 大吼:big-scary-troll-sounds 和 bear-growls,疊起來再調低;沒有用任何動畫或遊戲的原音
+
+## 第三批角色和 8 招新通用技能的 62 段(src/06_sndnew.js,共 59 秒):名字 秒數
+dkw1 0.42 | dkw2 0.43 | ecl 1.95 | hnd 0.62 | bnr1 0.35 | bnr2 0.55 | bns 0.35 | gho1 0.6 | gho2 0.57 | ghr 1.91 | ghb 1.59 | wha 2.53
+swr 1.27 | jly 0.37 | bbw 0.61 | spL 1.9 | stm1 0.4 | stm2 1.04 | tsv 1.45 | chg 1.83 | pst 0.48 | wrp 0.92 | tlp 0.37 | dsc 0.43
+gal 2.3 | imp 0.6 | nov 1.99 | isp 0.36 | ilc 0.93 | aur 2.35 | icc 0.47 | ish 1.57 | wgl 0.98 | frg1 0.43 | frg2 0.39 | cau 1.18
+snk1 0.43 | snk2 0.49 | eye 1.12 | pet 0.88 | ray 0.59 | rbp 0.17 | chu 1.12 | gbm 2.6 | pls1 0.26 | pls2 0.25 | drn 0.94 | anG 1.34
+hmr1 0.37 | hmr2 0.37 | spr 0.67 | rai 1.92 | typ 2.65 | nws 0.9 | wom 0.45 | woo 0.77 | msh 0.37 | spo 0.44 | drc 0.4 | gys 1.24
+alc 1.1 | but 0.88
+- 鬼和骷髏:ghost-monster-voice-moaning-growling(qubodup)、ghost-breath、bones-rattle、deep-bone-crackbreak-sfx、t-rex-calls、big-scary-troll-sounds、80-cc0-creature-sfx 的 howl、monster-snarls
+- 蒸汽和火車:steam_whistle、steamboat-engine-sound、fantasy-sound-effects-tinysized-sfx 的 compressed-air-spray、cooking
+- 打鐵:blacksmiths-hammer、hammer-on-anvil、metal-hammer-hit、various-sound-effects 的 clang_metal
+- 冰:75-cc0-breaking-falling-hit-sfx、ice-breakingshattering、150-combat-sound-effects 的 Ice Spell Impact、sound-effects-from-monster-rpg-2 的 ice1
+- 水和天氣:amb-rain-loop-2、rain、wind、gust、ocean_wave、water_flow、bubble-sound-effects、war-on-water-sndfx 的 shipsink、tiny-naval-battle-sounds-set 的 WaterSurfaceExplosion01
+- 動物:frog、mutant-frog、alien-sounds-0 的 alien_hiss(蛇)、baby-animals-sounds-pack(小火龍)、ogazuhl-sound-effects 的 goblin_giggle 和 5-pillager-sounds 的 witch_giggles(女巫的笑聲)
+- 其他:teleport(fins)、various-sound-effects-0 的 snd_warp_in、electricity-game-sound-pack 的 charge、balloon-sounds、tree-creaking、80-cc0-creture-sfx-2 的 slime、80-cc0-rpg-sfx 的 stones、35-wooden-crackshitsdestructions、sound-effects-mini-pack15 的 Explosion1
+- 鯨魚的歌聲、日蝕、銀河、極光、超新星、機器人的嗶嗶聲、新聞片頭是程式合成的
+
 ## 製作時用到或試過的素材包(都是 CC0)
 - zuujis-cc0/opengameart-sound-effect:150-combat-sound-effects、drawing-with-chalk、gem-collect-sfx
 - zuujis-cc0/opengameart-sound-effect-10:100-cc0-metal-and-wood-sfx、100-cc0-sfx、202-more-sound-effects、30-weird-cc0-sfx、40-cc0-water-splash-slime-sfx、50-cc0-sci-fi-sfx、58-random-sound-effects、60-cc0-sci-fi-sfx、75-cc0-breaking-falling-hit-sfx、80-cc0-creature-sfx、80-cc0-creture-sfx-2、80-cc0-rpg-sfx、baoding-balls、big-scary-troll-sounds、camera、gunshots、haydenwoffle-sfx-dump、misc-sfx-pack、monster-snarls、ogazuhl-sound-effects、sound-effects-for-oh-gully、sound-effects-mini-pack15、sound-effects-pack、sound-effects-pack-2、soundpack-02、soundpack-04、ufo-beam、various-sound-effects-pack-1、water-drops

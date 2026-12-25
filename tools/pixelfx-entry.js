@@ -78,6 +78,24 @@ import * as chesto from 'pixelfx/fx/pickups/chest-open';
 import * as egg from 'pixelfx/fx/spawn/egg-hatch';
 import * as stars from 'pixelfx/fx/party/star-rating';
 import * as xslash from './fx-xslash.js';
+// ---- 第三批:新角色和新技能用的,都是之前沒用過的特效 ----
+import * as eclipse from 'pixelfx/fx/shadow/eclipse';
+import * as abyss from 'pixelfx/fx/ocean/abyss-whirlpool';
+import * as wspl from 'pixelfx/fx/water/splash';
+import * as wgey from 'pixelfx/fx/water/geyser';
+import * as piston from 'pixelfx/fx/steampunk/piston-slam';
+import * as clockp from 'pixelfx/fx/steampunk/clockwork-portal';
+import * as worm from 'pixelfx/fx/cosmic/wormhole';
+import * as plasx from 'pixelfx/fx/explosions/plasma-explosion';
+import * as ispk from 'pixelfx/fx/ice/ice-spikes';
+import * as frog from 'pixelfx/fx/critters/frog';
+import * as thclap from 'pixelfx/fx/lightning/thunderclap';
+import * as spore from 'pixelfx/fx/nature/spore-burst';
+import * as ghosty from 'pixelfx/fx/critters/ghost';
+import * as bfly from 'pixelfx/fx/critters/butterfly';
+import * as fbreath from 'pixelfx/fx/fire/fire-breath';
+import * as typhoon from './fx-typhoon.js';
+import * as galaxy from './fx-galaxy.js';
 const ramp = (a, b, c, d) => ['#120c1c', a, b, c, d, '#fff4d8', '#ffffff', '#ffffff'];
 export const LIST = {
   boomM: [small, { size: 1 }, 0, 1.35, 15], boomS: [small, { size: 0.65, seed: 3 }, 0, 1.05, 15], crit: [crit, {}, 0, 0.55, 20], strike: [strike, {}, 0.7, 1.8, 15],
@@ -99,6 +117,11 @@ export const MORE = {
   tesla: [tesla, {}, 0, 2.4, 12, 1], holyp: [holyp, {}, 0.45, 2.9, 12], dshield: [dshield, {}, 0, 2.4, 10, 1], feather: [feather, {}, 0, 2.2, 12], bloom: [bloom, {}, 0.1, 3.1, 12], root: [root, {}, 0.05, 1.95, 12],
   blizz: [blizz, {}, 0, 2, 12, 1], fring: [fring, {}, 0.1, 1.3, 15], ftorn: [ftorn, {}, 0, 2, 12, 1, 112], tstop: [tstop, {}, 0.05, 2.75, 10], sfall: [sfall, {}, 0, 2.1, 14], rune: [rune, {}, 0, 4, 8, 1], mana: [mana, {}, 0, 1.4, 14],
   fwb: [fwb, {}, 0.35, 2.4, 12], pow: [pow, {}, 0, 0.85, 14], upper: [upper, {}, 0, 0.55, 20], claw: [claw, {}, 0, 0.45, 20], spins: [spins, {}, 0, 0.6, 20], dagger: [dagger, {}, 0, 0.8, 18], hex: [hex, {}, 0.2, 2.95, 12],
+  eclip: [eclipse, {}, 0, 4, 7, 1], 
+  abyss: [abyss, {}, 0, 3, 11, 1], wspl: [wspl, {}, 0.2, 1.7, 14], wgey: [wgey, {}, 1.35, 4.1, 13], piston: [piston, {}, 0.1, 2.2, 14], clockp: [clockp, {}, 0, 4, 8, 1],
+  worm: [worm, {}, 0, 3, 10, 1], galaxy: [galaxy, {}, 0, 2.4, 12, 1], plasx: [plasx, {}, 0, 1.4, 20],
+  ispk: [ispk, { reach: 34, height: 46 }, 0.1, 2.5, 14], frog: [frog, {}, 0, 2.6, 10, 1], thclap: [thclap, {}, 0.05, 0.75, 20],
+  spore: [spore, {}, 0, 2.9, 12], ghosty: [ghosty, { hover: 0 }, 0, 2.4, 10, 1], bfly: [bfly, {}, 0, 3.2, 10, 1], fbreath: [fbreath, {}, 0, 1.5, 14, 1], typhoon: [typhoon, {}, 0, 1.5, 12, 1],
   hack: [hack, {}, 0, 2.4, 10, 1], cshield: [cshield, {}, 0, 2.4, 10, 1], glitch: [glitch, {}, 0, 0.75, 16], neon: [neon, {}, 0, 0.5, 20], tractor: [tractor, {}, 0, 3, 10, 1], chesto: [chesto, {}, 0.7, 3.3, 12], egg: [egg, {}, 1.55, 3, 12], stars: [stars, {}, 0.5, 2.8, 12],
 };
 export { createFrame, clearFrame, createFx, composite };

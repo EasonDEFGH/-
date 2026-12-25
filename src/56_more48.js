@@ -102,7 +102,7 @@ function onHit48(e, d, p, o, cr) {
 }
 function tsuBoom(e, p) { const x = e.x, y = e.y; later(0.04, () => { boomFx(x, y, 74); hitC(x, y, 74, p.s.atk * 1.5, p, { nc: 1, ts: 1, kb: 120 }); }); }
 function onKill48(e, p) {
-  const s = p.s; if (s.tr.hitrun) p.hrT = 2; if (s.tr.ultk) p.ult = Math.max(0, p.ult - 0.15 * s.tr.ultk); if (s.sp.has('ghost') && chance(0.15)) shoot(p, e.x, e.y - 20, rand(0, TAU), 300, { d: s.atk * 1.5, sp: 'ghostb', r: 13, home: 9, pierce: 1, life: 2.2, up: 1 });
+  const s = p.s; if (s.tr.hitrun) p.hrT = 2; if (p.gi || p.tf) gOnKill(p); else if (s.tr.ultk) p.ult = Math.max(0, p.ult - 0.15 * s.tr.ultk); if (s.sp.has('ghost') && chance(0.15)) shoot(p, e.x, e.y - 20, rand(0, TAU), 300, { d: s.atk * 1.5, sp: 'ghostb', r: 13, home: 9, pierce: 1, life: 2.2, up: 1 });
   if (s.sp.has('elite') && e.elite && G.run) dropItem(e.x - 30, e.y, 1);
 }
 const trait48 = p => { const t = p.s.tr; return (t.skst && p.skT > 0 ? 12 * t.skst : 0) + (t.luckd ? Math.min(16, p.s.luck * 0.2) * t.luckd : 0) + (p.coT > 0 ? 12 * pas(p, 'coinp') : 0) + (p.s.sp.has('goldh') ? Math.min(20, Math.floor(SV.coins / 200)) : 0); };

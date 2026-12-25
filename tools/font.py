@@ -16,7 +16,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'src')
-SKIP = ('05_pixelfx.js', '06_sndbank.js', '08_font.js')
+SKIP = ('05_pixelfx.js', '06_sndbank.js', '06_sndgiant.js', '08_font.js')
 
 
 def used():
