@@ -5,7 +5,7 @@ function nearestPlayer(x, y) { let b = null, bd = 1e12; for (const p of G.player
 const ELC = { fire: '#ff8a2a', ice: '#9ce8ff', thunder: '#ffe14d', poison: '#8ff04a' };
 function hitEnemy(e, d, p, o = {}) { const u = UC; UC = null; hitEnemy1(e, d, p, o); UC = u; } // 打中時觸發的被動不算大招的一部分
 function hitEnemy1(e, d, p, o) {
-  if (e.dead || !p) return 0;
+  if (e.dead || !p) return 0; if (SCX && TREEND.has(SCX) && !o.own) return pushOnly(e, p, o);
   const s = p.s, big = e.boss || e.elite;
   if (s.sp.has('rage') && p.hp < s.hp * 0.5) d *= 1.35; if (big && s.sp.has('giant')) d *= 1.3; if (e.shieldT > 0) d *= 0.3; if (e.frogT > G.t) d *= 1.5;
   if (!o.dot) { const q = e.hp / e.mhp; d *= 1 + ((big ? s.boss : 0) + (q < 0.3 ? s.exec : q > 0.9 ? s.first : 0) + (p.mx || p.my ? s.run : s.stand) + s.low * (1 - clamp(p.hp / s.hp, 0, 1)) + traitDmg(p) + dmg48(e, p, o)) / 100; d *= treeMul(p); d = treeDmg(e, d, p, o, big); }

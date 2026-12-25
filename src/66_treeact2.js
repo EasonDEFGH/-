@@ -1,4 +1,4 @@
-// ---------- 技能樹「招式」頁:攻擊系 12 招 ----------
+// ---------- 技能樹招式:攻擊 12 招 ----------
 const bladeArc = (x, y, R, a, len, sq, C, w, front, n = 16) => { // 繞圈的刀光:尾巴越來越細;front:只畫前面或後面那半圈
   let P = []; const out = []; for (let i = 0; i <= n; i++) { const b = a - len * i / n, on = Math.sin(b) > 0 === !!front; if (on) P.push([x + Math.cos(b) * R, y + Math.sin(b) * R * sq, i / n]); if (!on || i === n) { if (P.length > 1) out.push(P); P = []; } }
   for (const L of out) { const Q0 = L.flatMap(q => [q[0], q[1]]), u0 = L[0][2], u1 = L[L.length - 1][2]; for (const [m, c] of [[1, C[2]], [0.62, C[1]], [0.26, C[0]]]) ribbon(Q0, u => Math.max(0.2, w * m * (1 - lerp(u0, u1, u)) ** 0.8), c); }

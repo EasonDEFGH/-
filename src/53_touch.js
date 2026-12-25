@@ -14,7 +14,7 @@ function touchStart(e) {
   e.preventDefault(); initAudio(); if (!TOUCH) { TOUCH = true; resize(); }
   for (const t of e.changedTouches) {
     const q = touchHud(t), o = { sx: q.x, sy: q.y };
-    if (G.ui) { o.ui = 1; mousePos(t); mouse.moved = true; TCH.set(t.identifier, o); continue; }
+    if (G.ui) { o.ui = 1; mousePos(t); mouse.moved = true; o.uy = mouse.y; TCH.set(t.identifier, o); continue; }
     let b = null, bd = 1e9; for (const c of TBTN) { const d = Math.hypot(c.x - q.x, c.y - q.y) - c.r; if (d < 10 && d < bd) { bd = d; b = c; } }
     if (b) { o.k = b.k; delete TV[b.k]; if (!keys[b.k]) pressed[b.k] = true; keys[b.k] = true; }
     else if (q.x < VW / hudScale() * 0.5 && !JOY) { o.joy = 1; JOY = { bx: q.x, by: q.y, x: 0, y: 0 }; }
@@ -25,7 +25,7 @@ function touchMove(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
     const o = TCH.get(t.identifier); if (!o) continue; const q = touchHud(t), dx = q.x - o.sx, dy = q.y - o.sy;
-    if (o.ui) { if (Math.abs(dy) > 60) { mouse.wheel -= Math.sign(dy); o.sy = q.y; o.drag = 1; } else if (Math.hypot(dx, dy) > 30) o.drag = 1; }
+    if (o.ui) { mousePos(t); if (o.drag) mouse.pan = (mouse.pan || 0) + o.uy - mouse.y; if (o.drag || Math.abs(o.uy - mouse.y) > 14) { o.uy = mouse.y; } if (Math.abs(dy) > 60) { mouse.wheel -= Math.sign(dy); o.sy = q.y; o.drag = 1; } else if (Math.hypot(dx, dy) > 30) o.drag = 1; }
     else if (o.joy && JOY) { let x = q.x - JOY.bx, y = q.y - JOY.by; const l = Math.hypot(x, y), R = 72; if (l > R) { JOY.bx += x * (1 - R / l); JOY.by += y * (1 - R / l); x *= R / l; y *= R / l; } JOY.x = x / R; JOY.y = y / R; }
     else if (o.k && isAimKey(o.k)) { const l = Math.hypot(dx, dy); if (l > 16) { const m = Math.min(1, l / 100) / l; TV[o.k] = { x: dx * m, y: dy * m }; } o.cancel = onCancelBtn(q); }
   }

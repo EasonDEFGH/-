@@ -21,10 +21,10 @@ const backBtn = (x = 1080, y = 30, label = '返回') => btn('back', x, y, 150, 4
 const foot = s => txt(s, 640, 700, 17, '#fff');
 function uiInput() {
   const I = ui.items; if (!I.length) return; let f = I.find(i => i.id === ui.focus); if (!f) { f = I.find(i => i.id === ui.want) || I[0]; ui.focus = f.id; }
-  if (mouse.moved) { const h = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h).pop(); if (h && h.id !== ui.focus) { ui.focus = h.id; ui.hov = 1; f = h; sfx('ui'); } }
+  if (mouse.moved) { const h = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h && !(i.c0 > mouse.y || i.c1 < mouse.y)).pop(); if (h && h.id !== ui.focus) { ui.focus = h.id; ui.hov = 1; f = h; sfx('ui'); } }
   if (ui.t < 0.12) return; const D = anyPressed(UIK.left) ? [-1, 0] : anyPressed(UIK.right) ? [1, 0] : anyPressed(UIK.up) ? [0, -1] : anyPressed(UIK.down) ? [0, 1] : null;
   if (D) { let b = null, bs = 1e9; const cx = f.x + f.w / 2, cy = f.y + f.h / 2; for (const i of I) { if (i === f) continue; const gx = D[0] > 0 ? i.x - (f.x + f.w) : D[0] < 0 ? f.x - (i.x + i.w) : Math.max(0, i.x - (f.x + f.w), f.x - (i.x + i.w)), gy = D[1] > 0 ? i.y - (f.y + f.h) : D[1] < 0 ? f.y - (i.y + i.h) : Math.max(0, i.y - (f.y + f.h), f.y - (i.y + i.h)); const m = D[0] ? gx : gy, s = D[0] ? gy : gx; if (m < -6) continue; const q = m + s * 3 + Math.abs(D[0] ? i.y + i.h / 2 - cy : i.x + i.w / 2 - cx) * 0.25; if (q < bs) { bs = q; b = i; } } if (b) { ui.focus = b.id; ui.hov = 0; sfx('ui'); } }
-  let go = null; if (anyPressed(UIK.ok)) go = I.find(i => i.id === ui.focus); if (mouse.click) go = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h).pop() || go;
+  let go = null; if (anyPressed(UIK.ok)) go = I.find(i => i.id === ui.focus); if (mouse.click) go = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h && !(i.c0 > mouse.y || i.c1 < mouse.y)).pop() || go;
   if (go) { sfx('ok'); go.fn(); return; } if (anyPressed(UIK.back)) { const b = I.find(i => i.id === 'back'); if (b) b.fn(); }
 }
 function uiSpace() { TK = PX * US; X.setTransform(PX * US, 0, 0, PX * US, PX * UX, PX * UY); }
@@ -208,7 +208,7 @@ function stockMerchant(o) {
   if (o.goods) return; const lv = G.run.lv, k = 1 + lv * 0.45, c = v => Math.round(v * k * (1 - treeLv('shopd') * 0.03) / 5) * 5, g = (i, n, d, cost, fn) => ({ i, n, d, c: cost, fn }), its = [0, 1].map(j => makeItem(lv, { min: 1 + j, luck: 25 }));
   o.goods = [g('food', '大雞腿', '全隊回復全部生命', c(35), () => { for (const p of G.players) { if (p.down) reviveP(p, 1); heal(p, p.s.hp); } sfx('heal'); }), g('book', '技能書', '馬上多選一次技能', c(75), () => { G.run.pend++; G.run.ask = 1; toast('離開商店後可以選技能', '#6fe87a'); })].concat(its.map(it => ({ it, n: BASE[it.b].n, d: RAR[it.r].n + SLOTN[BASE[it.b].slot] + ',' + statStr(...itemStats(it)[0]), c: Math.round(buyValue(it) * 0.7 / 5) * 5, fn: () => { if (addItem(it)) G.run.items.push(it); } })), [G.players.length > 1 ? g('dice', '骰子', '重抽技能次數 +3', c(25), () => { G.run.reroll += 3; }) : g('revive', '復活愛心', '多一次復活機會', c(90), () => { G.run.lives++; })]);
 }
-function drawUI() { ui.items = []; uiSpace(); const f = P[G.ui]; if (f) f(); if (G.ui && G.ui !== 'levelup') uiInput(); }
+function drawUI() { ui.items = []; uiSpace(); const f = P[G.ui]; if (f) f(); if (G.ui && G.ui !== 'levelup') uiInput(); mouse.pan = 0; }
 
 // ---------- 遊戲中的畫面資訊 ----------
 function gauge(x, y, w, h, k, c, bg = '#241c34') { const u = upx(), n = Math.round((w / u - 2) * clamp(k, 0, 1)); pbox(x, y, w, h, 1, bg, OUT); if (n > 0) { pbox(x + u, y + u, n * u, h - u * 2, 0, c, null, 0, 1, 1); if (n > 2 && k < 1) { X.fillStyle = 'rgba(255,255,255,.45)'; X.fillRect(x + n * u, y + u, u, Math.round(h / u - 2) * u); } } }

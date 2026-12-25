@@ -3,7 +3,7 @@ CONEC.wind = ['#a8dcf0', '#dff4ff', '#ffffff']; CONEC.hot = ['#ff9ac8', '#ffd0e4
 const FLIP = { lion: 1, chicken: 1, beeb: 1, hawk: 1, scooter: 1, tiger: 1, pcar: 1, catb: 1, rabbit: 1, bdino: 1, sheepb: 1, ramb: 1 }; // 往左飛時要左右翻轉的圖
 WPN.sunf = { n: '向日葵', k: '遠程', pat: 'shot', d: 0.62, cd: 0.42, r: 460, spd: 640, spr: 'seedb', sz: 10, sc: 1.5, st: ['atk', 0], t: '' }; WPN.sunf2 = Object.assign({}, WPN.sunf, { n2: 3, sp: 0.2, d: 0.55 });
 // 共用的小工具
-const hitC = (x, y, r, d, p, o) => { eachNear(x, y - 8, r, e => { hitEnemy(e, d, p, Object.assign({ np: 1, a: Math.atan2(e.y - y, e.x - x) }, o)); }); hitProps(x, y, r * 0.7, p); }; // 圓形範圍
+const hitC = (x, y, r, d, p, o) => { eachNear(x, y - 8, r, e => { hitEnemy(e, d, p, Object.assign({ np: 1, a: Math.atan2(e.y - y, e.x - x) }, o)); }); const c = SCX; if (TREEND.has(c)) SCX = null; hitProps(x, y, r * 0.7, p); SCX = c; }; // 圓形範圍
 const hitL = (x, y, a, L, w, d, p, o) => { const c = Math.cos(a), s = Math.sin(a); eachNear(x + c * L / 2, y + s * L / 2, L / 2 + 20, e => { const dx = e.x - x, dy = e.y - e.h * 0.35 - y, u = dx * c + dy * s; if (u > -10 && u < L + e.r && Math.abs(-dx * s + dy * c) < w / 2 + e.r) hitEnemy(e, d, p, Object.assign({ np: 1, a }, o)); }); for (let i = 40; i < L; i += 60) hitProps(x + c * i, y + s * i, 14, p); }; // 一直線
 const foes = (x, y, r, n) => G.en.filter(e => !e.dead && !e.under && Math.hypot(e.x - x, e.y - y) < r).sort(() => Math.random() - 0.5).slice(0, n);
 const drawAt = (p, o, r) => o.P || dense(p, r); // 瞄準點:自己指的位置,或敵人最多的地方
