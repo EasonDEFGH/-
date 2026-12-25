@@ -21,7 +21,7 @@ function pix(s, kx, ky, rot = 0) { // kx, ky:每個邏輯單位要變成幾個�
   if (!s.px || s.pg !== pixGen) { s.px = new Map(); s.pg = pixGen; } let p = s.px.get(key); if (p) return p;
   if (s.base) { // 染色版
     const b = pix(s.base, kx, ky, rot); if (!b.c) return NOPIX; const { w, h } = b, g = tmpG; if (tmpC.width < w || tmpC.height < h) { tmpC.width = Math.max(tmpC.width, w); tmpC.height = Math.max(tmpC.height, h); }
-    g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(b.c, b.x, b.y, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = s.ta; if (s.tint === 'stone') stoneTint(g, w, h); else { g.fillStyle = s.tint; g.fillRect(0, 0, w, h); } p = SPA.put(w, h, (q, x, y) => q.drawImage(tmpC, 0, 0, w, h, x, y, w, h)); p.ox = b.ox; p.oy = b.oy;
+    g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(b.c, b.x, b.y, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = s.ta; if (s.tint === 'stone') stoneTint(g, w, h); else if (s.tint === 'steel') steelTint(g, w, h); else { g.fillStyle = s.tint; g.fillRect(0, 0, w, h); } p = SPA.put(w, h, (q, x, y) => q.drawImage(tmpC, 0, 0, w, h, x, y, w, h)); p.ox = b.ox; p.oy = b.oy;
   } else p = pixelize(s, ix / 40, iy / 40, r * TAU / ROT);
   if (s.pg !== pixGen) { s.px = new Map(); s.pg = pixGen; } s.px.set(key, p); return p;
 }
@@ -29,6 +29,10 @@ const STONEC = [[58, 54, 68], [112, 108, 110], [156, 152, 144], [196, 192, 180],
 function stoneTint(g, w, h) { // 變成石像:顏色換成石頭的灰階,再加上裂縫
   const im = g.getImageData(0, 0, w, h), d = im.data; for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 20) { const L = d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11, c = STONEC[L < 48 ? 0 : L < 92 ? 1 : L < 140 ? 2 : L < 200 ? 3 : 4]; d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 255; }
   for (const [x0, y0, y1, m] of [[0.36, 0.2, 0.6, 5], [0.66, 0.42, 0.86, 4]]) for (let y = Math.floor(h * y0); y < h * y1; y++) { const x = Math.round(w * x0 + Math.abs((y * 1.35) % (m * 2) - m) - m / 2), j = (y * w + x) * 4; if (d[j + 3]) { d[j] = 74; d[j + 1] = 70; d[j + 2] = 82; } } g.putImageData(im, 0, 0);
+}
+const STEELC = [[40, 52, 92], [84, 112, 160], [138, 172, 212], [196, 222, 244], [255, 255, 255]];
+function steelTint(g, w, h) { // 變成鋼鐵:亮亮的藍灰色,加一道斜斜的反光
+  const im = g.getImageData(0, 0, w, h), d = im.data; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; if (d[j + 3] < 21) continue; const L = d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11; let q = L < 44 ? 0 : L < 96 ? 1 : L < 156 ? 2 : 3; const s = (x + y) % 23; if (q && s < 3) q = 4; else if (q && s > 19) q = Math.min(3, q + 1); const c = STEELC[q]; d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 255; } g.putImageData(im, 0, 0);
 }
 function pixelize(s, kx, ky, a) {
   const ca = Math.cos(a), sa = Math.sin(a); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -102,7 +106,7 @@ function drawNum(n) { if (/^[\d+\-.]+$/.test(n.s)) { const c = digits(n.s, n.c),
 const FXC = {}, FXOWN = {}; for (const k of ['hole', 'puddle', 'dark', 'potion', 'geyser', 'root', 'inkc', 'nova', 'frost']) delete PFX.LIST[k]; { const m = PFX.LIST.strike[0]; PFX.LIST.strike = [m, {}, 0.73, 1.23, 24]; PFX.LIST.strike2 = [m, { seed: 11 }, 0.73, 1.23, 24]; const L = PFX.LIST; L.slam = [L.slam[0], { reach: 50 }, 0, 0.65, 20]; L.slamL = [L.slamL[0], { reach: 92, seed: 9 }, 0, 0.75, 20]; L.poof = [L.poof[0], {}, 0, 0.5, 20]; L.crit = [L.crit[0], {}, 0, 0.5, 20]; } let fxJobs = Object.keys(PFX.LIST), fxJ = null; // FXOWN:專用特效各自的圖集,換角色時可以整個釋放
 const FXHERO = { magician: ['confetti', 'hearts'], rocker: ['disco', 'notes'], engineer: ['cog'], samurai: ['xslash'], miner: ['gold'], pirate: ['lock'], painter: ['rainbow'], icecream: ['snowf'], tamer: ['leaf'], photo: ['sun', 'emoji'], reaper: ['reap', 'souls'] }, FXBOSS = { zking: ['hand'], pking: ['wail'], frost: ['icecry'], kraken: ['tent', 'whirl', 'inkc'], cake: ['confetti'], mecha: ['lock', 'emp'], pharaoh: ['gold'], flora: ['leaf'], roc: ['feather'], overlord: ['emp'] }; let fxSt = -1;
 function needFx(stage = fxSt) { fxSt = stage; // 準備這一場會用到的特效,用不到的釋放掉
-  const want = new Set(); for (const h of SV.coop ? SV.p : [SV.p[0]]) for (const k of FXHERO[h] || []) want.add(k); if (SV.coop) want.add('hearts'); for (let i = 0; i < (SV.coop ? 2 : 1); i++) for (const s of SV.tsl[i]) for (const k of FXTREE[s] || []) want.add(k); for (const p of G.players) for (const s in p.sk) for (const k of FXSKILL[s] || []) want.add(k);
+  const want = new Set(); for (const h of SV.coop ? SV.p : [SV.p[0]]) for (const k of FXHERO[h] || []) want.add(k); if (SV.coop) want.add('hearts'); for (let i = 0; i < (SV.coop ? 2 : 1); i++) for (const s of SV.tsl[i]) for (const k of FXTREE[s] || []) want.add(k); for (const s in FXPAS) if (SV.tree[s]) for (const k of FXPAS[s]) want.add(k); for (const p of G.players) for (const s in p.sk) for (const k of FXSKILL[s] || []) want.add(k);
   for (const b in FXBOSS) if (stage === 'all' || stage >= 0 && STAGES[stage].boss === b) for (const k of FXBOSS[b]) want.add(k);
   for (const k in FXOWN) if (!want.has(k)) { for (const q of FXOWN[k].pages) q.c.width = q.c.height = 0; delete FXOWN[k]; delete FXC[k]; if (fxJ && fxJ.k === k) fxJ = null; }
   fxJobs = fxJobs.filter(k => PFX.LIST[k] || want.has(k)); for (const k of want) if (!FXC[k] && !fxJobs.includes(k)) fxJobs.push(k); if (G.fx.length) G.fx = G.fx.filter(f => f.k !== 'pfx' || FXC[f.key]);
@@ -112,7 +116,7 @@ function bakeFx(ms) {
   while (fxJobs.length && performance.now() < end) {
     if (!fxJ) { const k = fxJobs[0], [m, o, t0, t1, fps, loop, keep] = PFX.LIST[k] || PFX.MORE[k], [w, h] = m.meta.size, [ox, oy] = m.meta.origin; fxJ = { k, w, h, ox, oy, fps, loop, keep: keep || 0, wait: t0, n: Math.round((t1 - t0) * fps), f: PFX.createFrame(w, h), u: new ImageData(w, h), fx: PFX.createFx(m, Object.assign({ x: ox, y: oy }, o)), fr: [] }; if (PFX.MORE[k]) fxJ.at = FXOWN[k] = atlas(512, 0); }
     const J = fxJ; if (J.wait > 0) { const d = Math.min(0.1, J.wait); J.fx.update(d); J.wait -= d; if (J.wait < 1e-6) J.wait = 0; continue; }
-    J.fx.update(1 / J.fps); PFX.clearFrame(J.f); J.fx.draw(J.f); PFX.composite(J.f, J.u.data, null); J.fr.push(cropFx(J)); if (BOOMK[J.k] || J.k === 'slam') boomTint(J);
+    J.fx.update(1 / J.fps); PFX.clearFrame(J.f); J.fx.draw(J.f); PFX.composite(J.f, J.u.data, null); if (TINTK[J.k]) fireTint(J.u.data, BMP[TINTK[J.k]]); J.fr.push(cropFx(J)); if (BOOMK[J.k] === 1 || J.k === 'slam') boomTint(J);
     if (J.fr.length >= J.n) { FXC[J.k] = { fr: J.fr, fps: J.fps, loop: J.loop, T: J.n / J.fps }; if (J.tb) { FXC[J.k + '_b'] = Object.assign({}, FXC[J.k], { fr: J.tb }); } fxJobs.shift(); fxJ = null; }
   }
 }
@@ -123,7 +127,12 @@ const PUFC = [[255, 255, 255], [240, 247, 255], [216, 230, 255], [184, 205, 240]
 const BOLTK = { strike: 1, strike2: 1 }; // 落雷:留下閃電和貼著它的藍光,大片的霧、地上的黑線都拿掉(地面改用砸裂的坑)
 const PISC = [[52, 46, 78], [98, 106, 150], [160, 172, 206], [236, 242, 252]]; // 蒸汽活塞的鐵:深灰換成亮一點的鋼藍色
 const DUSTK = { piston: 1, frog: 1 }; // 蒸汽活塞、青蛙:本體留著,旁邊灰灰的煙和地上的黑線拿掉
-const BOOMK = { boomS: 1, boomM: 1, boomL: 1 }; // 爆炸:火焰照原本的樣子,只把灰煙弄淡;另外換出藍色的版本
+const BOOMK = { boomS: 1, boomM: 1, boomL: 1 }, TINTK = {}; // 爆炸:火焰照原本的樣子,只把灰煙弄淡;另外換出藍色的版本
+for (const t of ['vio', 'dark', 'soul', 'pink', 'green', 'purple', 'mint']) for (const s of ['boomS', 'boomM', 'boomL']) { const k = s + '_' + t; PFX.MORE[k] = PFX.LIST[s]; BOOMK[k] = 2; TINTK[k] = t; } // 其他顏色的爆炸:用到的角色、招式才算
+function fireTint(d, P) { // 火的亮度換成另一組顏色(白 → 最深),形狀和層次都照原本的爆炸;灰煙不動
+  const R = P.map(c => c.length < 7 ? [255, 255, 255] : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))), K = R[4].map(v => v * 0.55 | 0), T = [...R, K], S = [1, 0.86, 0.66, 0.47, 0.32, 0.12];
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx < 215 && mx - mn < (mx > 62 ? 60 : 30)) continue; const h = r * 0.36 + g * 0.46 + b * 0.18; let q = 0; const v = h / 255; while (q < 4 && v < S[q + 1]) q++; const u = Math.max(0, Math.min(1, (S[q] - v) / (S[q] - S[q + 1]))), z = u < 0.5 ? q : q + 1, c = T[z]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+}
 function boomTint(J) { // 紅藍對調就是藍色的火
   const d = J.u.data, f = J.fr[J.fr.length - 1]; if (!J.tb) J.tb = []; if (!f) { J.tb.push(null); return; } const x0 = f.x + J.ox, y0 = f.y + J.oy;
   for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const r = d[i]; d[i] = d[i + 2]; d[i + 2] = r; } const p = FXA.put(f.w, f.h, (g, x, y) => g.putImageData(J.u, x - x0, y - y0, x0, y0, f.w, f.h)); J.tb.push(Object.assign({}, f, { c: p.c, sx: p.x, sy: p.y }));
