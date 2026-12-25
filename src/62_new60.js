@@ -1,6 +1,7 @@
 // ---------- 第三批角色:會動的子彈、特別的攻擊、專屬技能 ----------
 Object.assign(FLU, { steam: ['#9db4dc', '#dfe9fa', '#f7fbff', '#ffffff', '#ffffff'], soul: ['#0c6a5c', '#1fb894', '#7af0c4', '#e4fff4', '#ffffff'], bubw: FLU.water, bubx: FLU.water, plasg: ['#1c8a3a', '#4ae05a', '#b4ff8a', '#f4ffe4', '#ffffff'], plasp: ['#a8247a', '#ff4ab0', '#ffa8dc', '#fff0fa', '#ffffff'], hotb: ['#a82a14', '#ff6a1a', '#ffb53d', '#fff0a0', '#ffffff'] });
-Object.assign(SPLC, { bubw: ['#4ac0ff', '#c4f0ff', '#fff'], bubx: ['#4ac0ff', '#c4f0ff', '#fff'], plasg: ['#4ae05a', '#b4ff8a', '#fff'], plasp: ['#ff4ab0', '#ffa8dc', '#fff'], hotb: ['#ff6a1a', '#ffb53d', '#fff0a0'] });
+FLU.bskull = FLU.soul;
+Object.assign(SPLC, { bskull: ['#1fb894', '#7af0c4', '#fff'], bubw: ['#4ac0ff', '#c4f0ff', '#fff'], bubx: ['#4ac0ff', '#c4f0ff', '#fff'], plasg: ['#4ae05a', '#b4ff8a', '#fff'], plasp: ['#ff4ab0', '#ffa8dc', '#fff'], hotb: ['#ff6a1a', '#ffb53d', '#fff0a0'] });
 CONEC.steam = ['#dfe9fa', '#ffffff', '#fff3c0']; FLK.steam = 'steam'; FLIP.bskull = 1;
 SLP.dark = ['#fff', '#ffc4f4', '#b44af4', '#5a22b0']; SLP.soul = ['#fff', '#c8ffe8', '#4ae8b0', '#148a70']; SLP.vio = ['#fff', '#c8f4ff', '#7a8cff', '#5a2ad0'];
 BMP.soul = ['#fff', '#e4fff4', '#8af4cc', '#2fc89c', '#0f7a64']; BMP.dark = ['#fff', '#ffd4f8', '#e07aff', '#a03af0', '#4a1a9a']; BMP.pump = ['#fff', '#fff0a0', '#ffc23a', '#ff8a1e', '#5ea82e'];
@@ -55,7 +56,7 @@ const PATN = {
   pumpk(p, W, x, y, a, tx, ty, d, M, am) {
     const r = W.splash * am, sc = 0.95 * Math.sqrt(am), hop = (x0, y0, x1, y1, k, L) => lob(x0, y0, x1, y1, k ? 0.34 : 0.42, W.spr, () => {
       popX(x1, y1 - 8, r, 'pump', 1); sfx('b_bomb', x1); hitC(x1, y1, r, d * (k ? 0.65 : 1), p, { np: k ? 1 : 0, kb: W.kb, el: W.el }); if (W.el) for (let i = 0; i < 5; i++) part(x1 + rand(-r, r) * 0.6, y1 + rand(-r, r) * 0.4, 0, -rand(60, 130), 0.5, 9, pick(['#ff8a2a', '#ffe14d']));
-      eachNear(x1, y1, r, e => { if (!L.includes(e)) L.push(e); }); const e = k < W.hop && nearestEnemy(x1, y1, 250, L); if (e) hop(x1, y1 - 12, e.x, e.y, k + 1, L); }, k ? 80 : 110, k ? sc * 0.8 : sc);
+      eachNear(x1, y1, r, e => { if (!L.includes(e)) L.push(e); }); const e = k < W.hop && (nearestEnemy(x1, y1, 250, L) || (L.length < 2 && nearestEnemy(x1, y1, 120, []))); if (e) hop(x1, y1 - 12, e.x, e.y, k + 1, L); }, k ? 80 : 110, k ? sc * 0.8 : sc);
     for (let i = 0; i < (W.n2 || 1) + M; i++) hop(x, y, tx + (i ? rand(-100, 100) : 0), ty + 16 + (i ? rand(-80, 80) : 0), 0, []); sfx('shoot');
   },
   wicon(p, W, x, y, a, tx, ty, d, M, am) { const n = (W.n2 || 1) + M, q = Math.sqrt(am); for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.24; p.wiN = ((p.wiN || 0) + 1) % 4; shoot(p, x + Math.cos(b) * 24, y + Math.sin(b) * 18, b, W.spd, { d, sp: 'wic' + p.wiN, r: 15 * q, sc: 0.95 * q, up: 1, life: W.r * 1.2 / W.spd, kb: W.kb, pierce: p.s.pierce, main: 1 }); } sfx('shoot'); },

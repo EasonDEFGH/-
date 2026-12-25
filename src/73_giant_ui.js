@@ -34,11 +34,10 @@ function giantPage(a, bx, LW, ix, IW) {
 function gTryBuy(k) { const h = GIANTS[GIANTK[0]].h; if (!SV.own[h]) { sfx('no'); toast('先到「角色」解鎖' + HEROES[h].n, '#ff8a8a'); return; } if (gBuy(k)) toast(GNODE[k].n + ' 升到 ' + gLv(k) + ' 級', '#ffe14d'); }
 function lookBtns(K, x, y, w, h, n = 3) { Object.keys(GLOOK).forEach((k, i) => { const on = gLookOf(K) === k; btn('lk' + i, x + (i % n) * w, y + Math.floor(i / n) * (h + 3), w - 4, h, GLOOK[k][0], () => { SV.glook[K] = k; saveGame(); sfx('item'); }, { size: 18, c: on ? '#e07a3a' : '#51466e' }); }); }
 
-// ---------- 選角色第三頁:一張大卡片 ----------
-function gHeroCard(h, x, y, w, hh, pickH, who, a) {
-  const H = HEROES[h], K = GHERO[h], own = SV.own[h], cw = w - 232, f = btn('h' + h, x, y, cw, hh, '', () => pickH(h), { c: own ? who >= 0 ? '#7a5a9a' : '#51466e' : '#352c4a', flat: 1 }); if (f || !ui.hv) ui.hv = h; const cx = x + cw * 0.56, by = y + hh - 34;
-  X.save(); X.beginPath(); X.rect(x + 6, y + 6, cw - 12, hh - 12); X.clip(); X.fillStyle = own ? '#3f3460' : '#2a2240'; X.fillRect(x + 6, by - 34, cw - 12, 80); if (!own) X.globalAlpha = 0.75; gPic(gLookOf(K), cx, by, 0.8); X.globalAlpha = 1; ds(shadowS(), x + 62, by + 8, 1.2); ds(heroSpr(h, 0), x + 62, by + 8, 1.15); X.restore();
-  txt(H.n, x + 18, y + 26, 26, '#fff', 0); if (own) txt('Lv.' + SV.lv[h].l, x + 18, y + 54, 18, '#cfc6e6', 0); else { ds(icon('gold'), x + 28, y + 54, 0.42); txt(H.cost, x + 46, y + 55, 19, '#ffe14d', 0); } if (who >= 0) { box(x + cw - 46, y + 10, 36, 26, who ? '#3a7bd0' : '#e0573a', 8); txt((who + 1) + 'P', x + cw - 28, y + 24, 17); }
-  const X1 = x + cw + 10, W1 = w - cw - 10; box(X1, y, W1, hh, '#3a3052'); txt(GIANTS[K].n, X1 + W1 / 2, y + 28, 24, '#ffe14d'); txt('換外觀', X1 + W1 / 2, y + 62, 18, '#cfc6e6'); lookBtns(K, X1 + 13, y + 80, (W1 - 22) / 2, 56, 2);
-  btn('gsk', X1 + 13, y + hh - 192, W1 - 26, 84, '巨人技能', () => { if (G.arg.first) { sfx('no'); toast('進到基地之後,走到技能樹就能練', '#ffe9a8'); return; } pushUI('tree', { b: 3 }); }, { c: '#c9762a', size: 23, sub: '花金幣學招式' }); btn('go' + h, X1 + 13, y + hh - 96, W1 - 26, 80, own ? who >= 0 ? '使用中' : '選這個角色' : '解鎖', () => pickH(h, 1), { c: own ? who >= 0 ? '#51466e' : '#4caf50' : SV.coins >= H.cost ? '#4caf50' : '#8a5a4a', size: 23, sub: own ? '' : H.cost + ' 金幣' });
+// ---------- 選角色第三頁下面的橫幅:巨人長什麼樣子、換外觀、去練招式 ----------
+function gHeroCard(h, x, y, w, hh, pickH) {
+  const H = HEROES[h], K = GHERO[h], own = SV.own[h], pw = 252, X1 = x + pw + 8, W1 = w - pw - 8, by = y + hh - 26, bw = (W1 - 24) / 3;
+  box(x, y, pw, hh, own ? '#51466e' : '#352c4a'); X.save(); X.beginPath(); X.rect(x + 6, y + 6, pw - 12, hh - 12); X.clip(); X.fillStyle = own ? '#3f3460' : '#2a2240'; X.fillRect(x + 6, by - 26, pw - 12, 60); if (!own) X.globalAlpha = 0.8; gPic(gLookOf(K), x + pw * 0.58, by, 0.42); X.globalAlpha = 1; ds(shadowS(), x + 40, by + 4, 0.8); ds(heroSpr(h, 0), x + 40, by + 4, 0.76); X.restore();
+  box(X1, y, W1, hh, '#3a3052'); const t = H.n + '的大招:變成' + GIANTS[K].n; txt(t, X1 + 16, y + 27, fitS(t, 22, W1 - 120), '#ffe14d', 0); txt('換外觀', X1 + W1 - 16, y + 27, 18, '#cfc6e6', 1); lookBtns(K, X1 + 14, y + 48, bw, 47);
+  btn('gsk', X1 + 14, y + hh - 80, W1 - 28, 68, '巨人技能', () => { if (G.arg.first) { sfx('no'); toast('進到基地之後,走到技能樹就能練', '#ffe9a8'); return; } pushUI('tree', { b: 3 }); }, { c: '#c9762a', size: 24, sub: own ? '花金幣學招式' : '先解鎖' + H.n + ',再花金幣學招式' });
 }
