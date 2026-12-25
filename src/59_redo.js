@@ -23,15 +23,6 @@ function drawHole(z) {
     for (let i = 0; i < 10; i++) { const s = (t * 1.3 + hash(i, 3)) % 1, a = i * 2.4 + s * 3, v = 1.1 - s * 0.85, x = Math.round(cx + Math.cos(a) * q * v), y = Math.round(cy + Math.sin(a) * q * v * 0.72); X.fillStyle = i % 2 ? '#fff' : '#ffb8ff'; X.fillRect(x, y, s < 0.6 ? 2 : 1, s < 0.6 ? 2 : 1); } });
 }
 // 大浪:一道會往前推的彎彎浪牆,後面拖著越來越細的水
-function drawSwell(b) {
-  b.T0 = b.T0 || b.life; const u = 1 - b.life / b.T0, a = Math.atan2(b.vy, b.vx), c = Math.cos(a), s = Math.sin(a), g = Math.min(1, u * 7), e = 1 - ease_((u - 0.6) / 0.4), W = b.r * 2 * (0.55 + 0.45 * g) * (1 + u * 0.35), H = 50 * b.sc * g * (0.25 + 0.75 * e), n = 34, t = G.t * 6, F = [];
-  for (let i = 0; i <= n; i++) { const q = i / n * 2 - 1, d = 34 * (1 - q * q) - 26 + 3 * Math.sin(q * 6 + t); F.push([b.x + c * d - s * W * q, b.y + 16 + (s * d + c * W * q) * 0.85, H * Math.max(0, 1 - Math.abs(q) ** 2.4) * (0.85 + 0.15 * Math.sin(q * 9 - t) + 0.1 * Math.sin(q * 17 + t * 1.6)), q]); }
-  wbuf(e > 0.6 ? 1 : 0.35 + e, () => {
-    for (const [m, L, col] of [[1, 150, '#c4f0ff'], [0.94, 135, '#58baf4'], [0.7, 105, '#2f8fe0'], [0.4, 70, '#1c5fb8']]) { const P = []; for (let i = 0; i <= n; i++) { const [x, y, , q] = F[i]; P.push((x - s * W * q * (m - 1)) * ART + WTX, (y + c * W * q * (m - 1) * 0.85) * ART + WTY); } for (let i = 6; i >= 0; i--) { const q = i / 6 * 2 - 1, l = L * g * (0.45 + 0.55 * Math.abs(Math.sin(i * 2.3 + b.T0 * 9 + 1))) * (0.4 + e * 0.6), w = W * m * 0.86, k = q; P.push((b.x - c * l * 0.4 - s * w * k) * ART + WTX, (b.y + 16 + (-s * l * 0.4 + c * w * k) * 0.85) * ART + WTY, (b.x - c * (l + 24) - s * w * (k - 0.14)) * ART + WTX, (b.y + 16 + (-s * (l + 24) + c * w * (k - 0.14)) * 0.85) * ART + WTY); } ppoly(P, col); }
-    const D = F.slice().sort((p, q) => p[1] - q[1]); for (const [m, col] of [[1, '#1c5fb8'], [0.72, '#2f8fe0'], [0.42, '#6fd0ff']]) { X.fillStyle = col; for (let i = 0; i < n; i++) wallSeg(F[i], F[i + 1], 1, 1 - m); } X.fillStyle = '#fff'; for (let i = 0; i < n; i++) wallSeg(F[i], F[i + 1], 1, 0.84, 1);
-    for (let i = 0; i < 7; i++) { const f = D[(i * 5 + (t | 0) * 3) % D.length]; X.fillRect(Math.round(f[0] * ART + WTX), Math.round((f[1] - f[2]) * ART + WTY) - 2 - i % 3, 2, 2); } });
-  if (chance(0.5)) part(b.x - s * W * rand(-0.8, 0.8), b.y - rand(10, 40), b.vx * 0.4 + rand(-60, 60), b.vy * 0.4 - rand(60, 180), 0.4, 8, pick(['#fff', '#c4f0ff', '#6fd0ff']), 0, 600);
-}
 function wallSeg(p, q, top, bot, foam) { // 浪牆的一小段:從頂端往下畫到 bot(0 底 1 頂)
   const x0 = p[0] * ART + WTX, x1 = q[0] * ART + WTX, n = Math.max(1, Math.round(Math.abs(x1 - x0))), y0 = p[1] * ART + WTY, y1 = q[1] * ART + WTY, h0 = p[2] * ART, h1 = q[2] * ART; for (let i = 0; i < n; i++) { const u = i / n, h = lerp(h0, h1, u), y = lerp(y0, y1, u), a = Math.round(y - h), b = foam ? a + 2 : Math.round(y - h * bot); if (h > 0.8 && b > a) X.fillRect(Math.round(lerp(x0, x1, u)), a - (foam ? 1 : 0), 1, b - a + (foam ? 1 : 0)); }
 }

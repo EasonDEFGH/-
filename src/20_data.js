@@ -130,9 +130,9 @@ const EN = {
 const BOSS = {
   zking: { n: '殭屍王', d: '會衝撞、砸地、叫出殭屍', hp: 2700, dmg: 20, spd: 70, r: 50, c: '#8fca68', moves: ['charge', 'slam', 'summon', 'ring'], sum: 'zombie' },
   pking: { n: '南瓜王', d: '丟南瓜炸彈、噴火球、跳起來壓人', hp: 3000, dmg: 21, spd: 66, r: 50, c: '#ff9a3d', moves: ['lobs', 'spiral', 'jump', 'summon'], sum: 'ghost', shot: 'evil', lob: 'pumpb' },
-  squeen: { n: '蜘蛛女王', d: '吐網讓你變慢、產下小蜘蛛', hp: 3100, dmg: 19, spd: 86, r: 52, c: '#b05ad0', moves: ['webs', 'jump', 'summon', 'charge'], sum: 'spider', shot: 'webb' },
-  frost: { n: '冰霜巨人', d: '冰刺直線攻擊、滾大雪球', hp: 3500, dmg: 24, spd: 58, r: 54, c: '#8fd0f0', moves: ['lines', 'snowroll', 'slam', 'ring'], sum: 'icezombie', shot: 'evilice' },
-  dragon: { n: '巨龍', d: '噴火、飛撲、降下隕石', hp: 3800, dmg: 26, spd: 76, r: 58, c: '#ff5a4a', moves: ['breath', 'meteors', 'charge', 'spiral', 'jump'], sum: 'imp', shot: 'evil' },
+  squeen: { n: '蜘蛛女王', d: '吐網讓你變慢、產下小蜘蛛', hp: 3100, dmg: 19, spd: 86, r: 52, c: '#b05ad0', moves: ['webs', 'venom', 'jump', 'summon'], sum: 'spider', shot: 'webb' },
+  frost: { n: '冰霜巨人', d: '冰刺直線攻擊、滾大雪球', hp: 3500, dmg: 24, spd: 58, r: 54, c: '#8fd0f0', moves: ['lines', 'snowroll', 'hail', 'slam'], sum: 'icezombie', shot: 'evilice' },
+  dragon: { n: '巨龍', d: '噴火、飛撲、降下隕石', hp: 3800, dmg: 26, spd: 76, r: 58, c: '#ff5a4a', moves: ['breath', 'meteors', 'charge', 'spiral'], sum: 'imp', shot: 'evil' },
 };
 const STAGES = [
   { n: '陽光公園', boss: 'zking', en: ['zombie', 'zombie', 'bat', 'slime', 'fat'], obs: ['tree', 'rock'], f: ['#8fc46a', '#86ba62', '#7aac58'], w: ['#5a8a48', '#8a6a48', '#6a4e34'], cor: '#d8bf8a', v: '#3a5a38', deco: 'grass', amb: null, trap: 'spikes' },

@@ -28,7 +28,8 @@ function burst(x, y, n, c, sp = 200, size = 5, life = 0.4, k = 0, gr = 0) { if (
 function fxAdd(o) { if (G.fx.length < 90) { o.t = o.T = o.T || 0.2; G.fx.push(o); } }
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
 const shake = v => { if (OPT.shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
-function num(x, y, s, c, big) { if (G.nums.length >= Q.nums) G.nums.shift(); G.nums.push({ x: x + rand(-10, 10), y, s: String(s), c, t: 0.7, big: big || 0 }); }
+const NUMX = [0, 26, -26, 13, -13, 39, -39], NUMY = [0, -7, -7, -19, -19, -14, -14]; // 同一個地方連續跳數字:往兩旁和上面錯開,不會疊成一團
+function num(x, y, s, c, big) { const L = G.nums; if (L.length >= Q.nums) L.shift(); let n = 0; for (let i = L.length - 1, e = Math.max(0, i - 14); i >= e; i--) { const o = L[i]; if (o.t > 0.38 && Math.abs(o.ox - x) < 30 && Math.abs(o.oy - y) < 24) { n = o.n + 1; break; } } const i = n % 7; L.push({ x: x + NUMX[i] + rand(-3, 3), y: y + NUMY[i], ox: x, oy: y, n, s: String(s), c, t: 0.7, big: big || 0 }); }
 function boomFx(x, y, r, c) { if (c && c[0] === '#c8b090') slamFx(x, y, r); else boomX(x, y, r, c); }
 function toast(s, c = '#fff', T = 3.2) { G.toasts.push({ s, c, t: T }); if (G.toasts.length > 5) G.toasts.shift(); }
 function banner(a, b = '', c = '#ffe14d', T = 2.4) { G.banner = { a, b, c, t: T, T }; }
@@ -48,7 +49,7 @@ function carve(m, x, y, w, h, v) { for (let j = y; j < y + h; j++) for (let i = 
 const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [13, 10], fun: [15, 11], arena: [32, 24], base: [30, 21] };
 const ROOMN = { start: '起點', fight: '戰鬥房', elite: '菁英房', boss: '頭目房', shop: '商人', treasure: '寶箱房', altar: '祭壇', fun: '遊樂場' };
 function addRoom(m, type, cx, cy) { const [w, h] = RSIZE[type], x = Math.round(cx - w / 2), y = Math.round(cy - h / 2), r = { type, tx: x, ty: y, w, h, x: x * TILE, y: y * TILE, pw: w * TILE, ph: h * TILE, cx: (x + w / 2) * TILE, cy: (y + h / 2) * TILE, state: 'new', seen: false, doors: [], links: [], id: m.rooms.length }; carve(m, x, y, w, h, 1); m.rooms.push(r); return r; }
-const PITX = 34, PITY = 25;
+const PITX = 30, PITY = 22; // 房間和房間的距離(格):走道短一點,不用一直走路
 function genStage(th) {
   const main = ['start', 'fight', 'fight', 'fight', 'elite', 'fight', 'boss'], side = shuffle(['treasure', 'altar', 'fun']), D = [[1, 0], [0, -1], [0, 1]];
   for (let tries = 0; ; tries++) {

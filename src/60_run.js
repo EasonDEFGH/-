@@ -1,5 +1,5 @@
 // ---------- 關卡流程 ----------
-function clearWorld() { for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
+function clearWorld() { IRIS = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
 function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
 function enterBase() {
@@ -70,13 +70,13 @@ function beginRoom(r) {
 }
 function spawnGroup(r, n, o) { const th = G.map.th, c = freeSpot(r, 70, 260), k = pick(th.en); for (let i = 0; i < n; i++) { const x = clamp(c.x + rand(-70, 70), r.x + 40, r.x + r.pw - 40), y = clamp(c.y + rand(-60, 60), r.y + 50, r.y + r.ph - 30); queueSpawn(chance(0.7) ? k : pick(th.en), x, y, o); } }
 function clearRoom(r) {
-  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
+  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); if (!SV.tut.map && G.map.rooms.filter(q => q.seen).length > 2) { SV.tut.map = 1; toast(TOUCH ? '點小地圖旁邊的地圖鈕,可以直接傳送' : '按 N 打開地圖,可以直接傳送', '#9fe4ff', 7); } for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
   for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + treeLv('rest') * 0.02)); }
   if (r.type === 'elite' || chance(0.45 + treeLv('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeLv('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
 }
 function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, z: 620 }; toast('空投補給來了!', '#ffd02e'); sfx('item'); }
 function updateRun(dt) {
-  const R = G.run; R.t += dt; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
+  const R = G.run; R.t += dt; G.calmT = calmRun() ? (G.calmT || 0) + dt : 0; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
   const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; levelBoom(); lvFlash(R); } if (pickTick(R, dt)) return;
   if (R.endless) return endlessTick(dt); let r = G.room;
   for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) { if (R.pend && !R.won) { R.ask = 1; return; } beginRoom(q); } else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
@@ -102,14 +102,15 @@ const stageOpen = (i, d) => (d === 0 || SV.clear[d - 1][4]) && (i === 0 || SV.cl
 
 // ---------- 每幀更新 ----------
 function update(dt) {
-  G.t += dt; if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
+  G.t += dt; if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
   const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { updatePlayer(p, dt); if (G.ui) return; } leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
-function leash() { if (G.players.length < 2) return; const [a, b] = G.players, MX = Math.min(1180, VW / 0.8 - 160), MY = VH / 0.8 - 190, dx = b.x - a.x, dy = b.y - a.y, ox = Math.abs(dx) - MX, oy = Math.abs(dy) - MY; if (ox > 260 || oy > 260) { const [p, q] = a.down || a.i ? [a, b] : [b, a]; p.x = q.x; p.y = q.y; return; } if (ox > 0) { const s = Math.sign(dx) * ox / 2; moveEnt(a, s, 0, a.r); moveEnt(b, -s, 0, b.r); } if (oy > 0) { const s = Math.sign(dy) * oy / 2; moveEnt(a, 0, s, a.r); moveEnt(b, 0, -s, b.r); } }
+function leash() { if (G.players.length < 2) return; const [a, b] = G.players, MX = Math.min(1180, VW / 0.8 - 160), MY = VH / 0.8 - 300, dx = b.x - a.x, dy = b.y - a.y, ox = Math.abs(dx) - MX, oy = Math.abs(dy) - MY; if (ox > 260 || oy > 260) { const [p, q] = a.down || a.i ? [a, b] : [b, a]; p.x = q.x; p.y = q.y; return; } if (ox > 0) { const s = Math.sign(dx) * ox / 2; moveEnt(a, s, 0, a.r); moveEnt(b, -s, 0, b.r); } if (oy > 0) { const s = Math.sign(dy) * oy / 2; moveEnt(a, 0, s, a.r); moveEnt(b, 0, -s, b.r); } }
 function updateCam(dt) {
   if (gCam(dt)) return; dramaTick(dt);
-  const c = G.cam, P = G.players; let x = 0, y = 0, z = 1; for (const p of P) { x += p.x; y += p.y - 24; } x /= P.length; y /= P.length; if (P.length > 1) z = clamp(Math.min(VW / (Math.abs(P[0].x - P[1].x) + 420), VH / (Math.abs(P[0].y - P[1].y) + 330)), 0.78, 1); else { x += P[0].mx * 34; y += P[0].my * 26; }
+  const c = G.cam, P = G.players; let x = 0, y = 0, z = 1; for (const p of P) { x += p.x; y += p.y - 24; } x /= P.length; y /= P.length; if (P.length > 1) { z = clamp(Math.min(VW / (Math.abs(P[0].x - P[1].x) + 420), VH / (Math.abs(P[0].y - P[1].y) + 420)), 0.78, 1); y -= 46; } // 往上多留一點:兩個人的狀態欄在上面,不要蓋到人
+  else { x += P[0].mx * 34; y += P[0].my * 26; }
   if (G.boss) z = Math.min(z, 0.88); const k = Math.min(1, dt * 6); c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (z - c.z) * Math.min(1, dt * 3);
 }
 
@@ -162,6 +163,7 @@ const flameS = i => spr('flame' + i, 34, 40, g => { g.scale(i ? -1 : 1, 1); flam
 function hardPoly(P, c, fa, sa = 0, sc = c) { if (fa) { wPix(); X.globalAlpha = fa; ppoly(P.map((v, i) => v * ART + (i & 1 ? WTY : WTX)), c); wBase(); } if (sa) { X.globalAlpha = sa; pline(P.concat(P.slice(0, 2)), sc, 1); } X.globalAlpha = 1; }
 function drawTele(o) {
   const k = o.t / o.T, c = o.own ? '#ffb53d' : '#ff2a3a'; if (o.s === 'circle') { if (o.own) { X.globalAlpha = 1; pel(o.x, o.y, o.r, o.r * 0.86, null, '#ffe98a', 1); const q = o.r * (1.35 - 0.95 * k); pel(o.x, o.y, q, q * 0.86, null, '#fff', 1); return; } X.globalAlpha = 0.24; pel(o.x, o.y, o.r, o.r, c); X.globalAlpha = 0.4; pel(o.x, o.y, o.r * k, o.r * k, c); X.globalAlpha = 0.95; pel(o.x, o.y, o.r, o.r, null, c, 2); X.globalAlpha = 1; return; } 
+  if (o.s === 'ring') { const O = (a, b) => { const L = [], n = 40; for (let i = 0; i <= n; i++) L.push(o.x + Math.cos(i * TAU / n) * b, o.y + Math.sin(i * TAU / n) * b); if (a > 1) for (let i = n; i >= 0; i--) L.push(o.x + Math.cos(i * TAU / n) * a, o.y + Math.sin(i * TAU / n) * a); return L; }; hardPoly(O(o.r0, o.r), c, 0.2); hardPoly(O(o.r0, o.r0 + (o.r - o.r0) * k), c, 0.34); X.globalAlpha = 0.95; pel(o.x, o.y, o.r, o.r, null, c, 2); if (o.r0) pel(o.x, o.y, o.r0, o.r0, null, c, 1); X.globalAlpha = 1; return; }
   const P = q => { const a = Math.cos(o.a), b = Math.sin(o.a), at = (u, v) => [o.x + a * u - b * v, o.y + b * u + a * v]; if (o.s === 'line') { const l = o.len * q, w = o.w / 2; return [].concat(at(0, -w), at(l, -w), at(l, w), at(0, w)); } const L = [o.x, o.y]; for (let i = 0; i <= 12; i++) { const t = o.a - o.w + o.w * 2 * i / 12; L.push(o.x + Math.cos(t) * o.len * q, o.y + Math.sin(t) * o.len * q); } return L; };
   hardPoly(P(1), c, o.own ? 0.12 : 0.22); hardPoly(P(k), c, o.own ? 0.2 : 0.38); hardPoly(P(1), c, 0, 1);
 }
@@ -172,7 +174,7 @@ function drawFx(f) {
   else if (f.k === 'slash') drawSlash(f, k);
   else if (f.k === 'thrust') drawStab(f, k);
   else if (f.k === 'beam') drawBeam(f, k);
-  else if (f.k === 'hook' || f.k === 'net' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
+  else if (f.k === 'hook' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
   else if (f.k === 'spk' || f.k === 'whip') drawFx2(f, k); else if (FX3[f.k]) FX3[f.k](f, k);
   else if (f.k === 'fall') { const y = f.y - 500 * k, a = f.x * ART + WTX, b = (y - 14) * ART + WTY; wPix(); X.globalAlpha = 1; ppoly([a - 3, b, a, b - 58, a + 3, b], '#ffe27a'); ppoly([a - 1.5, b, a, b - 44, a + 1.5, b], '#fff'); wBase(); ds(bspr('arrow'), f.x, y, 1.8, 1.8, Math.PI / 2); }
   else if (f.k === 'ice') { X.globalAlpha = 1; ds(prop('icerock'), f.x, f.y + 8, 0.85, 0.85 * Math.min(1, (1 - k) * 6, k * 4)); } X.restore();

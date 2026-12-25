@@ -135,26 +135,4 @@ const SFX0 = { // 備用:錄音還沒解開時先用這些
   ult: () => { tone(200, 1200, 0.35, 'sawtooth', 0.14); noise(0.4, 0.2, 2600); }, win: () => [523, 523, 523, 698, 880, 784, 880, 1046].forEach((f, i) => tone(f, f, 0.2, 'square', 0.1, i * 0.12)),
   lose: () => [440, 392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.3, 'triangle', 0.18, i * 0.2)),
 };
-// 音樂:16 步一小節的簡單音序器
-const MUS = {
-  base: { bpm: 96, chords: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], root: 48, lead: [0, -1, 2, -1, 1, -1, 2, 1, 0, -1, 2, -1, 1, 2, 1, -1], drum: 0.35, wave: 'triangle' },
-  fight: { bpm: 138, chords: [[0, 3, 7], [0, 3, 7], [8, 12, 15], [10, 14, 17]], root: 45, lead: [0, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 1, 2, 2, 1, 0], drum: 1, wave: 'square' },
-  boss: { bpm: 160, chords: [[0, 3, 7], [1, 5, 8], [0, 3, 7], [6, 10, 13]], root: 41, lead: [0, 0, 2, 0, 1, 0, 2, 1, 0, 0, 2, 0, 1, 2, 1, 2], drum: 1.2, wave: 'sawtooth' },
-};
-let musName = null, musStep = 0, musNext = 0;
-function music(name) { if (musName !== name) { musName = name; musStep = 0; musNext = 0; } }
-const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-function musicTick() {
-  if (!AC || !musName || VOL.mute || VOL.mus <= 0 || AC.state !== 'running') return;
-  const M = MUS[musName], sl = 60 / M.bpm / 4, now = AC.currentTime;
-  if (musNext < now) musNext = now + 0.05;
-  while (musNext < now + 0.12) {
-    const s = musStep % 16, bar = Math.floor(musStep / 16), ch = M.chords[bar % 4], dl = musNext - now;
-    if (s % 4 === 0 || s === 10) tone(midi(M.root + ch[0] % 12), midi(M.root + ch[0] % 12), sl * 1.8, 'triangle', 0.26, dl, musGain);
-    const l = M.lead[s]; if (l >= 0) { const f = midi(M.root + 24 + ch[l] + (bar % 8 > 3 && s % 8 === 6 ? 12 : 0)); tone(f, f, sl * 1.4, M.wave, M.wave === 'triangle' ? 0.16 : 0.05, dl, musGain); }
-    if (s % 8 === 0) tone(130, 45, 0.12, 'sine', 0.38 * M.drum, dl, musGain);
-    if (s % 8 === 4) noise(0.1, 0.15 * M.drum, 2600, dl, 'bandpass', musGain);
-    if (s % 2 === 0) noise(0.03, 0.06 * M.drum, 7000, dl, 'highpass', musGain);
-    musStep++; musNext += sl;
-  }
-}
+// 音樂在 09_music.js

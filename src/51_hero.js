@@ -4,7 +4,7 @@ function fireOwn(p, W, o, x, y, a, tx, ty, d, M, am) {
   if (PATN[W.pat]) { PATN[W.pat](p, W, x, y, a, tx, ty, d, M, am); return; }
   if (W.pat === 'cone') { // 扇形潑灑
     const r = W.r * am, arc = Math.min(TAU, W.arc * (1 + M * 0.22)), C = CONEC[W.c], fire = W.c === 'fire', kd = FLK[W.c];
-    if (W.c === 'flash') fxAdd({ k: 'cone', x, y, a, r, arc, T: 0.24, c: C }); else if (W.c === 'wind') { for (const q of [-0.3, 0, 0.3]) gustFx({ x: o.x, y: o.y }, a + q * arc, r * 1.05, 0.34, 0); }
+    if (W.c === 'flash') fxAdd({ k: 'cone', x, y, a, r, arc, T: 0.3, c: C }); else if (W.c === 'wind') { for (const q of [-0.3, 0, 0.3]) gustFx({ x: o.x, y: o.y }, a + q * arc, r * 1.05, 0.34, 0); }
     else if (W.cd < 0.3) { jetOn(o, 'a', { a, dx: x - o.x, dy: y - o.y, m: 26, L: r - 22, arc, mist: 1, w: 24 * Math.sqrt(am) * (1 + W.arc * 0.22), c: kd, hold: W.cd * 1.25, life: fire ? 0.4 : 0.42, st: 0.0088, hot: fire, bub: W.c === 'foam' }); if (!fire && (p.wtN = (p.wtN || 0) + 1) % 2 === 0) { const L = []; for (let i = 0; i < 2; i++) { const q = a + rand(-0.4, 0.4) * arc, u = r * rand(0.5, 0.95); L.push([x + Math.cos(q) * u, y + 20 + Math.sin(q) * u, rand(8, 15)]); } later(0.22, () => wetAt(L, FLU[kd], 0.7)); } }
     else splatFx(x, y, a, r, arc, kd, { sp: W.c === 'water', hot: fire, w: clamp(r * 0.03, 3, 7.5) });
     for (let i = 0, n = (Q.glow ? 12 : 5) * Math.min(1, W.cd * 2.4); i < n; i++) { const q = a + rand(-arc, arc) / 2, v = r * rand(2, 3.8); part(x + Math.cos(q) * 26, y + Math.sin(q) * 20, Math.cos(q) * v, Math.sin(q) * v - rand(20, 90), rand(0.2, 0.36), rand(4, 8), pick(C), 0, 420); }
@@ -21,7 +21,7 @@ function fireOwn(p, W, o, x, y, a, tx, ty, d, M, am) {
   } else if (W.pat === 'nova') { const r = W.r * am * (1 + M * 0.12); novaFx(o.x, o.y - 12, r, '#ff5ab0'); eachNear(o.x, o.y - 12, r, e => { hitEnemy(e, d, p, { a: angTo(o, e), kb: W.kb, stun: W.stun }); }); hitProps(o.x, o.y, r * 0.7, p); sfx('boom'); }
 }
 function novaFx(x, y, r, c) { ringFx(x, y, r, c, 0.34, 12); ringFx(x, y, r * 0.7, '#fff', 0.26, 6); }
-function netFall(x, y, r, d, p) { fxAdd({ k: 'net', x, y, r, T: 0.8 }); eachNear(x, y, r, e => { hitEnemy(e, d, p, { np: 1, a: Math.atan2(y - e.y, x - e.x), kb: e.boss ? 0 : Math.hypot(e.x - x, e.y - y) * 5, stun: 1.1 }); }); hitProps(x, y, r * 0.7, p); sfx('crate'); }
+function netFall(x, y, r, d, p) { fxAdd({ k: 'net', x, y, r, T: 0.95 }); eachNear(x, y, r, e => { hitEnemy(e, d, p, { np: 1, a: Math.atan2(y - e.y, x - e.x), kb: e.boss ? 0 : Math.hypot(e.x - x, e.y - y) * 5, stun: 1.1 }); }); hitProps(x, y, r * 0.7, p); sfx('crate'); }
 function splashFx(x, y, r, nw) { if (!nw) waterRing(x, y, r * 0.15, r, clamp(r * 0.2, 16, 46), 0.55 + r / 500); burst(x, y - 10, 34, ['#2f8fe0', '#6fd0ff', '#c4f0ff', '#fff'], 520, 12, 0.8); sfx('boom'); }
 function acidBurst(x, y, r, d, p) { gooFx(x, y, r / 118); eachNear(x, y, r, e => { hitEnemy(e, d, p, { np: 1, el: 'poison', a: Math.atan2(e.y - y, e.x - x), kb: 160 }); }); zone({ x, y, r, T: 2.6, k: 'poison', d: d * 0.5, p }); }
 // 副武器:自己浮在旁邊,自動攻擊
@@ -32,7 +32,6 @@ function sideAttack(p, dt, on, aimed, tx, ty, man) {
 }
 function drawOwnFx(f, k) { // 畫新的攻擊特效(k:剩下的時間比例)
   if (f.k === 'hook') { const o = f.o, x0 = o.x, y0 = o.y - 30, u = k > 0.6 ? (1 - k) / 0.4 : 1, x1 = lerp(x0, f.e.x, u), y1 = lerp(y0, f.e.y - f.e.h * 0.35, u); X.globalAlpha = 1; pline([x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 + 12 * (1 - u), x1, y1], '#fff', 1); prect(x1 - 4, y1 - 4, 8, 8, '#e8323e', OUT); }
-  else if (f.k === 'net') { X.globalAlpha = Math.min(1, k * 2); const s = f.r / 27 * Math.min(1, (1 - k) * 6 + 0.3); ds(bspr('netb'), f.x, f.y - 14, s, s * 0.8); }
   else if (f.k === 'holy') drawHoly(f.x, f.y, f.w, k, f.t);
   else if (f.k === 'pop') { const u = 1 - k; X.globalAlpha = Math.min(1, k * 3); ds(bspr(f.sp), f.x, f.y - Math.sin(Math.min(1, u * 1.2) * Math.PI) * f.h, f.sc, f.sc, lerp(-0.7, 0.9, u)); }
 }
