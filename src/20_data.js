@@ -128,11 +128,11 @@ const EN = {
   dummy: { n: '訓練假人', d: '', art: 'nest', c: ['n'], hp: 1e9, dmg: 0, spd: 0, r: 18, xp: 0, ai: 'none', still: 1, heavy: 1 },
 };
 const BOSS = {
-  zking: { n: '殭屍王', d: '會衝撞、砸地、叫出殭屍', hp: 2300, dmg: 20, spd: 70, r: 50, c: '#8fca68', moves: ['charge', 'slam', 'summon', 'ring'], sum: 'zombie' },
-  pking: { n: '南瓜王', d: '丟南瓜炸彈、噴火球、跳起來壓人', hp: 2600, dmg: 21, spd: 66, r: 50, c: '#ff9a3d', moves: ['lobs', 'spiral', 'jump', 'summon'], sum: 'ghost', shot: 'evil', lob: 'pumpb' },
-  squeen: { n: '蜘蛛女王', d: '吐網讓你變慢、產下小蜘蛛', hp: 2800, dmg: 22, spd: 86, r: 52, c: '#b05ad0', moves: ['webs', 'jump', 'summon', 'charge'], sum: 'spider', shot: 'webb' },
-  frost: { n: '冰霜巨人', d: '冰刺直線攻擊、滾大雪球', hp: 3100, dmg: 24, spd: 58, r: 54, c: '#8fd0f0', moves: ['lines', 'snowroll', 'slam', 'ring'], sum: 'icezombie', shot: 'evilice' },
-  dragon: { n: '巨龍', d: '噴火、飛撲、降下隕石', hp: 3600, dmg: 26, spd: 76, r: 58, c: '#ff5a4a', moves: ['breath', 'meteors', 'charge', 'spiral', 'jump'], sum: 'imp', shot: 'evil' },
+  zking: { n: '殭屍王', d: '會衝撞、砸地、叫出殭屍', hp: 2700, dmg: 20, spd: 70, r: 50, c: '#8fca68', moves: ['charge', 'slam', 'summon', 'ring'], sum: 'zombie' },
+  pking: { n: '南瓜王', d: '丟南瓜炸彈、噴火球、跳起來壓人', hp: 3000, dmg: 21, spd: 66, r: 50, c: '#ff9a3d', moves: ['lobs', 'spiral', 'jump', 'summon'], sum: 'ghost', shot: 'evil', lob: 'pumpb' },
+  squeen: { n: '蜘蛛女王', d: '吐網讓你變慢、產下小蜘蛛', hp: 3100, dmg: 19, spd: 86, r: 52, c: '#b05ad0', moves: ['webs', 'jump', 'summon', 'charge'], sum: 'spider', shot: 'webb' },
+  frost: { n: '冰霜巨人', d: '冰刺直線攻擊、滾大雪球', hp: 3500, dmg: 24, spd: 58, r: 54, c: '#8fd0f0', moves: ['lines', 'snowroll', 'slam', 'ring'], sum: 'icezombie', shot: 'evilice' },
+  dragon: { n: '巨龍', d: '噴火、飛撲、降下隕石', hp: 3800, dmg: 26, spd: 76, r: 58, c: '#ff5a4a', moves: ['breath', 'meteors', 'charge', 'spiral', 'jump'], sum: 'imp', shot: 'evil' },
 };
 const STAGES = [
   { n: '陽光公園', boss: 'zking', en: ['zombie', 'zombie', 'bat', 'slime', 'fat'], obs: ['tree', 'rock'], f: ['#8fc46a', '#86ba62', '#7aac58'], w: ['#5a8a48', '#8a6a48', '#6a4e34'], cor: '#d8bf8a', v: '#3a5a38', deco: 'grass', amb: null, trap: 'spikes' },
@@ -141,15 +141,16 @@ const STAGES = [
   { n: '冰雪山谷', boss: 'frost', en: ['icezombie', 'icezombie', 'yeti', 'ghost', 'bomber', 'skeleton'], obs: ['icerock', 'rock'], f: ['#dcecf6', '#d0e4f1', '#bfd8ea'], w: ['#a8c8e0', '#7aa6cc', '#5a86b0'], cor: '#bcd4e4', v: '#4a6f98', deco: 'snow', amb: null, trap: 'spikes' },
   { n: '火山龍穴', boss: 'dragon', en: ['imp', 'firebat', 'mummy', 'bomber', 'skeleton', 'fat'], obs: ['lavarock', 'rock'], f: ['#6e5058', '#664a52', '#583e46'], w: ['#3e2a32', '#5c3a3c', '#3a2226'], cor: '#806068', v: '#d8501e', deco: 'lava', amb: 'rgba(90,20,0,.15)', trap: 'vent' },
 ];
-// 敵人強度(設定裡可以改):hp 生命、dmg 傷害、spd 移速、act 出手速度、cnt 數量、boss 頭目生命、fast 頭目節奏(越小越快)、heal 補血掉落、elite 隨機菁英
+// 敵人強度(設定裡可以改):hp 生命、dmg 傷害、spd 移速、act 出手速度、cnt 數量、boss 頭目生命、bdmg 頭目傷害、fast 頭目節奏(越小越快)、heal 補血掉落、rest 打完一間補多少血、elite 隨機菁英、lead 包抄(往玩家前方幾秒的位置走)、cap 一下最多打掉多少血
 const HARD = {
-  easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 1, fast: 1, heal: 1, elite: 0 },
-  normal: { hp: 2.6, dmg: 2.55, spd: 1.16, act: 1.6, cnt: 1.3, boss: 2.5, fast: 0.72, heal: 0.35, elite: 0.02 },
-  hard: { hp: 3.7, dmg: 4, spd: 1.24, act: 1.9, cnt: 1.45, boss: 3.4, fast: 0.64, heal: 0.2, elite: 0.035 },
+  easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 0.9, bdmg: 1, fast: 1, heal: 1, rest: 0.08, elite: 0, lead: 0, cap: 0.5 },
+  normal: { hp: 2.9, dmg: 3.6, spd: 1.26, act: 1.8, cnt: 1.4, boss: 2.6, bdmg: 2.9, fast: 0.68, heal: 0.27, rest: 0.05, elite: 0.035, lead: 1, cap: 0.55 },
+  hard: { hp: 4, dmg: 5, spd: 1.34, act: 2.1, cnt: 1.5, boss: 3.5, bdmg: 4.3, fast: 0.6, heal: 0.16, rest: 0.03, elite: 0.055, lead: 1.3, cap: 0.7 },
 };
 const hard = () => HARD[OPT.hard] || HARD.normal;
-const DIFF = [{ n: '普通', lv: 0, c: '#6fe87a' }, { n: '困難', lv: 5, c: '#ffb53d' }, { n: '惡夢', lv: 10, c: '#ff6472' }];
-const enemyHpMul = lv => Math.pow(1.38, lv - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, lv - 1);
+const DIFF = [{ n: '普通', k: 1, c: '#6fe87a' }, { n: '困難', k: 1.1, c: '#ffb53d' }, { n: '惡夢', k: 1.25, c: '#ff6472' }]; // k:這個難度的敵人再強幾倍
+const lvOf = (stage, d) => stage + 1 + d * 5 + (d ? Math.round(3 - stage * 0.42) : 0); // 每一關的敵人等級:困難和惡夢的第一關接在上一個難度的最後一關後面
+const enemyHpMul = lv => Math.pow(1.38, lv - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, lv - 1) * Math.min(1, 0.8 + lv * 0.05); // 最前面三關先手下留情
 
 // ---------- 關卡內升級 ----------
 const SKILLS = {

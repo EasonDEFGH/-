@@ -42,7 +42,7 @@ for (const h in HEROES) if (!HEROK.includes(h)) HEROK.push(h);
   gear: { n: '齒輪怪', d: '高速滾動,撞牆會反彈', art: 'gear', c: ['#aeb8cc', '#ff5a3a'], hp: 50, dmg: 19, spd: 78, r: 19, xp: 2, ai: 'roll' },
 }; for (const k in N) EN[k] = N[k]; }
 Object.assign(BOSS, {
-  kraken: { n: '章魚船長', d: '腳會從地下鑽出來,還會製造漩渦', hp: 3900, dmg: 27, spd: 62, r: 56, c: '#ff7a94', moves: ['tents', 'inks', 'whirl', 'spiral', 'summon'], sum: 'jelly', shot: 'bubs' },
+  kraken: { n: '章魚船長', d: '腳會從地下鑽出來,還會製造漩渦', hp: 3700, dmg: 24, spd: 62, r: 56, c: '#ff7a94', moves: ['tents', 'inks', 'whirl', 'spiral', 'summon'], sum: 'jelly', shot: 'bubs' },
   cake: { n: '蛋糕魔王', d: '灑下糖果雨、滾出大甜甜圈', hp: 4200, dmg: 28, spd: 64, r: 58, c: '#ff9ac8', moves: ['candy', 'donuts', 'jump', 'lobs', 'summon'], sum: 'ginger', shot: 'evil', lob: 'cupcake' },
   mecha: { n: '鋼鐵巨兵', d: '十字雷射、追蹤飛彈、旋轉光束', hp: 4600, dmg: 29, spd: 66, r: 58, c: '#ffc42e', moves: ['cross', 'missiles', 'sweep', 'charge', 'summon'], sum: 'gear', shot: 'evil' },
 });
