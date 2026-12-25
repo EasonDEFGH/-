@@ -151,7 +151,9 @@ const HARD = {
 const hard = () => HARD[OPT.hard] || HARD.normal, bossMk = m => m > 1 ? m ** hard().bx : m;
 const DIFF = [{ n: '普通', k: 1, c: '#6fe87a' }, { n: '困難', k: 1.1, c: '#ffb53d' }, { n: '惡夢', k: 1.25, c: '#ff6472' }]; // k:這個難度的敵人再強幾倍
 const lvOf = (stage, d) => { const s = stage < 8 ? stage : 7 + Math.ceil((stage - 7) / 2); return s + 1 + d * 5 + (d ? Math.max(0, Math.round(3 - s * 0.42)) : 0); }; // 每一關的敵人等級:困難和惡夢的第一關接在上一個難度的最後一關後面
-const enemyHpMul = lv => Math.pow(1.38, lv - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, lv - 1) * Math.min(1, 0.8 + lv * 0.05); // 最前面三關先手下留情
+// 第 11 級以後長慢一點:那時候玩家一級只多一成攻擊和血,怪物還照原本的速度長,惡夢的後面幾關就會突然打不動(無盡模式不放慢)
+const softLv = (lv, k) => lv <= 11 || G.run && G.run.endless ? lv : 11 + (lv - 11) * k;
+const enemyHpMul = lv => Math.pow(1.38, softLv(lv, 0.56) - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, softLv(lv, 0.66) - 1) * Math.min(1, 0.8 + lv * 0.05); // 最前面三關先手下留情
 
 // ---------- 關卡內升級 ----------
 const SKILLS = {
