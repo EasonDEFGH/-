@@ -1,0 +1,26 @@
+// ---------- 第三批角色的專屬攻擊 ----------
+{ const O3 = {
+  dknight: own_('dksw', '闇黑重劍', '又大又重的魔劍,一劍掃過一大片', { k: '近戰', pat: 'swing', d: 2.05, cd: 0.62, r: 126, arc: 2.5, kb: 170, sl: 'dark' },
+    '魔劍・噬光', '每揮一劍,還會飛出一道穿過敵人的紫色劍氣', { k: '近戰', pat: 'swing', d: 2.3, cd: 0.6, r: 136, arc: 2.7, kb: 190, sl: 'dark', also: { k: '近戰', pat: 'dwave', d: 1.15, cd: 0.6, r: 360, spd: 620 } }),
+  necro: own_('necst', '飛行骷髏', '會自己追敵人的骷髏頭,拖著綠色魂火', { k: '魔法', pat: 'shot', d: 1.3, cd: 0.56, r: 420, spd: 470, spr: 'bskull', sz: 22, sc: 0.95, home: 7, up: 1, kb: 90 },
+    '骷髏三重奏', '一次放出三顆骷髏頭,各追各的', { k: '魔法', pat: 'shot', d: 0.82, cd: 0.56, r: 440, spd: 480, spr: 'bskull', n2: 3, sp: 0.95, sz: 22, sc: 0.95, home: 6, up: 1, kb: 90 }),
+  mermaid: own_('shellw', '泡泡水球', '大水球打中就炸開,水花噴到旁邊的敵人', { k: '魔法', pat: 'shot', d: 1.3, cd: 0.54, r: 420, spd: 520, spr: 'bubw', sz: 17, sc: 0.95, splash: 62, kb: 130 },
+    '深海泡泡', '打中的小怪物會被關進泡泡裡,飄到半空中', { k: '魔法', pat: 'shot', d: 1.6, cd: 0.52, r: 440, spd: 540, spr: 'bubx', sz: 22, sc: 1.25, splash: 78, kb: 60 }),
+  steam: own_('sfist', '蒸汽鐵拳', '大鐵拳直直打出去,打飛一整排', { k: '近戰', pat: 'thrust', d: 1.75, cd: 0.5, r: 172, w: 50, kb: 280, aft: 'puff', sl: 'gold' },
+    '雙缸引擎', '每一拳都噴出一大片高溫蒸汽', { k: '近戰', pat: 'thrust', d: 1.75, cd: 0.46, r: 182, w: 56, kb: 260, aft: 'puff', sl: 'gold', also: { k: '近戰', pat: 'cone', d: 0.8, cd: 0.46, r: 176, arc: 1.3, c: 'steam', kb: 160 } }),
+  cosmo: own_('cring', '能量飛盤', '丟出去會自己飛回來,來回各打一次', { k: '遠程', pat: 'boom', d: 1.3, cd: 0.62, r: 360, spd: 640, spr: 'cdisc', sz: 25, sc: 0.85, spin: 16, kb: 110 },
+    '雙星飛盤', '兩片飛盤一起丟,繞兩條弧線飛回來', { k: '遠程', pat: 'boom', d: 0.98, cd: 0.6, r: 380, spd: 660, spr: 'cdisc', n2: 2, sp: 0.62, sz: 25, sc: 0.85, spin: 16, kb: 110 }),
+  yuki: own_('icest', '冰槍', '尖尖的冰槍,一次刺穿好幾個敵人', { k: '魔法', pat: 'shot', d: 1.5, cd: 0.56, r: 450, spd: 780, spr: 'icesp', sz: 14, sc: 0.9, pierce: 3, el: 'ice', kb: 110 },
+    '冰龍槍', '更大的冰槍,捲著兩條寒氣飛出去,穿過所有敵人', { k: '魔法', pat: 'shot', d: 2.1, cd: 0.54, r: 480, spd: 800, spr: 'icedr', sz: 24, sc: 1.35, pierce: 99, el: 'ice', kb: 130 }),
+  witch: own_('wwand', '丟南瓜', '南瓜炸開之後,還會彈到旁邊再炸一次', { k: '魔法', pat: 'pumpk', d: 1.15, cd: 0.66, r: 400, spr: 'wpump', splash: 72, hop: 1, kb: 160 },
+    '南瓜燈籠', '一次丟三顆會燒起來的南瓜燈籠', { k: '魔法', pat: 'pumpk', d: 0.8, cd: 0.66, r: 420, spr: 'wpumpg', splash: 78, hop: 1, n2: 3, el: 'fire', kb: 160 }),
+  medusa: own_('snkst', '小蛇出動', '扭來扭去的小蛇,會自己追敵人咬一口', { k: '遠程', pat: 'shot', d: 1.3, cd: 0.48, r: 420, spd: 430, spr: 'snkh', sz: 13, home: 8, el: 'poison', kb: 60 },
+    '毒牙巨蟒', '超大條的金色巨蟒,一路咬穿所有敵人', { k: '遠程', pat: 'shot', d: 2, cd: 0.52, r: 460, spd: 450, spr: 'snkhg', sz: 23, sc: 1.1, home: 7, pierce: 99, el: 'poison', kb: 80 }),
+  robot: own_('rcan', '電漿砲', '一顆顆亮亮的電漿球,打中就爆開', { k: '遠程', pat: 'shot', d: 1.25, cd: 0.5, r: 470, spd: 640, spr: 'plasg', sz: 22, sc: 0.9, splash: 66, kb: 150 },
+    '雙管電漿', '兩管一起射,一綠一粉', { k: '遠程', pat: 'twin', d: 0.95, cd: 0.46, r: 480, spd: 680, sz: 22, splash: 68, kb: 140 }),
+  smith: own_('shamm', '打鐵鎚', '大鐵鎚一揮,火花噴滿地', { k: '近戰', pat: 'swing', d: 1.75, cd: 0.54, r: 114, arc: 2.3, kb: 230, stun: 0.12, sl: 'fire', aft: 'spark' },
+    '熔岩重鎚', '每一鎚都濺出三塊燒紅的鐵,碰到敵人就炸開', { k: '近戰', pat: 'swing', d: 1.85, cd: 0.52, r: 122, arc: 2.5, kb: 240, stun: 0.15, sl: 'fire', aft: 'spark', also: { k: '近戰', pat: 'shot', d: 0.62, cd: 0.52, r: 290, spd: 560, spr: 'hotb', n2: 3, sp: 0.5, sz: 11, sc: 0.95, spin: 9, splash: 52, el: 'fire', kb: 90 } }),
+  weather: own_('wpoint', '天氣預報', '輪流丟出太陽、下雨、閃電、下雪', { k: '魔法', pat: 'wicon', d: 1.45, cd: 0.54, r: 430, spd: 560, kb: 90 },
+    '全台特報', '四種天氣一次全部丟出去', { k: '魔法', pat: 'wicon', d: 0.72, cd: 0.6, r: 440, spd: 580, n2: 4, kb: 90 }),
+  }, EV = { dknight: 'dkswg', necro: 'necstg', mermaid: 'shellg', steam: 'sfistg', yuki: 'icestg', witch: 'wwandg', medusa: 'snkstg', robot: 'rcang', smith: 'shammg', weather: 'wpointg' };
+  Object.assign(OWN, O3); for (const h in O3) for (const ev of [0, 1]) { const O = O3[h]; WPN[ownId(h, ev)] = Object.assign({ art: ev && EV[h] || O.art, own: 1, n: ev ? O.en : O.n, t: ev ? O.et : O.t }, ev ? O.b : O.a); } }

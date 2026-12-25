@@ -51,7 +51,7 @@ function shapeOf(p, k) {
   const am = areaMul(p), l = p.sk[k] || 0, S = l > 5, fan = (n, g) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * g), n = Math.ceil(l / 2) + (S ? 2 : 0);
   if (k === 'ult') return { batter: { R: 500, s: 240 * am }, archer: { R: 560, s: 200 * am }, hooper: { R: 440, s: 230 * am }, ninja: { c: 340 * am }, mage: { R: 640 }, chef: { R: 440, s: 210 * am }, engineer: { R: 560 }, nurse: { c: 315 * am },
     priest: { c: 620 }, lumber: { c: 460 }, boxer: { c: 320 }, samurai: { c: 560 }, knight: { R: 420, s: 245 * am }, pirate: { c: 560 }, scientist: { c: 300 + 88 * am }, fisher: { c: 480 }, farmer: { c: 440 }, magician: { c: 540 }, rocker: { c: 440 }, bee: { c: 420 }, astronaut: { c: 560 }, delivery: { c: 460 }, miner: { c: 560 } }[p.h] || ULTC[p.h] || { c: 300 };
-  const s2 = SHAPE2(k, l, S, am) || SHAPE3(k, l, S, am) || SHAPE4(k, l, S, am); if (s2) return s2;
+  const s2 = SHAPE2(k, l, S, am) || SHAPE3(k, l, S, am) || SHAPE4(k, l, S, am) || SHAPE5(k, l, S, am); if (s2) return s2;
   return { orbit: { c: 108 * am }, zap: { R: 460, s: 90 * am }, bomb: { R: 400, s: (S ? 150 : 95) * am }, peel: { c: 104 }, star: { R: 420 }, trail: { c: 56 + (S ? 40 : 27) * am }, frost: { c: (120 + l * 16) * am }, cloud: { c: (80 + l * 14) * am }, boom: { R: 235, w: 36, as: S ? fan(n, TAU / n) : fan(n, 0.4) },
     drone: { R: 420 }, meteor: { R: 460, s: 110 * am }, beam: { R: 600, w: (18 + l * 3) * am, as: S ? [0, TAU / 4, TAU / 2, TAU * 0.75] : l > 2 ? [0, TAU / 2] : [0] }, shield: { c: 130 * am }, bowl: { R: 520, w: 44 * am, as: fan(n, 0.35) } }[k];
 }

@@ -43,7 +43,7 @@ function trailDraw(H, hx, hy, L, w, C) { // 從頭往回沿著路線畫一串越
 const tailL = (b, v) => Math.min(b.r >= 22 ? 170 : 92, v * 0.2), tailW = b => b.r >= 22 ? b.r * 0.72 : Math.min(7, b.r * 0.42);
 function shotTail(b) { // 飛得快的東西後面拖一條尖尖的尾巴;越大越粗
   const v = Math.hypot(b.vx, b.vy); if (v < 120 || !b.tp) return; trailDraw(b.tp, b.x, b.y, tailL(b, v), tailW(b), tailC(b));
-  if (b.r >= 22 && chance(0.3)) part(b.x - b.vx / v * b.r + rand(-8, 8), b.y + b.r * 0.6, -b.vx * 0.12 + rand(-50, 50), -rand(20, 120), 0.35, 9, pick(['#fff6e0', '#dcc79c']), 0, 400);
+  if (b.r >= 22 && !b.nd && chance(0.3)) part(b.x - b.vx / v * b.r + rand(-8, 8), b.y + b.r * 0.6, -b.vx * 0.12 + rand(-50, 50), -rand(20, 120), 0.35, 9, pick(['#fff6e0', '#dcc79c']), 0, 400);
 }
 const ZPC = ['#fff', '#3f7bff', '#9fe4ff'];
 function zapPath(P) { // 電流的路線:穿過每個敵人,中間都是圓弧

@@ -1,6 +1,7 @@
 // ---------- 新的攻擊方式 ----------
 const CONEC = { foam: ['#a8d8f0', '#e4f6ff', '#fff'], flash: ['#ffe27a', '#fff3b0', '#fff'], water: ['#4ac0ff', '#c4f0ff', '#fff'], fire: ['#ff7a1a', '#ffb53d', '#ffe14d'] }, FLK = { water: 'holy', foam: 'foam', fire: 'fire' }; // FLK:用哪一種水的顏色
 function fireOwn(p, W, o, x, y, a, tx, ty, d, M, am) {
+  if (PATN[W.pat]) { PATN[W.pat](p, W, x, y, a, tx, ty, d, M, am); return; }
   if (W.pat === 'cone') { // 扇形潑灑
     const r = W.r * am, arc = Math.min(TAU, W.arc * (1 + M * 0.22)), C = CONEC[W.c], fire = W.c === 'fire', kd = FLK[W.c];
     if (W.c === 'flash') fxAdd({ k: 'cone', x, y, a, r, arc, T: 0.24, c: C }); else if (W.c === 'wind') { for (const q of [-0.3, 0, 0.3]) gustFx({ x: o.x, y: o.y }, a + q * arc, r * 1.05, 0.34, 0); }
