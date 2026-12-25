@@ -2977,7 +2977,7 @@ function carve(m, x, y, w, h, v) { for (let j = y; j < y + h; j++) for (let i = 
 const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [13, 10], fun: [15, 11], arena: [32, 24], base: [30, 21] };
 const ROOMN = { start: '起點', fight: '戰鬥房', elite: '菁英房', boss: '頭目房', shop: '商人', treasure: '寶箱房', altar: '祭壇', fun: '遊樂場' };
 function addRoom(m, type, cx, cy) { const [w, h] = RSIZE[type], x = Math.round(cx - w / 2), y = Math.round(cy - h / 2), r = { type, tx: x, ty: y, w, h, x: x * TILE, y: y * TILE, pw: w * TILE, ph: h * TILE, cx: (x + w / 2) * TILE, cy: (y + h / 2) * TILE, state: 'new', seen: false, doors: [], links: [], id: m.rooms.length }; carve(m, x, y, w, h, 1); m.rooms.push(r); return r; }
-const PITX = 34, PITY = 25;
+const PITX = 30, PITY = 22; // 房間和房間的距離(格):走道短一點,不用一直走路
 function genStage(th) {
   const main = ['start', 'fight', 'fight', 'fight', 'elite', 'fight', 'boss'], side = shuffle(['treasure', 'altar', 'fun']), D = [[1, 0], [0, -1], [0, 1]];
   for (let tries = 0; ; tries++) {
@@ -3484,7 +3484,7 @@ function updatePlayer(p, dt) {
   if (p.s.tr.crowd && (p.crT = (p.crT || 0) - dt) <= 0) { p.crT = 0.25; p.crowd = 0; eachNear(p.x, p.y - 14, 180, () => { p.crowd++; }); }
   p.focT = (p.focT || 0) + dt; p.mx = mx; p.my = my; { const f = Math.min(1, dt * 3.5), x = p.gx || 0, y = p.gy || 0; p.gx = x + ((mx || 0) - x) * f; p.gy = y + ((my || 0) - y) * f; } // gx、gy:最近往哪邊走(怪物用來包抄)
   if (mx) p.face = mx > 0 ? 1 : -1;
-  const spd = 212 * (1 + (p.s.mspd + p.tv.s + (p.hrT > 0 ? 12 * (p.s.tr.hitrun || 0) : 0)) / 100) * (p.fast > 0 ? 1.45 : 1) * (p.slow > 0 ? 0.55 : 1); const moving = mx || my;
+  const spd = 212 * (1 + (p.s.mspd + p.tv.s + (p.hrT > 0 ? 12 * (p.s.tr.hitrun || 0) : 0)) / 100) * (p.fast > 0 ? 1.45 : 1) * (p.slow > 0 ? 0.55 : 1) * (G.scene === 'run' ? calmSpd() : 1); const moving = mx || my;
   if (p.air > 0) { p.air -= dt; moveEnt(p, p.avx * dt, p.avy * dt, p.r, 1); if (p.air <= 0) { ringFx(p.x, p.y, 90, '#fff'); eachNear(p.x, p.y, 90, e => { hitEnemy(e, p.s.atk * 2, p, { a: angTo(p, e), kb: 300, np: 1 }); }); sfx('crate'); if (G.scene !== 'run') hitProps(p.x, p.y, 40, p); } }
   else if (p.dashT > 0) { p.dashT -= dt; if (p.dashT <= 0 && p.s.sp.has('burst')) { pfx('slam', p.x, p.y); ringFx(p.x, p.y, 110, '#ffe0a0', 0.3, 6); eachNear(p.x, p.y - 14, 110, e => { hitEnemy(e, p.s.atk * 2, p, { np: 1, a: angTo(p, e), kb: 420 }); }); } moveEnt(p, p.dx * 660 * dt, p.dy * 660 * dt, p.r); if (Q.glow || chance(0.5)) p.tr.push({ x: p.x, y: p.y, t: 0.22 }); if (p.s.dashd) eachNear(p.x, p.y - 14, 30, e => { if (e.dashH !== p.dashId) { e.dashH = p.dashId; hitEnemy(e, p.s.atk * (1.5 + p.s.dashd), p, { a: Math.atan2(p.dy, p.dx), kb: 420, np: 1 }); } }); hitProps(p.x, p.y - 10, 8, p); }
   else { if (moving) { moveEnt(p, mx * spd * dt, my * spd * dt, p.r); p.walk += dt * spd / 21; } else p.walk = 0; }
@@ -5529,7 +5529,7 @@ Object.assign(VEC2, { jet: drawJet, splat: drawSplat });
 
 // ===== 60_run.js =====
 // ---------- 關卡流程 ----------
-function clearWorld() { for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
+function clearWorld() { IRIS = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
 function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
 function enterBase() {
@@ -5600,13 +5600,13 @@ function beginRoom(r) {
 }
 function spawnGroup(r, n, o) { const th = G.map.th, c = freeSpot(r, 70, 260), k = pick(th.en); for (let i = 0; i < n; i++) { const x = clamp(c.x + rand(-70, 70), r.x + 40, r.x + r.pw - 40), y = clamp(c.y + rand(-60, 60), r.y + 50, r.y + r.ph - 30); queueSpawn(chance(0.7) ? k : pick(th.en), x, y, o); } }
 function clearRoom(r) {
-  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
+  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); if (!SV.tut.map && G.map.rooms.filter(q => q.seen).length > 2) { SV.tut.map = 1; toast(TOUCH ? '點小地圖旁邊的地圖鈕,可以直接傳送' : '按 N 打開地圖,可以直接傳送', '#9fe4ff', 7); } for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
   for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + treeLv('rest') * 0.02)); }
   if (r.type === 'elite' || chance(0.45 + treeLv('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeLv('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
 }
 function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, z: 620 }; toast('空投補給來了!', '#ffd02e'); sfx('item'); }
 function updateRun(dt) {
-  const R = G.run; R.t += dt; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
+  const R = G.run; R.t += dt; G.calmT = calmRun() ? (G.calmT || 0) + dt : 0; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
   const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; levelBoom(); lvFlash(R); } if (pickTick(R, dt)) return;
   if (R.endless) return endlessTick(dt); let r = G.room;
   for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) { if (R.pend && !R.won) { R.ask = 1; return; } beginRoom(q); } else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
@@ -5632,7 +5632,7 @@ const stageOpen = (i, d) => (d === 0 || SV.clear[d - 1][4]) && (i === 0 || SV.cl
 
 // ---------- 每幀更新 ----------
 function update(dt) {
-  G.t += dt; if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
+  G.t += dt; if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
   const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { updatePlayer(p, dt); if (G.ui) return; } leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
@@ -7022,7 +7022,7 @@ const P = {
       (i ? ['K', 'L', ';', '\''] : ['1', '2', '3', '4']).forEach((k, j) => K(k, x + 20 + j * 50, 290)); L('放技能', x + 224, 311, 66); K(i ? ',' : 'G', x + 296, 290); L('手動普攻', x + 352, 311, w - 358); (i ? ['技能樹的招式按 7 8 9 0', '數字鍵盤:0 衝刺 1 互動 2 大招 3 普攻'] : ['技能樹的招式按 Z X C V', '一個人玩時,普攻是 J 或滑鼠左鍵']).forEach((s, j) => txt(s, x + w / 2, 350 + j * 24, fitS(s, 17, w - 24), '#ffe9a8'));
     }
     const tip = [['atk', '普攻可以自動或手動(按 R 切換),手動傷害多 20%'], ['exp', '按住技能鍵看範圍,放開才施放;技能樹能學新招'], ['gift', '看到裝備按互動鍵馬上換上,沒按的會自動收進背包'], ['crit', '地上出現紅色區域代表快要被打,趕快離開'], ['bomb', '紅色爆炸桶可以踢向敵人,箱子打破會掉東西'], ['revive', '隊友倒地時,站在旁邊按住互動鍵把他救起來']]; tip.forEach((t, i) => { const x = i % 2 ? 655 : 140 - e, y = 424 + Math.floor(i / 2) * 50; ds(icon(t[0]), x + 20, y, 0.62); L(t[1], x + 48, y + 1, 437 + e); });
-    btn('back', 540, 604, 200, 58, '知道了', closeUI, { c: '#4caf50' }); txt('Tab 選升級・P 暫停・B 背包・F 全螢幕', 340 - e, 634, 17, '#cfc6e6'); txt('M 靜音・R 普攻切換・T 技能切換', 946 + e, 634, 17, '#cfc6e6');
+    btn('back', 540, 604, 200, 58, '知道了', closeUI, { c: '#4caf50' }); txt('Tab 選升級・P 暫停・B 背包・F 全螢幕', 340 - e, 634, 17, '#cfc6e6'); txt('M 靜音・N 傳送・R 普攻切換・T 技能切換', 946 + e, 634, 17, '#cfc6e6');
   },
   settings() {
     const e = UE, T2 = TOUCH ? (1144 + e * 2) / 2 : 0; dim(); if (T2) panel(40 - e, 50, 1200 + e * 2, 620, '設定'); else panel(290, 50, 700, 620, '設定'); let y = 88, n0 = 0; const row = (n, id, opts, cur, set) => { const c = T2 && n0 > 4 ? 1 : 0, bw = T2 ? T2 - 128 : 460, X0 = T2 ? 66 - e + c * (T2 + 8) + 128 : 500, h = T2 ? 72 : 46; if (T2) y = 92 + (n0 % 5) * 80; n0++; txt(n, X0 - (T2 ? 128 : 174), y + h / 2, T2 ? 25 : 21, '#fff', 0); opts.forEach(([v, l], i) => btn(id + i, X0 + i * (bw / opts.length), y, bw / opts.length - (T2 ? 8 : 4), h, l, () => { set(v); saveOpt(); }, { size: T2 ? 25 : 18, c: cur === v ? '#e07a3a' : '#51466e' })); y += 49; };
@@ -7179,22 +7179,60 @@ function drawHUD() {
   });
   if (!G.ui) pickBtn(W, H); gauge(W / 2 - 230, H - 32, 460, 22, R.xp / xpNeed(R.plv), '#4aa8ff'); txt('Lv.' + R.plv, W / 2 - 240, H - 20, 21, '#8fd0ff', 1); const gy = TOUCH ? 142 : H - 32; box(14, gy - 21, 240, 42, 'rgba(36,28,52,.88)', 18); ds(icon('gold'), 37, gy, 0.5); txt(fmt(SV.coins), 57, gy + 1, 20, '#ffe14d', 0); ds(icon('skull'), 158, gy, 0.5); txt(R.kills, 178, gy + 1, 20, '#fff', 0);
   const r = G.room, B = G.boss; if (G.ui) { /* 選單後面不放字 */ } else if (B && !B.dead) { const w = Math.min(560, W - 740); txt(B.def.n, W / 2, 24, 24, B.def.c); gauge(W / 2 - w / 2, 41, w, 24, B.hp / B.mhp, B.ph === 2 ? '#ff3a4a' : '#ff8a2a'); X.fillStyle = '#fff'; X.fillRect(W / 2 - 1.5, 43, 3, 20); } else if (R.endless) { txt(mmss(R.t), W / 2, 34, 36, '#ffe14d'); txt('敵人等級 ' + R.lv, W / 2, 68, 20); } else if (r.state === 'active') { const s = r.type === 'boss' ? (R.won ? '從傳送門離開' : '頭目來了!') : r.goal === 'survive' ? '撐住!還有 ' + Math.ceil(r.T) + ' 秒' : r.goal === 'nest' ? '打掉怪物巢穴!剩 ' + R.nests + ' 個' : '打倒所有敵人!剩 ' + (r.total - r.n + G.en.length + G.spawns.length) + ' 隻'; txt(s, W / 2, 32, 25, '#ffe14d'); } else txt(R.won ? '從傳送門離開' : '找到頭目「' + BOSS[G.map.th.boss].n + '」', W / 2, 32, 22);
-  if (!R.endless) minimap(W, H, duo);
+  if (!R.endless) { minimap(W, H, duo); if (!G.ui) mapBtn(W, H, duo); } else MMR = null;
   if (r.state === 'active' && G.en.length && G.en.length < 9 && r.n >= r.total) for (const e of G.en) edgeArrow(e, '#ff5a62', W, H); if (R.won && r.type === 'boss') { const o = G.props.find(o => o.k === 'portal'); if (o) edgeArrow(o, '#d9a8ff', W, H); }
   if (G.tutT > 0 && !G.ui) { const s = TOUCH ? '左邊拖曳移動・右邊放技能:點一下自動瞄準,按住拖曳自己瞄準' : !duo ? 'WASD 移動・空白鍵衝刺・E 互動・Q 大招\n按住 1 2 3 4 看範圍、放開就放技能・Z X C V 技能樹的招式' : '1P:WASD 移動、空白鍵衝刺、E 互動、1~4 技能、ZXCV 技能樹、Q 大招\n2P:方向鍵移動、Enter 衝刺、/ 互動、K L ; \' 技能、7890 技能樹、. 大招'; const L = wrapNice(s, 20, W - (TOUCH || duo ? 60 : 700), 1), w = Math.max(...L.map(l => measure(l, 20))) + 40, h = L.length * 29 + 17, y = (TOUCH ? Math.max(232, H * 0.27 + 76) : H - 130 - (L.length > 2 ? 16 : 0)) - h / 2; box(W / 2 - w / 2, y, w, h, 'rgba(36,28,52,.92)'); L.forEach((l, i) => txt(l, W / 2, y + 24 + i * 29, 20, '#ffe9a8')); }
-  if (alive().some(p => p.hp < p.s.hp * 0.3 && !p.gi && !p.tf)) { X.globalAlpha = 0.25 + Math.sin(G.t * 7) * 0.12; X.strokeStyle = '#ff2a3a'; X.lineWidth = 18; X.strokeRect(0, 0, W, H); X.globalAlpha = 1; } hudMsg(W, H);
+  if (alive().some(p => p.hp < p.s.hp * 0.3 && !p.gi && !p.tf)) { X.globalAlpha = 0.25 + Math.sin(G.t * 7) * 0.12; X.strokeStyle = '#ff2a3a'; X.lineWidth = 18; X.strokeRect(0, 0, W, H); X.globalAlpha = 1; } hudMsg(W, H); if (IRIS) drawIris(W, H);
 }
 function edgeArrow(o, c, W, H) { const z = G.cam.z / hudScale(), x = W / 2 + (o.x - G.cam.x) * z, y = H / 2 + (o.y - 20 - G.cam.y) * z; if (x > 20 && x < W - 20 && y > 20 && y < H - 20) return; const px = clamp(x, 46, W - 46), py = clamp(y, 134, H - 66);  ds(uiArrow(c), px, py, 1.1, 1.1, Math.atan2(y - py, x - px) + Math.PI / 2 || 0.001); }
 // 小地圖:只畫已經知道的房間,每間畫大一點;白框在閃的是自己在的房間,「?」是還沒去過
 function minimap(W, H, duo) {
   const m = G.map, known = r => r.seen || r.links.some(i => m.rooms[i].seen), L = m.rooms.filter(known), cw = Math.floor(clamp(Math.min((TOUCH ? 300 : 350) / m.gw, (TOUCH ? 154 : 210) / m.gh / 0.74), 38, 68)), ch = Math.round(cw * 0.74), x0 = Math.min(...L.map(r => r.gx)), x1 = Math.max(...L.map(r => r.gx)), y0 = Math.min(...L.map(r => r.gy)), y1 = Math.max(...L.map(r => r.gy)), w = (x1 - x0 + 1) * cw + 14, h = (y1 - y0 + 1) * ch + 14, x = W - 14 - w, y = duo ? H - 14 - h : 14, at = r => [x + 7 + (r.gx - x0 + 0.5) * cw, y + 7 + (r.gy - y0 + 0.5) * ch], rw = cw * 0.8, rh = ch * 0.78, k = cw / 100;
-  box(x, y, w, h, 'rgba(28,20,40,.86)', 10); for (const r of L) for (const i of r.links) { const q = m.rooms[i]; if (i > r.id && known(q) && (r.seen || q.seen)) pcross(...at(r), ...at(q), cw > 46 ? 3 : 2, r.seen && q.seen ? '#d9d0f0' : '#8a82a5'); }
+  MMR = [x, y, w, h]; box(x, y, w, h, 'rgba(28,20,40,.86)', 10); for (const r of L) for (const i of r.links) { const q = m.rooms[i]; if (i > r.id && known(q) && (r.seen || q.seen)) pcross(...at(r), ...at(q), cw > 46 ? 3 : 2, r.seen && q.seen ? '#d9d0f0' : '#8a82a5'); }
   const IC = { boss: 'skull', shop: 'shop', treasure: 'gift', altar: 'star', fun: 'dice', elite: 'crit' };
   for (const r of L) { const [cx, cy] = at(r), on = G.room === r, c = r.state === 'active' ? '#e0473a' : r.type === 'boss' ? '#a0305a' : r.state === 'clear' ? '#3f9a56' : r.seen ? '#6f78b8' : '#5a5276', f = on && Math.sin(G.t0 * 7) > -0.3; if (on) { X.lineWidth = 3; X.strokeStyle = OUT; rr(X, cx - rw / 2 - 4, cy - rh / 2 - 4, rw + 8, rh + 8, 4, f ? '#fff' : '#ffe14d'); } X.lineWidth = 2; X.strokeStyle = OUT; rr(X, cx - rw / 2, cy - rh / 2, rw, rh, 4, c); if (IC[r.type]) ds(icon(IC[r.type]), cx, cy, k); else if (!r.seen) txt('?', cx, cy + 1, rh * 0.72, '#fff'); else if (on) ds(uiArrow('#ffe14d'), cx, cy, k * 1.5, k * 1.5, Math.PI); }
   X.strokeStyle = OUT; X.lineWidth = 3;
 }
 function hudMsg(W, H) { const b = G.banner; if (b) { const k = Math.min(1, b.t * 2.5, (b.T - b.t) * 6); X.globalAlpha = Math.max(0, k); const x = TOUCH && G.scene === 'run' ? Math.max(W / 2, 424 + measure(b.a, 44) / 2) : W / 2; txt(b.a, x, H * 0.27, 44, b.c); if (b.b) txt(b.b, W / 2, H * 0.27 + 44, 23, '#fff'); X.globalAlpha = 1; } }
 function drawToasts() { const HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS; G.toasts.forEach((t, i) => { const w = measure(t.s, 20) + 36, y = H - (TOUCH && !G.ui ? 282 : !G.ui && G.run && G.run.pend && G.players.length === 1 ? 216 : 104) - (G.toasts.length - 1 - i) * 46; X.globalAlpha = clamp(t.t * 3, 0, 1); box(G.ui ? W / 2 - w / 2 : 14, y - (G.ui ? -48 : 0), w, 41, 'rgba(36,28,52,.95)', 18); txt(t.s, G.ui ? W / 2 : 32, y + 21 - (G.ui ? -48 : 0), 20, t.c, G.ui ? 0.5 : 0); X.globalAlpha = 1; }); }
+
+// ===== 71_travel.js =====
+'use strict';
+// ---------- 沒有敵人的時候:跑得比較快,也可以打開地圖直接傳送 ----------
+// 去過的房間傳到裡面,還沒去過的傳到它的門口(要不要進去自己決定)
+ART_I.map = g => { for (const [x, c, d] of [[-24, '#f2d9a0', 0], [-8, '#dcb878', 5], [8, '#f2d9a0', 0]]) po(g, [x, -18 + d, x + 16, -18 + (d ? 0 : 5), x + 16, 18 + (d ? 0 : 5), x, 18 + d], c); g.fillStyle = '#c0453a'; for (const [x, y] of [[-17, 9], [-10, 4], [-3, 9]]) g.fillRect(x, y, 5, 4); po(g, [9, 11, -1, -8, 0, -18, 9, -24, 18, -18, 19, -8], '#e8323e'); el(g, 9, -13, 4, 4, '#fff'); };
+let IRIS = null, MMR = null; // IRIS:傳送時畫面收成一個圓再打開;MMR:小地圖在畫面上的位置
+const calmRun = () => G.scene === 'run' && G.run && !G.run.endless && !G.run.over && !G.run.won && G.room.state !== 'active' && !G.en.length;
+const calmSpd = () => 1 + 0.55 * clamp((G.calmT || 0) * 1.6 - 0.5, 0, 1);
+const tpRooms = () => { const m = G.map; return m.rooms.filter(r => r !== G.room && (r.state === 'clear' || r.links.some(i => m.rooms[i].state === 'clear'))); };
+const canTp = () => calmRun() && !IRIS && G.players.every(p => !p.tf && !(p.rz > 0)) && alive().length > 0 && G.map.rooms.filter(r => r.seen).length > 1;
+function tpSpot(r) { // 傳到哪一點
+  const m = G.map; if (r.state === 'clear') { const ok = (x, y) => [-60, 0, 60].every(d => !solidPx(x + d, y)) && G.solids.every(s => Math.hypot(s.x - x, s.y - y) > s.r + 70); for (const [x, y] of [[0, 60], [0, 150], [0, -130], [-170, 60], [170, 60], [-170, 150], [170, 150]]) if (ok(r.cx + x, r.cy + y)) return [r.cx + x, r.cy + y, r]; return [r.cx, r.cy + 150, r]; }
+  const a = m.rooms[r.links.find(i => m.rooms[i].state === 'clear')]; return a.gy === r.gy ? [a.gx < r.gx ? r.x - 96 : r.x + r.pw + 96, a.cy, a] : [a.cx, a.gy < r.gy ? r.y - 84 : r.y + r.ph + 104, a];
+}
+function travelTo(r) {
+  if (!canTp()) return; const [x, y, room] = tpSpot(r), puff = () => { for (const p of alive()) { ringFx(p.x, p.y, 84, '#9fe4ff', 0.35, 6); burst(p.x, p.y - 20, 14, ['#fff', '#9fe4ff', '#c9a4ff'], 240, 8, 0.45, 0, -160); } };
+  puff(); sfx('blink'); G.calmT = 0; IRIS = { t: 0, go() { const N = G.players.length > 1; G.players.forEach((p, i) => { p.x = x + (N && a_(room, r) ? (i ? 34 : -34) : 0); p.y = y + (N && !a_(room, r) ? (i ? 34 : -34) : 0); p.tr.length = 0; p.dashT = 0; p.inv = Math.max(p.inv, 0.6); }); for (const a of G.allies) { a.x = x + rand(-40, 40); a.y = y + rand(-30, 30); } G.room = room; G.cam.x = x; G.cam.y = y - 30; puff(); } };
+}
+const a_ = (a, r) => a === r || a.gx === r.gx; // 上下的走道左右並排,左右的走道前後並排
+function irisTick(dt) { const I = IRIS; I.t += dt; if (I.t > 0.24 && !I.done) { I.done = 1; I.go(); sfx('blink'); } if (I.t > 0.6) IRIS = null; }
+function drawIris(W, H) { // 一格一格的圓,配合像素風
+  const I = IRIS, t = I.t, k = t < 0.24 ? 1 - t / 0.24 : t < 0.32 ? 0 : (t - 0.32) / 0.28, z = G.cam.z / hudScale(), p = alive()[0] || G.players[0], cx = W / 2 + (p.x - G.cam.x) * z, cy = H / 2 + (p.y - 30 - G.cam.y) * z, R = k * k * Math.hypot(W, H) * 0.62, s = 14; X.fillStyle = '#17101f'; if (R < 4) { X.fillRect(0, 0, W, H); return; }
+  const y0 = Math.max(0, Math.floor((cy - R) / s) * s), y1 = Math.min(H, cy + R); if (y0 > 0) X.fillRect(0, 0, W, y0 + 1); let y = y0; for (; y < y1; y += s) { const d = y + s / 2 - cy, w = Math.round(Math.sqrt(Math.max(0, R * R - d * d)) / s) * s; if (cx - w > 0) X.fillRect(0, y, cx - w, s + 1); if (cx + w < W) X.fillRect(cx + w, y, W - cx - w, s + 1); } if (y < H) X.fillRect(0, y - 1, W, H - y + 1);
+}
+// 小地圖旁邊的圓鈕(電腦也可以直接點小地圖,或按 N)
+function mapBtn(W, H, duo) {
+  if (!MMR || !canTp()) return; const [x, y, w, h] = MMR, r = TOUCH ? 32 : 26, bx = x - r - 14, by = duo ? y + h - r - 12 : y + r + 4; padBtn(bx, by, r, icon('map'), TOUCH ? '' : 'N', 0, 1, '#9fe4ff'); if (TOUCH) { TBTN.push({ x: bx, y: by, r, k: 'TMap' }); return; }
+  const a = mouse.fx * W, b = mouse.fy * H; if (mouse.click && (a > x && a < x + w && b > y && b < y + h || Math.hypot(a - bx, b - by) < r + 6)) openUI('map');
+}
+function mapKey() { if ((pressed.KeyN || pressed.TMap) && canTp()) openUI('map'); }
+P.map = () => {
+  const m = G.map, T = tpRooms(), L = m.rooms.filter(r => r.seen || r.links.some(i => m.rooms[i].seen)), x0 = Math.min(...L.map(r => r.gx)), x1 = Math.max(...L.map(r => r.gx)), y0 = Math.min(...L.map(r => r.gy)), y1 = Math.max(...L.map(r => r.gy)), cw = Math.min(196, 1080 / (x1 - x0 + 1)), ch = Math.min(124, 440 / (y1 - y0 + 1)), W = Math.max(620, (x1 - x0 + 1) * cw + 80), Hh = (y1 - y0 + 1) * ch + 150, X0 = 640 - (x1 - x0 + 1) * cw / 2, Y0 = 360 - Hh / 2 + 48, at = r => [X0 + (r.gx - x0 + 0.5) * cw, Y0 + (r.gy - y0 + 0.5) * ch], bw = cw - 26, bh = ch - 26;
+  dim(); panel(640 - W / 2, 360 - Hh / 2, W, Hh, '傳送'); for (const r of L) for (const i of r.links) { const q = m.rooms[i]; if (i > r.id && L.includes(q) && (r.seen || q.seen)) pcross(...at(r), ...at(q), 5, r.seen && q.seen ? '#d9d0f0' : '#8a82a5'); }
+  const IC = { boss: 'skull', shop: 'shop', treasure: 'gift', altar: 'star', fun: 'dice', elite: 'crit' }, nx = T.filter(r => r.state === 'new').sort((a, b) => (a.type === 'boss') - (b.type === 'boss') || (b.order > 0) - (a.order > 0))[0]; ui.want = nx ? 'r' + nx.id : null;
+  for (const r of L) { const [x, y] = at(r), on = r === G.room, nw = r.state !== 'clear', ic = IC[r.type]; btn('r' + r.id, x - bw / 2, y - bh / 2, bw, bh, on ? '' : ic || !nw ? ROOMN[r.type] : '?', () => { G.ui = null; resetUI(); if (!on) travelTo(r); }, { size: ic || !nw ? 21 : 32, icon: on ? 0 : ic, sub: !on && nw && bh > 70 ? '到門口' : 0, c: on ? '#8a6a20' : r.type === 'boss' ? '#a0305a' : nw ? '#5a5276' : '#3f9a56' }); if (on) { const p = G.players[0]; X.save(); X.beginPath(); X.rect(x - bw / 2, y - bh / 2, bw, bh - 7); X.clip(); ds(heroSpr(p.h, 0, 0), x, y + bh * 0.5 + 12, bh / 74); X.restore(); } }
+  btn('back', 640 - 110, 360 + Hh / 2 - 74, 220, 54, '關閉', closeUI, { c: '#c0455a' });
+};
 
 // ===== 71_tree_ui.js =====
 // ---------- 技能樹畫面 ----------
@@ -7341,7 +7379,7 @@ function onBlur() { if (G.scene === 'run' && !G.ui && !(G.run && G.run.over)) op
 G.t0 = 0; let lastT = 0;
 function hotkeys() {
   if (pressed.KeyM) { OPT.mute = !OPT.mute; saveOpt(); toast(OPT.mute ? '已靜音(按 M 打開)' : '聲音已打開'); } if (pressed.KeyF) fullscreen();
-  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } if (pressed.KeyB) openUI('bag', { p: ui.hero });
+  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB) openUI('bag', { p: ui.hero });
 }
 function frame(ts) {
   requestAnimationFrame(frame); const raw = Math.min(1, (ts - lastT) / 1000 || 0); lastT = ts;
