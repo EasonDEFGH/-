@@ -110,4 +110,4 @@ function ownW(p) { // 算出目前的專屬攻擊
 }
 SKILLS.own = { n: '專屬攻擊', i: 'atk', max: OWNMAX, d: l => l >= OWNMAX ? '專屬攻擊進化成最終型態!' : '強化角色的專屬攻擊,強化 ' + OWNMAX + ' 次會進化' };
 // 升級卡片用:專屬攻擊的名稱和圖示要看是誰
-function skV(k, p) { if (k !== 'own' || !p) return SKILLS[k]; const O = OWN[p.h]; return { n: O.n, sup: O.en, i: '@' + ownId(p.h, ownLv(p) >= OWNMAX - 1 ? 1 : 0), max: OWNMAX, own: 1, d: l => l >= OWNMAX ? '進化!' + O.et : l === 2 ? '傷害 +14%,而且' + ({ n: '多一發', s: '攻擊更快', r: '範圍更大' })[O.a.g || (O.a.k === '近戰' || O.a.pat === 'cone' ? 'r' : 'n')] : '專屬攻擊傷害 +14%' + (l === 3 ? '(再一次就進化)' : '') }; }
+function skV(k, p) { if (k !== 'own' || !p) return SKILLS[k]; const O = OWN[p.h]; return { n: O.n, sup: O.en, i: '@' + ownId(p.h, ownLv(p) >= OWNMAX - UPN ? 1 : 0), max: OWNMAX, own: 1, d: (l, n = 1) => l >= OWNMAX ? '進化!' + O.et : l > 1 && l - n < 2 ? '傷害 +' + 14 * n + '%,而且' + ({ n: '多一發', s: '攻擊更快', r: '範圍更大' })[O.a.g || (O.a.k === '近戰' || O.a.pat === 'cone' ? 'r' : 'n')] + (l === 3 ? '(再一次就進化)' : '') : '專屬攻擊傷害 +' + 14 * n + '%' + (l === 3 ? '(再一次就進化)' : '') }; }

@@ -17,7 +17,7 @@ Object.assign(SETS, { sea: { n: '海洋套裝', b2: ['ice', 25], b3: ['area', 22
 Object.assign(SPECIAL, {
   fall: { n: '天降隕石', d: '每 5 秒對附近敵人落下一顆隕石' }, cut: { n: '斬殺', d: '普通敵人生命低於 12% 時直接打倒' }, shell: { n: '戰利護盾', d: '每打倒 25 個敵人得到 1 層護盾' }, crit2: { n: '超暴擊', d: '暴擊有 20% 機率變成兩倍傷害' }, mine: { n: '地雷腳步', d: '衝刺時在原地留下一顆炸彈' },
 });
-Object.assign(TRAIT, { dodged: { n: '看穿', d: '閃避或擋住攻擊後,3 秒內傷害 +25%' }, sides: { n: '副手大師', d: '副武器傷害 +25%' }, lvheal: { n: '越級挑戰', d: '關卡裡升級時回復 12% 生命' }, few: { n: '收尾高手', d: '場上敵人少於 8 隻時傷害 +20%' } });
+Object.assign(TRAIT, { dodged: { n: '看穿', d: '閃避或擋住攻擊後,3 秒內傷害 +25%' }, sides: { n: '副手大師', d: '副武器傷害 +25%' }, lvheal: { n: '越級挑戰', d: '關卡裡升級時回復 24% 生命' }, few: { n: '收尾高手', d: '場上敵人少於 8 隻時傷害 +20%' } });
 Object.assign(HEROES, {
   fireman: { n: '消防員', s: 'wave', like: '近戰', w: 'axe', st: { hp: 25, ice: 10 }, u: '緊急滅火', ud: '大水往四周沖開,消掉子彈並保護全隊,最後落下超大水球', c: '#ff6a4a', cost: 800 },
   painter: { n: '畫家', s: 'balloon', like: '魔法', w: 'pencil', st: { area: 8, luck: 10 }, u: '彩虹大作', ud: '畫出彩虹,七種顏料灑滿全場', c: '#ff7ac0', cost: 1200 },
