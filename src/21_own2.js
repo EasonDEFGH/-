@@ -1,7 +1,7 @@
 // ---------- 第三批角色的專屬攻擊 ----------
 { const O3 = {
   dknight: own_('dksw', '闇黑重劍', '又大又重的魔劍,一劍掃過一大片', { k: '近戰', pat: 'swing', d: 2.05, cd: 0.62, r: 126, arc: 2.5, kb: 170, sl: 'dark' },
-    '魔劍・噬光', '每揮一劍,還會飛出一道穿過敵人的紫色劍氣', { k: '近戰', pat: 'swing', d: 2.6, cd: 0.6, r: 136, arc: 2.7, kb: 190, sl: 'dark', also: { k: '近戰', pat: 'dwave', d: 1.35, cd: 0.6, r: 360, spd: 620 } }),
+    '魔劍・噬光', '每揮一劍,還會飛出一道穿過敵人的黑紫色劍氣', { k: '近戰', pat: 'swing', d: 2.6, cd: 0.6, r: 136, arc: 2.7, kb: 190, sl: 'dark', also: { k: '近戰', pat: 'dwave', d: 1.35, cd: 0.6, r: 360, spd: 620 } }),
   necro: own_('necst', '飛行骷髏', '會自己追敵人的骷髏頭,穿過一個再撞下一個', { k: '魔法', pat: 'shot', d: 1.55, cd: 0.56, r: 420, spd: 470, spr: 'bskull', sz: 22, sc: 0.95, home: 7, up: 1, pierce: 2, kb: 90 },
     '骷髏三重奏', '一次放出三顆骷髏頭,咬到就炸出綠色魂火', { k: '魔法', pat: 'shot', d: 1.2, cd: 0.56, r: 440, spd: 480, spr: 'bskull', n2: 3, sp: 0.95, sz: 22, sc: 0.95, splash: 60, home: 6, up: 1, kb: 90 }),
   mermaid: own_('shellw', '泡泡水球', '大水球打中就炸開,水花噴到旁邊的敵人', { k: '魔法', pat: 'shot', d: 1.3, cd: 0.54, r: 420, spd: 520, spr: 'bubw', sz: 17, sc: 0.95, splash: 62, kb: 130 },
