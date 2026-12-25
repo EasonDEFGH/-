@@ -90,7 +90,7 @@ const grid = new Map(), GC = 96;
 function buildGrid() { grid.clear(); for (const e of G.en) { const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096; const a = grid.get(k); if (a) a.push(e); else grid.set(k, [e]); } }
 function eachNear(x, y, r, fn) { // fn 回傳 true 可中止
   const R = r + 60, x0 = Math.floor((x - R) / GC), x1 = Math.floor((x + R) / GC), y0 = Math.floor((y - R) / GC), y1 = Math.floor((y + R) / GC);
-  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const a = grid.get(i + j * 4096); if (a) for (const e of a) if (!e.dead && (e.x - x) ** 2 + (e.y - e.h * 0.35 - y) ** 2 < (r + e.r) ** 2 && fn(e)) return; }
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const a = grid.get(i + j * 4096); if (a) for (const e of a) if (!e.dead && !e.under && (e.x - x) ** 2 + (e.y - e.h * 0.35 - y) ** 2 < (r + e.r) ** 2 && fn(e)) return; }
 }
 
 // ---------- 場景物件 ----------
