@@ -1722,12 +1722,13 @@ const STAGES = [
   { n: '火山龍穴', boss: 'dragon', en: ['imp', 'firebat', 'mummy', 'bomber', 'skeleton', 'fat'], obs: ['lavarock', 'rock'], f: ['#6e5058', '#664a52', '#583e46'], w: ['#3e2a32', '#5c3a3c', '#3a2226'], cor: '#806068', v: '#d8501e', deco: 'lava', amb: 'rgba(90,20,0,.15)', trap: 'vent' },
 ];
 // 敵人強度(設定裡可以改):hp 生命、dmg 傷害、spd 移速、act 出手速度、cnt 數量、boss 頭目生命、bdmg 頭目傷害、fast 頭目節奏(越小越快)、heal 補血掉落、rest 打完一間補多少血、elite 隨機菁英、lead 包抄(往玩家前方幾秒的位置走)、cap 一下最多打掉多少血
+// 難度看表現用的:up 怪物變強的速度(1 最快)、low 最多放鬆到幾倍、life 怪物平均活幾秒算剛好、adj 打完一間掉了 0~5%、~15%、~30%、~50%、~80%、更多血時,怪物的傷害變幾倍、lose 輸了下次變幾倍、bx 頭目的傷害跟著變強的程度(1 完全跟著)、st 每一關剛開始先放鬆到幾倍(生命、傷害)
 const HARD = {
-  easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 0.9, bdmg: 1, fast: 1, heal: 1, rest: 0.08, elite: 0, lead: 0, cap: 0.5 },
-  normal: { hp: 2.9, dmg: 3.6, spd: 1.26, act: 1.8, cnt: 1.4, boss: 2.6, bdmg: 2.9, fast: 0.68, heal: 0.27, rest: 0.05, elite: 0.035, lead: 1, cap: 0.55 },
-  hard: { hp: 4, dmg: 5, spd: 1.34, act: 2.1, cnt: 1.5, boss: 3.5, bdmg: 4.3, fast: 0.6, heal: 0.16, rest: 0.03, elite: 0.055, lead: 1.3, cap: 0.7 },
+  easy: { hp: 1, dmg: 1, spd: 1, act: 1, cnt: 1, boss: 0.9, bdmg: 1, fast: 1, heal: 1, rest: 0.08, elite: 0, lead: 0, cap: 0.5, bx: 1 },
+  normal: { hp: 2.7, dmg: 2.9, spd: 1.2, act: 1.68, cnt: 1.35, boss: 2.5, bdmg: 2.5, fast: 0.71, heal: 0.32, rest: 0.07, elite: 0.025, lead: 0.6, cap: 0.5, up: 0.6, low: 0.55, life: 2.6, adj: [1.25, 1.12, 1, 0.9, 0.8, 0.7], lose: 0.72, bx: 0.88, st: [0.7, 0.75] },
+  hard: { hp: 4, dmg: 5, spd: 1.34, act: 2.1, cnt: 1.5, boss: 3.5, bdmg: 4.3, fast: 0.6, heal: 0.16, rest: 0.03, elite: 0.055, lead: 1.3, cap: 0.7, up: 1, low: 0.8, life: 3.4, adj: [1.45, 1.28, 1.12, 1, 0.9, 0.8], lose: 0.85, bx: 1, st: [0.8, 0.9] },
 };
-const hard = () => HARD[OPT.hard] || HARD.normal;
+const hard = () => HARD[OPT.hard] || HARD.normal, bossMk = m => m > 1 ? m ** hard().bx : m;
 const DIFF = [{ n: '普通', k: 1, c: '#6fe87a' }, { n: '困難', k: 1.1, c: '#ffb53d' }, { n: '惡夢', k: 1.25, c: '#ff6472' }]; // k:這個難度的敵人再強幾倍
 const lvOf = (stage, d) => stage + 1 + d * 5 + (d ? Math.round(3 - stage * 0.42) : 0); // 每一關的敵人等級:困難和惡夢的第一關接在上一個難度的最後一關後面
 const enemyHpMul = lv => Math.pow(1.38, lv - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, lv - 1) * Math.min(1, 0.8 + lv * 0.05); // 最前面三關先手下留情
@@ -2872,7 +2873,7 @@ function aiStep(e, p, dt) {
 
 // ---------- 頭目 ----------
 function spawnBoss(id, x, y, hpM = 1) {
-  const d = BOSS[id], R = G.run, lv = R.lv, e = { kind: id, def: d, boss: 1, x, y, r: d.r, h: 130, spd: d.spd, dmg: d.dmg * enemyDmgMul(lv) * hard().bdmg * R.mk, kx: 0, ky: 0, flash: 0, t: 0, ac: 0, face: 1, sc: 1, st: 'intro', tm: 1.6, mi: 0, ph: 1 };
+  const d = BOSS[id], R = G.run, lv = R.lv, e = { kind: id, def: d, boss: 1, x, y, r: d.r, h: 130, spd: d.spd, dmg: d.dmg * enemyDmgMul(lv) * hard().bdmg * bossMk(R.mk), kx: 0, ky: 0, flash: 0, t: 0, ac: 0, face: 1, sc: 1, st: 'intro', tm: 1.6, mi: 0, ph: 1 };
   e.hp = e.mhp = d.hp * enemyHpMul(lv) * R.hpMul * Math.pow(R.hk, 0.75) * (G.players.length > 1 ? 1.45 : 1) * hpM * 1.3 * hard().boss; G.en.push(e); G.boss = e; pfx('gate', x, y + 10); music('boss'); sfx('roar'); shake(14); banner(d.n, d.d, d.c, 2.6); return e;
 }
 function bossAI(e, dt) {
@@ -4405,14 +4406,18 @@ function enterBase() {
 // tf(0~1):碰到很強的玩家時,怪物跑得更快、出手更快、比較不怕被推開和定住。結果記在存檔裡,下次從差不多的強度開始。難度選「弱」就不會這樣
 const ADMAX = [[6, 2.6], [60, 10], [600, 50]], adKey = () => SV.coop ? 'co' : SV.p[0], hurtSum = () => G.players.reduce((s, p) => s + (p.taken || 0) / p.s.hp, 0) / G.players.length;
 const fitLv = v => { let i = 0; while (i < 17 && v > RECP[i + 1]) i++; const s = i < 17 ? RECP[i + 1] - RECP[i] : 200; return 1 + i + Math.max(0, v - RECP[i]) / s; }; // 這個戰力剛好適合第幾級的敵人
-function adSet(R, a, b) { const x = R.dl + R.dl * R.dl / (R.dl + 4), f = (v, i) => clamp(v, R.k0 * 0.8, R.k0 * Math.min(ADMAX[R.diff][i], i ? 1.1 * 1.25 ** x : 1.2 * 1.4 ** x)); R.hk = f(R.hk * a, 0); R.mk = f(R.mk * b, 1); R.tf = clamp(Math.log2(R.mk / R.k0) / 4, 0, 1); SV.ad[adKey()] = [Math.log2(R.hk * enemyHpMul(R.lv)), Math.log2(R.mk * enemyDmgMul(R.lv))].map(v => Math.round(v * 100) / 100); }
+function adSet(R, a, b) { const H = hard(), x = (R.dl + R.dl * R.dl / (R.dl + 4)) * (0.55 + 0.45 * H.up), f = (v, i) => clamp(v, R.k0 * H.low, R.k0 * Math.min(ADMAX[R.diff][i], i ? 1.1 * 1.25 ** x : 1.2 * 1.4 ** x)); R.hk = f(R.hk * a, 0); R.mk = f(R.mk * b, 1); R.tf = clamp(Math.log2(R.mk / R.k0) / 4, 0, 1); SV.ad[adKey()] = [Math.log2(R.hk * enemyHpMul(R.lv)), Math.log2(R.mk * enemyDmgMul(R.lv))].map(v => Math.round(v * 100) / 100); }
 function adStart(R) {
-  R.hk = R.mk = R.k0 = 1; R.kt = R.kn = R.tk = R.tf = 0; if (!hard().lead) return; R.k0 = DIFF[R.diff].k; const P = SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower), a = SV.ad[adKey()], r = R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); if (a) { R.hk = 2 ** a[0] / enemyHpMul(R.lv) * 0.8; R.mk = 2 ** a[1] / enemyDmgMul(R.lv) * 0.9; }
+  R.hk = R.mk = R.k0 = 1; R.kt = R.kn = R.tk = R.tf = 0; if (!hard().lead) return; R.k0 = DIFF[R.diff].k; const P = SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower), a = SV.ad[adKey()], r = R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); if (a) { const q = hard().st; R.hk = 2 ** a[0] / enemyHpMul(R.lv) * q[0]; R.mk = 2 ** a[1] / enemyDmgMul(R.lv) * q[1]; }
   else { R.hk = R.k0 * 1.38 ** (r * 0.5); R.mk = R.k0 * 1.215 ** (r * 0.5); } adSet(R, 1, 1); // 第一次先用戰力猜
 }
 function adapt() {
-  const R = G.run, t = hurtSum(), lost = t - R.tk, n = R.kn, life = R.kt / Math.max(1, n); R.tk = t; R.kt = R.kn = 0; if (!hard().lead || n < 8) return; let a = clamp((3.4 / life) ** 0.8, 0.85, 3.2); if (lost > 0.5) a = Math.min(a, lost > 0.8 ? 0.9 : 1); else if (lost < 0.15) a = Math.max(a, 1);
-  adSet(R, a, lost < 0.05 ? 1.45 : lost < 0.15 ? 1.28 : lost < 0.3 ? 1.12 : lost < 0.5 ? 1 : lost < 0.8 ? 0.9 : 0.8);
+  const R = G.run, H = hard(), t = hurtSum(), lost = t - R.tk, n = R.kn, life = R.kt / Math.max(1, n), g = [0.05, 0.15, 0.3, 0.5, 0.8, 1e9].findIndex(v => lost < v); R.tk = t; R.kt = R.kn = 0; if (!H.lead || n < 8) return;
+  let a = clamp((H.life / life) ** 0.8, 0.85, 1 + 2.2 * H.up); if (g > 3) a = Math.min(a, H.adj[g] + 0.1); else if (g < 2) a = Math.max(a, 1); adSet(R, a, H.adj[g]);
+}
+function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟著變
+  const R = G.run, A = hard(), h = R ? R.hk : 1, m = R ? R.mk : 1, bm = bossMk(m); OPT.hard = v; const B = hard(); if (!R || R.over || A === B) return; const s = A.spd * (1 + R.tf * 0.35); adStart(R); R.tk = hurtSum();
+  for (const e of G.en) { const b = e.boss, k = b ? B.boss / A.boss * (R.hk / h) ** 0.75 : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
 }
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = SV.coop; G.scene = 'run'; G.ui = null;
@@ -4461,7 +4466,7 @@ function endlessTick(dt) {
   if (!G.boss && Math.floor(t / 150) > R.bossN) { R.bossN++; spawnBoss(STAGES[(R.bossN - 1) % STAGES.length].boss, r.cx, r.cy, 0.6); } else if (!G.boss) music('fight');
 }
 function endRun(win) {
-  const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, 0.85, 0.85); later(win ? 0.1 : 1.2, () => {
+  const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
     bagAll(); const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
     if (win) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeLv('bonus') * 0.08)); SV.coins += b; R.bonus = b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });
@@ -4707,9 +4712,9 @@ const P = {
   },
   settings() {
     const e = UE, T2 = TOUCH ? (1144 + e * 2) / 2 : 0; dim(); if (T2) panel(40 - e, 50, 1200 + e * 2, 620, '設定'); else panel(290, 50, 700, 620, '設定'); let y = 88, n0 = 0; const row = (n, id, opts, cur, set) => { const c = T2 && n0 > 4 ? 1 : 0, bw = T2 ? T2 - 128 : 460, X0 = T2 ? 66 - e + c * (T2 + 8) + 128 : 500, h = T2 ? 72 : 46; if (T2) y = 92 + (n0 % 5) * 80; n0++; txt(n, X0 - (T2 ? 128 : 174), y + h / 2, T2 ? 25 : 21, '#fff', 0); opts.forEach(([v, l], i) => btn(id + i, X0 + i * (bw / opts.length), y, bw / opts.length - (T2 ? 8 : 4), h, l, () => { set(v); saveOpt(); }, { size: T2 ? 25 : 18, c: cur === v ? '#e07a3a' : '#51466e' })); y += 49; };
-    row('敵人強度', 'hd', [['easy', '弱'], ['normal', '標準'], ['hard', '強']], OPT.hard, v => OPT.hard = v); row('普通攻擊', 'at', [['auto', '自動'], ['manual', TOUCH ? '手動(+20%)' : '手動(傷害+20%)']], OPT.atk, v => OPT.atk = v); row('放技能', 'sk', [['manual', '自己按'], ['auto', '自動放']], OPT.skill, v => OPT.skill = v);
+    row('敵人強度', 'hd', [['easy', '弱'], ['normal', '標準'], ['hard', '強']], OPT.hard, setHard); row('普通攻擊', 'at', [['auto', '自動'], ['manual', TOUCH ? '手動(+20%)' : '手動(傷害+20%)']], OPT.atk, v => OPT.atk = v); row('放技能', 'sk', [['manual', '自己按'], ['auto', '自動放']], OPT.skill, v => OPT.skill = v);
     row('特效', 'fx', [['auto', '自動'], ['0', '低'], ['1', '中'], ['2', '高']], OPT.fx, v => { OPT.fx = v; applyFx(); }); const vol = [[0, '關'], [0.3, '小'], [0.6, '中'], [1, '大']]; row('音效', 'sv', vol, OPT.sfx, v => OPT.sfx = v); row('音樂', 'mv', [[0, '關'], [0.2, '小'], [0.35, '中'], [0.8, '大']], OPT.mus, v => OPT.mus = v); row('靜音', 'mu', [[false, '有聲音'], [true, '全部靜音']], OPT.mute, v => OPT.mute = v); row('畫面震動', 'sh', [[true, '開'], [false, '關']], OPT.shake, v => OPT.shake = v); row('文字標籤', 'lb', [[true, '顯示'], [false, '隱藏']], OPT.labels, v => OPT.labels = v);
-    if (T2) y = 500; txt({ easy: '敵人強度「弱」:適合剛開始玩,怪物不會越變越強', normal: '敵人強度「標準」:打得越輕鬆,怪物就會變得越強', hard: '敵人強度「強」:怪物更多更痛,打得越輕鬆還會變得更強' }[OPT.hard], 640, y + 12, 17, '#ffe9a8'); txt('特效選「自動」會自己調整(目前:' + (Q.n) + ',每秒約 ' + Math.round(fpsShow) + ' 張)', 640, y + 37, 17, '#cfc6e6'); const bh = T2 ? 72 : 54; btn('full', 400, 642 - bh, 230, bh, '全螢幕 開/關', fullscreen, { c: '#3a7bd0', size: 19 }); btn('back', 650, 642 - bh, 230, bh, '完成', closeUI, { c: '#4caf50' });
+    if (T2) y = 500; txt({ easy: '敵人強度「弱」:適合剛開始玩,怪物不會越變越強', normal: '敵人強度「標準」:打得輕鬆,怪物慢慢變強;快撐不住,怪物就變弱', hard: '敵人強度「強」:怪物更多更痛,打得越輕鬆還會變得更強' }[OPT.hard], 640, y + 12, 17, '#ffe9a8'); txt('特效選「自動」會自己調整(目前:' + (Q.n) + ',每秒約 ' + Math.round(fpsShow) + ' 張)', 640, y + 37, 17, '#cfc6e6'); const bh = T2 ? 72 : 54; btn('full', 400, 642 - bh, 230, bh, '全螢幕 開/關', fullscreen, { c: '#3a7bd0', size: 19 }); btn('back', 650, 642 - bh, 230, bh, '完成', closeUI, { c: '#4caf50' });
   },
   pause() {
     const e = UE, x0 = 180 - e, x1 = 500 - e, w = 600 + e * 2, n = Math.floor(w / 52); dim(); panel(140 - e, 60, 1000 + e * 2, 606, '暫停'); const h = curHero(), R = G.run; btn('back', x0, 130, 280, 62, '繼續遊戲', closeUI, { c: '#4caf50' }); btn('bag', x0, 206, 280, 56, '背包 / 換裝備', () => pushUI('bag', { p: ui.hero }), { icon: 'bag', size: 20 }); btn('hlp', x0, 274, 280, 56, '操作說明', () => pushUI('help'), { c: '#51466e', size: 20 }); btn('set', x0, 342, 280, 56, '設定', () => pushUI('settings'), { c: '#51466e', size: 20 }); btn('quit', x0, 480, 280, 56, R ? '放棄關卡,回基地' : '回到標題畫面', () => pushUI('confirm', R ? { t: '要放棄這一關嗎?', s: '撿到的裝備和金幣都會保留', yes: '回基地', fn: () => { G.ui = null; ui.stack = []; endRun(false); } } : { t: '回到標題畫面?', s: '進度已經自動存在這台電腦', yes: '回標題', fn: () => { saveGame(); toTitle(); } }), { c: '#c0455a', size: 20 });

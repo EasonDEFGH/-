@@ -326,7 +326,7 @@ function aiStep(e, p, dt) {
 
 // ---------- 頭目 ----------
 function spawnBoss(id, x, y, hpM = 1) {
-  const d = BOSS[id], R = G.run, lv = R.lv, e = { kind: id, def: d, boss: 1, x, y, r: d.r, h: 130, spd: d.spd, dmg: d.dmg * enemyDmgMul(lv) * hard().bdmg * R.mk, kx: 0, ky: 0, flash: 0, t: 0, ac: 0, face: 1, sc: 1, st: 'intro', tm: 1.6, mi: 0, ph: 1 };
+  const d = BOSS[id], R = G.run, lv = R.lv, e = { kind: id, def: d, boss: 1, x, y, r: d.r, h: 130, spd: d.spd, dmg: d.dmg * enemyDmgMul(lv) * hard().bdmg * bossMk(R.mk), kx: 0, ky: 0, flash: 0, t: 0, ac: 0, face: 1, sc: 1, st: 'intro', tm: 1.6, mi: 0, ph: 1 };
   e.hp = e.mhp = d.hp * enemyHpMul(lv) * R.hpMul * Math.pow(R.hk, 0.75) * (G.players.length > 1 ? 1.45 : 1) * hpM * 1.3 * hard().boss; G.en.push(e); G.boss = e; pfx('gate', x, y + 10); music('boss'); sfx('roar'); shake(14); banner(d.n, d.d, d.c, 2.6); return e;
 }
 function bossAI(e, dt) {
