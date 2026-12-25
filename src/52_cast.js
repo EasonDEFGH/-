@@ -14,10 +14,11 @@ const slots = p => Object.keys(p.sk).slice(0, MANSLOT), isMan = (p, k) => manSki
 const skillOn = (p, k) => p.sk[k] > 0 && (!isMan(p, k) || p.on[k] > 0); // 持續型技能現在有沒有開著
 const castCd = (p, k) => CAST[k].cd * (1 - p.s.cdr / 100) / (1 + p.s.aspd / 250);
 const skillD = (k, l, p) => { const S = skV(k, p); return S.act && manSkill() ? CAST[k].d(l) + '。冷卻 ' + CAST[k].cd + ' 秒' : S.d(l); };
-function castSkill(p, k) {
+const castSkill = (p, k) => inSnd('s_' + k, () => castSkill1(p, k));
+function castSkill1(p, k) {
   const C = CAST[k], l = p.sk[k], S = l > 5; if (p.scd[k] > 0) { sfx('no'); return false; }
   if (C.near && !p.aimS[k] && !nearestEnemy(p.x, p.y - 22, C.near)) { sfx('no'); num(p.x, p.y - 92, '附近沒有敵人', '#cfc6e6', 0); return false; }
-  onCast(p); p.scd[k] = castCd(p, k); if (p.s.sp.has('reset') && chance(0.25)) { p.scd[k] = 0.25; ringFx(p.x, p.y, 60, '#ffb53d', 0.3, 8); } p.swT = p.swD = 0.2; sfx('dash'); if (Q.glow) ringFx(p.x, p.y - 8, 46, '#ffe14d', 0.25, 5);
+  onCast(p); p.scd[k] = castCd(p, k); if (p.s.sp.has('reset') && chance(0.25)) { p.scd[k] = 0.25; ringFx(p.x, p.y, 60, '#ffb53d', 0.3, 8); } p.swT = p.swD = 0.2; sfx('cast'); if (Q.glow) ringFx(p.x, p.y - 8, 46, '#ffe14d', 0.25, 5);
   const again = pas(p, 'skx') && chance(pas(p, 'skx') * 0.1); if (again) ringFx(p.x, p.y, 60, '#ff8ad5', 0.3, 8); if (C.T) { p.on[k] = C.T; p.tm[k] = 0; if (k === 'trail') for (let i = 0; i < 6; i++) { const a = i * TAU / 6; zone({ x: p.x + Math.cos(a) * 56, y: p.y + Math.sin(a) * 44, r: (S ? 40 : 27) * areaMul(p), T: 3, k: 'fire', d: p.s.atk * (1 + l * 0.4) * C.m * (1 + p.s.skd / 100), p }); } }
   else if (C.n) { p.vol[k] = C.n[S ? 1 : 0] * (again ? 2 : 1); p.tm[k] = 0; }
   else { p.shield = Math.max(p.shield, S ? 3 : l > 2 ? 2 : 1); sfx('ice'); ringFx(p.x, p.y - 20, 130 * areaMul(p), '#6fd6ff', 0.35, 9); eachNear(p.x, p.y - 14, 130 * areaMul(p), e => { hitEnemy(e, p.s.atk * (1 + l * 0.4) * (1 + p.s.skd / 100), p, { np: 1, a: angTo(p, e), kb: 420 }); }); }
@@ -32,7 +33,7 @@ function castInput(p, K, dt) {
   const H = p.hold; if (!H) return; if (solo && Math.hypot(mouse.fx - H.x, mouse.fy - H.y) > 0.012) H.m = true;
   if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
   if (anyKey(H.ks)) return; p.hold = null;
-  if (H.k === 'ult') { if (p.ult <= 0) { useUlt(p); p.ult = ultMax(p); } else sfx('no'); return; }
+  if (H.k === 'ult') { if (!castUlt(p)) sfx('no'); return; }
   if (H.k.startsWith('t_')) { const k = H.k.slice(2), S = TACT[k].sh; castTree(p, k, H.m || holdVec(H) ? aimAt(p, H, S.R || 200) : null); return; }
   if (p.sk[H.k]) { p.aimS[H.k] = H.m || holdVec(H) ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
 }
@@ -46,8 +47,8 @@ function aimAt(p, H, R) {
 function shapeOf(p, k) {
   if (k.startsWith('t_')) return TACT[k.slice(2)].sh;
   const am = areaMul(p), l = p.sk[k] || 0, S = l > 5, fan = (n, g) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * g), n = Math.ceil(l / 2) + (S ? 2 : 0);
-  if (k === 'ult') return { batter: { c: 250 * am }, archer: { R: 560 }, hooper: { R: 420, s: 210 * am }, ninja: { c: 75 }, mage: { R: 640 }, chef: { c: 170 * am }, engineer: { R: 460 }, nurse: { c: 260 },
-    priest: { c: 620 }, lumber: { c: 420 }, boxer: { c: 300 }, samurai: { c: 520 }, knight: { c: 420 }, pirate: { c: 560 }, scientist: { c: 300 + 88 * am }, fisher: { c: 480 }, farmer: { c: 400 }, magician: { c: 540 }, rocker: { c: 330 * am }, bee: { c: 420 }, astronaut: { c: 560 }, delivery: { c: 420 }, miner: { c: 560 } }[p.h] || ULTC[p.h] || { c: 300 };
+  if (k === 'ult') return { batter: { R: 500, s: 240 * am }, archer: { R: 560, s: 200 * am }, hooper: { R: 440, s: 230 * am }, ninja: { c: 340 * am }, mage: { R: 640 }, chef: { R: 440, s: 210 * am }, engineer: { R: 560 }, nurse: { c: 315 * am },
+    priest: { c: 620 }, lumber: { c: 460 }, boxer: { c: 320 }, samurai: { c: 560 }, knight: { R: 420, s: 245 * am }, pirate: { c: 560 }, scientist: { c: 300 + 88 * am }, fisher: { c: 480 }, farmer: { c: 440 }, magician: { c: 540 }, rocker: { c: 440 }, bee: { c: 420 }, astronaut: { c: 560 }, delivery: { c: 460 }, miner: { c: 560 } }[p.h] || ULTC[p.h] || { c: 300 };
   const s2 = SHAPE2(k, l, S, am) || SHAPE3(k, l, S, am) || SHAPE4(k, l, S, am); if (s2) return s2;
   return { orbit: { c: 108 * am }, zap: { R: 460, s: 90 * am }, bomb: { R: 400, s: (S ? 150 : 95) * am }, peel: { c: 104 }, star: { R: 420 }, trail: { c: 56 + (S ? 40 : 27) * am }, frost: { c: (120 + l * 16) * am }, cloud: { c: (80 + l * 14) * am }, boom: { R: 235, w: 36, as: S ? fan(n, TAU / n) : fan(n, 0.4) },
     drone: { R: 420 }, meteor: { R: 460, s: 110 * am }, beam: { R: 600, w: (18 + l * 3) * am, as: S ? [0, TAU / 4, TAU / 2, TAU * 0.75] : l > 2 ? [0, TAU / 2] : [0] }, shield: { c: 130 * am }, bowl: { R: 520, w: 44 * am, as: fan(n, 0.35) } }[k];
@@ -55,7 +56,7 @@ function shapeOf(p, k) {
 function drawRange(p) {
   if (p.down) return; const H = p.hold;
   if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
-  const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!ult && !tk && !p.sk[H.k]) return; const S = shapeOf(p, H.k), R = S.R || S.c, ok = (ult ? p.ult : tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
+  const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!ult && !tk && !p.sk[H.k]) return; const S = shapeOf(p, H.k), R = S.R || S.c, ok = ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
   X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2);
   if (S.s || S.as) { const T = aimAt(p, H, S.R); if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { X.save(); X.translate(p.x, y); X.rotate(T.a + q); X.globalAlpha = 0.4; X.fillStyle = c; X.fillRect(18, -S.w / 2, S.R - 18, S.w); X.globalAlpha = 0.95; X.strokeStyle = '#fff'; X.lineWidth = 3; X.strokeRect(18, -S.w / 2, S.R - 18, S.w); X.restore(); } }
   X.globalAlpha = 1; txt((ult ? HEROES[p.h].u : tk ? TNODE[tk].n : SKILLS[H.k].n) + (ok ? ' 放開施放' : ' 還在冷卻'), p.x, p.y - 104, 16, ok ? '#fff' : '#cfc6e6');

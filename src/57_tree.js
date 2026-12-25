@@ -89,7 +89,8 @@ const TACT = {
 const treeCd = (p, k) => TACT[k].cd * (1 - p.s.cdr / 100) * (1 - treeLv('tcd') * 0.04), tbOn = (p, k) => p.tb && p.tb[k] > 0;
 const treeA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + treeLv('tpow') * 0.06), treeMul = p => (1 + treeLv('power') * 0.02) * (tbOn(p, 'swd') ? 1 + (8 + treeLv('swd') * 2) / 100 : 1), treeAspd = p => tbOn(p, 'rage') ? 34 + treeLv('rage') * 6 : 0;
 const treeSlow = () => G.players.some(p => tbOn(p, 'slow')) ? 0.5 : 1;
-function castTree(p, k, P) {
+const castTree = (p, k, P) => inSnd('t_' + k, () => castTree1(p, k, P));
+function castTree1(p, k, P) {
   const C = TACT[k], l = treeLv(k); if (!l || p.down) return false; if (p.tcd[k] > 0) { sfx('no'); return false; } if (C.need && !P && !nearestEnemy(p.x, p.y - 22, C.need)) { sfx('no'); num(p.x, p.y - 92, '附近沒有敵人', '#cfc6e6', 0); return false; }
   p.tcd[k] = treeCd(p, k); if (C.T && C.T(l)) p.tb[k] = p.tt[k] = C.T(l) * (1 + treeLv('tdur') * 0.06); p.swT = p.swD = 0.2; onCast(p); C.go(p, l, treeA(p), areaMul(p), P); return true;
 }

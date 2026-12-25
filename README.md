@@ -119,7 +119,8 @@
 ## 裝備
 
 - 一共有 74 種武器、96 種防具飾品。
-- 藍色詞條:稀有度越高越多條,可以在鐵匠重抽。
+- 藍色詞條:稀有度越高越多條。在鐵匠可以把喜歡的詞條和被動鎖住,只升級或重抽其他的(鎖越多越貴)。
+- 武器和裝備都可以脫下:在倉庫選它再按「脫下」,或在左邊身上的格子連點兩下;也可以「全部脫下」。
 - 強化被動:強化到 +5、+10、+15 各長出一個,可以重抽。
 - 傳說以上另外有一個特殊能力(30 種)。
 
@@ -146,3 +147,10 @@ node tools/build.js
 爆炸、閃電、冰霜、漩渦、龍捲風、落葉等像素特效來自 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT 授權,授權全文在 `src/05_pixelfx.js` 開頭)。
 
 毒瓶、毒液噴泉、煙霧彈、海嘯、超新星、彩帶、愛心、迪斯可球、音符、齒輪爆炸、水晶、瞄準鎖定、骷髏手和鬼嚎、章魚墨汁、彩虹、靈魂收割、笑臉、駭客光圈、能量護罩、故障爆炸、霓虹斬、星星等來自 [Leira PixelFX](https://github.com/Leira-Studio/leira-pixelfx) 的 70 特效包(同樣是 MIT 授權)。武士的紅色 X 斬是自己畫的(`tools/fx-xslash.js`)。
+
+## 音效來源
+
+每一招的聲音都是把好幾段聲音疊起來做的(雷聲來自真的雷雨錄音、大浪來自真的海浪錄音、保齡球來自真的球道錄音、刀劍來自拔刀和對砍的錄音),魔法、鐘聲、雞叫這類再用程式合成補上。全部素材都是 **CC0(公眾領域)**,可以自由使用,清單在 `tools/sounds.txt`。遊戲裡聲音會跟著畫面偏左偏右;同時很多聲音時會自動收小、高音收柔,久玩不刺耳。感謝這些作者和整理的人:
+
+- [Kenney](https://kenney.nl/assets) 和 [OpenGameArt](https://opengameart.org/) 的作者們(StarNinjas、artisticdude、rubberduck、CoMiGo、qubodup 等),還有 Freesound FSD50K 裡的 CC0 錄音
+- 整理成合集的 [ChrisWu132/game-sfx](https://github.com/ChrisWu132/game-sfx) 和 [zuujis-cc0 的 OpenGameArt CC0 鏡像](https://github.com/zuujis-cc0/opengameart-sound-effect)

@@ -44,24 +44,24 @@ Object.assign(TRAIT, {
   luckd: { n: '傻人有傻福', d: '每 10 點幸運傷害 +2%,最多 16%' }, skst: { n: '連環施法', d: '放技能後 3 秒內傷害 +12%' }, ultk: { n: '大招充能', d: '打倒敵人時大招多準備 0.15 秒' }, saver: { n: '備用護盾', d: '每個房間第一次血量低於一半時,得到 1 層護盾' },
 });
 Object.assign(HEROES, {
-  soccer: { n: '足球員', like: '遠程', w: 'soccer', st: { mspd: 6, kbk: 20 }, u: '射門大賽', ud: '連續射出 26 顆會反彈的足球', c: '#3a9aea', cost: 800 },
-  teacher: { n: '老師', like: '遠程', w: 'ruler', st: { exp: 12, crit: 5 }, u: '全班罰站', ud: '敵人全部站好不准動,再打三次手心', c: '#6fc09a', cost: 800 },
-  sumo: { n: '相撲選手', like: '近戰', w: 'glove', st: { hp: 40, red: 3 }, u: '橫綱壓頂', ud: '跳起來壓扁一大片敵人', c: '#f2c492', cost: 1200 },
+  soccer: { n: '足球員', like: '遠程', w: 'soccer', st: { mspd: 6, kbk: 20 }, u: '射門大賽', ud: '連續射出 26 顆會反彈的足球,再踢出一顆連彈三次的巨大足球', c: '#3a9aea', cost: 800 },
+  teacher: { n: '老師', like: '遠程', w: 'ruler', st: { exp: 12, crit: 5 }, u: '全班罰站', ud: '敵人全部站好不准動,打兩次手心,再用一把巨尺拍下來', c: '#6fc09a', cost: 800 },
+  sumo: { n: '相撲選手', like: '近戰', w: 'glove', st: { hp: 40, red: 3 }, u: '橫綱壓頂', ud: '跳起來壓扁一大片敵人,震波和巨大手掌往四周推出去', c: '#f2c492', cost: 1200 },
   florist: { n: '花店老闆', like: '魔法', w: 'seedbag', st: { regen: 0.8, luck: 8 }, u: '花海盛開', ud: '花開滿地、花瓣亂飛,還會補血', c: '#ff9ac4', cost: 1200 },
-  police: { n: '警察', like: '遠程', w: 'watergun', st: { def: 5, ctrl: 15 }, u: '全面圍捕', ud: '一整排警車衝過來', c: '#6a9af0', cost: 1200 },
+  police: { n: '警察', like: '遠程', w: 'watergun', st: { def: 5, ctrl: 15 }, u: '全面圍捕', ud: '一整排警車衝過來,再從四面八方包圍,一起撞在中間爆炸', c: '#6a9af0', cost: 1200 },
   electric: { n: '水電工', like: '近戰', w: 'drill', st: { thunder: 14, def: 3 }, u: '全區跳電', ud: '五座電塔同時放電', c: '#ffe14d', cost: 1200 },
   barber: { n: '理髮師', like: '近戰', w: 'saber', st: { aspd: 7, crit: 4 }, u: '剪刀龍捲風', ud: '巨大剪刀飛出去轉一大圈', c: '#ff8ac0', cost: 2000 },
   dino: { n: '恐龍小子', like: '近戰', w: 'tclaw', st: { hp: 20, near: 12 }, u: '暴龍來了', ud: '巨大暴龍踩過整個畫面', c: '#6fd65a', cost: 2000 },
-  diabolo: { n: '扯鈴高手', like: '遠程', w: 'yoyo', st: { aspd: 5, dodge: 3 }, u: '天女散花', ud: '18 個扯鈴飛出去到處反彈', c: '#ff6a5a', cost: 2000 },
+  diabolo: { n: '扯鈴高手', like: '遠程', w: 'yoyo', st: { aspd: 5, dodge: 3 }, u: '天女散花', ud: '18 個扯鈴到處反彈,最後巨大扯鈴砸下來一直鑽,再整個炸開', c: '#ff6a5a', cost: 2000 },
   firework: { n: '煙火師傅', like: '遠程', w: 'rocket', st: { fire: 12, area: 6 }, u: '煙火大會', ud: '22 發煙火在敵人頭上炸開', c: '#ffb04a', cost: 2000 },
-  cowboy: { n: '牛仔', like: '遠程', w: 'crossbow', st: { crit: 6, critD: 20 }, u: '正午決鬥', ud: '鎖定所有敵人,一瞬間全部開槍', c: '#d89a5a', cost: 2000 },
+  cowboy: { n: '牛仔', like: '遠程', w: 'crossbow', st: { crit: 6, critD: 20 }, u: '正午決鬥', ud: '鎖定所有敵人,一瞬間全部開槍,最後一發轟向最強的敵人', c: '#d89a5a', cost: 2000 },
   clock: { n: '鐘錶匠', like: '魔法', w: 'bell', st: { cdr: 10, dcd: 8 }, u: '時光倒流', ud: '時間停住、技能全部準備好,還會回血', c: '#ffd84d', cost: 2800 },
   fortune: { n: '占卜師', like: '魔法', w: 'starwand', st: { luck: 20, skd: 8 }, u: '星象預言', ud: '流星落滿全場,還會變出一個寶物', c: '#b07ae8', cost: 2800 },
   taoist: { n: '道士', like: '魔法', w: 'lantern', st: { fire: 8, ctrl: 12 }, u: '五雷轟頂', ud: '貼滿符咒,再叫出五道巨雷', c: '#ffd84d', cost: 2800 },
-  hacker: { n: '駭客', like: '魔法', w: 'laser', st: { cdr: 7, thunder: 8 }, u: '系統當機', ud: '全部敵人當機不能動,再一起爆掉', c: '#4aff9a', cost: 2800 },
-  vampire: { n: '吸血鬼', like: '近戰', w: 'tclaw', st: { life: 1.2, atk: 0.8 }, u: '血月降臨', ud: '黑太陽升起,一直吸走敵人的血', c: '#ff5a7a', cost: 3600 },
+  hacker: { n: '駭客', like: '魔法', w: 'laser', st: { cdr: 7, thunder: 8 }, u: '系統當機', ud: '把敵人全部關進籠子動不了,再一起炸開,最強的那隻炸最大', c: '#4aff9a', cost: 2800 },
+  vampire: { n: '吸血鬼', like: '近戰', w: 'tclaw', st: { life: 1.2, atk: 0.8 }, u: '血月降臨', ud: '血月升起,腳下的血池跟著你走,一直吸敵人的血', c: '#ff5a7a', cost: 3600 },
   alien: { n: '外星人', like: '遠程', w: 'laser', st: { rng: 12, skd: 10 }, u: '幽浮艦隊', ud: '三台幽浮在場上亂掃光束', c: '#8fe06a', cost: 3600 },
-  wukong: { n: '孫悟空', like: '近戰', w: 'spear', st: { atk: 1, mspd: 6 }, u: '定海神針', ud: '三根巨大金箍棒從天上砸下來', c: '#ffb52e', cost: 3600 },
+  wukong: { n: '孫悟空', like: '近戰', w: 'spear', st: { atk: 1, mspd: 6 }, u: '定海神針', ud: '三根巨大金箍棒從天上砸下來,最後一根橫著壓垮全場', c: '#ffb52e', cost: 3600 },
 });
 for (const h in HEROES) { HEROES[h].s = 'h_' + h; if (!HEROK.includes(h)) HEROK.push(h); } // 每個職業都有自己的專屬技能
 

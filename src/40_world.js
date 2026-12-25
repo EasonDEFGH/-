@@ -98,7 +98,7 @@ function floorTex(im, m, n, ox, oy) {
 const warmQ = [];
 function prewarm(m, x0, x1, y0, y1) {
   for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if ((x < x0 || x > x1 || y < y0 || y > y1) && x >= 0 && y >= 0 && x * CH < m.w && y * CH < m.h && !m.chunks.has(y * 1000 + x)) { chunk(m, x, y); return; }
-  if (warmQ.length) warmQ.pop()();
+  if (warmQ.length) warmQ.pop()(); else for (const p of G.players) warmUlt(p); // 範圍變大時大道具也跟著變大,閒下來先算好
 }
 function warmShots(p) { for (const ev of [0, 1]) { const W = WPN[ownId(p.h, ev)]; for (const w of [W, W.also, ev ? 0 : p.W2]) if (w && w.spr && ART_B[w.spr]) for (let r = 0; r < ROT; r++) warmQ.push(() => pix(bspr(w.spr), (w.sc || 1) * ART, (w.sc || 1) * ART, r * TAU / ROT)); } }
 function drawTile(g, m, x, y) {

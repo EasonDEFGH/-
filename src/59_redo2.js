@@ -71,7 +71,7 @@ function drawHose(f) { // 水柱:會彎的水,越遠越散,前端噴出水花
 }
 const DROPY = { lcross: 66, staffb: 120, icicb: 26, gsword: 70, sundae: 40 }; // 東西的中心離地多高:影子要畫在地上
 function skyTail(l) { // 從天上砸下來的東西:後面一條長長的尖尾巴
-  const w = (/ic|gsword|lcross/.test(l.sp) ? 11 : 26) * l.sc, x = l.x * ART + WTX, y = (l.y - l.z - 20 * l.sc) * ART + WTY, dx = l.x0 - l.x1, dy = l.y0 - l.y1, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, ice = /ic|gsword/.test(l.sp); wPix(); X.globalAlpha = 1; for (const [m, c] of ice ? [[1, '#6fc8ff'], [0.62, '#c8f2ff'], [0.25, '#fff']] : [[1, '#ff9a2e'], [0.62, '#ffe27a'], [0.25, '#fff']]) ppoly([x + uy * w * m * ART, y - ux * w * m * ART, x + ux * 230 * m * ART, y + uy * 230 * m * ART, x - uy * w * m * ART, y + ux * w * m * ART], c); wBase();
+  const w = (/ic|gsword|lcross/.test(l.sp) ? 11 : 26) * l.sc, x = l.x * ART + WTX, y = (l.y - l.z - 20 * l.sc) * ART + WTY, dx = l.x0 - l.x1, dy = l.y0 - l.y1, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, ice = /ic|gsword/.test(l.sp); wPix(); X.globalAlpha = 1; const C = l.tc || (ice ? ['#6fc8ff', '#c8f2ff', '#fff'] : ['#ff9a2e', '#ffe27a', '#fff']); for (const [m, c] of [[1, C[0]], [0.62, C[1]], [0.25, C[2]]]) ppoly([x + uy * w * m * ART, y - ux * w * m * ART, x + ux * 230 * m * ART, y + uy * 230 * m * ART, x - uy * w * m * ART, y + ux * w * m * ART], c); wBase();
 }
 function powerUp(p) { // 放大招的起手:腳下一震、光刺炸開、碎光往上衝
   const c = DRC[p.h] || 'gold', C = slP(c); fxAdd({ k: 'spike', x: p.x, y: p.y + 2, r: 92, T: 0.3, s: randi(0, 9), P: C }); ringFx(p.x, p.y, 120, C[2], 0.28, 9); if (nCr() < (Q === FXL[0] ? 3 : 9)) craterAt(p.x, p.y + 4, 74, 0.8); shake(9); fxAdd({ k: 'aura', o: p, T: 0.55, C, s: randi(0, 99) });

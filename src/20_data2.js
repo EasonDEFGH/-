@@ -19,13 +19,13 @@ Object.assign(SPECIAL, {
 });
 Object.assign(TRAIT, { dodged: { n: '看穿', d: '閃避或擋住攻擊後,3 秒內傷害 +25%' }, sides: { n: '副手大師', d: '副武器傷害 +25%' }, lvheal: { n: '越級挑戰', d: '關卡裡升級時回復 12% 生命' }, few: { n: '收尾高手', d: '場上敵人少於 8 隻時傷害 +20%' } });
 Object.assign(HEROES, {
-  fireman: { n: '消防員', s: 'wave', like: '近戰', w: 'axe', st: { hp: 25, ice: 10 }, u: '緊急滅火', ud: '大水往四周沖開,消掉子彈並保護全隊', c: '#ff6a4a', cost: 800 },
+  fireman: { n: '消防員', s: 'wave', like: '近戰', w: 'axe', st: { hp: 25, ice: 10 }, u: '緊急滅火', ud: '大水往四周沖開,消掉子彈並保護全隊,最後落下超大水球', c: '#ff6a4a', cost: 800 },
   painter: { n: '畫家', s: 'balloon', like: '魔法', w: 'pencil', st: { area: 8, luck: 10 }, u: '彩虹大作', ud: '畫出彩虹,七種顏料灑滿全場', c: '#ff7ac0', cost: 1200 },
   icecream: { n: '冰淇淋師傅', s: 'snowman', like: '遠程', w: 'snowball', st: { ice: 12, regen: 0.5 }, u: '巨無霸聖代', ud: '超大聖代從天而降,砸中就結冰', c: '#ffb0d8', cost: 1200 },
-  tamer: { n: '馴獸師', s: 'orbit', like: '近戰', w: 'umbrella', st: { atk: 0.8, mspd: 6 }, u: '獸群狂奔', ud: '一大群獅子衝過整個畫面', c: '#ffb84a', cost: 2000 },
-  photo: { n: '攝影師', s: 'zap', like: '遠程', w: 'dart', st: { crit: 8, rng: 8 }, u: '笑一個!', ud: '超強閃光,全場敵人看不見又受傷', c: '#fff3a0', cost: 2000 },
+  tamer: { n: '馴獸師', s: 'orbit', like: '近戰', w: 'umbrella', st: { atk: 0.8, mspd: 6 }, u: '獸群狂奔', ud: '一大群獅子衝過整個畫面,最後獅王親自出馬', c: '#ffb84a', cost: 2000 },
+  photo: { n: '攝影師', s: 'zap', like: '遠程', w: 'dart', st: { crit: 8, rng: 8 }, u: '笑一個!', ud: '連拍三張,全場敵人被閃到動不了,再把大照片砸在最強的頭上', c: '#fff3a0', cost: 2000 },
   calli: { n: '書法家', s: 'tornado', like: '魔法', w: 'icestaff', st: { cdr: 6, basic: 10 }, u: '墨龍出海', ud: '三條墨龍從墨水裡衝出來', c: '#8fd0ff', cost: 2800 },
-  reaper: { n: '死神', s: 'spike', like: '魔法', w: 'lantern', st: { exec: 20, life: 0.5 }, u: '靈魂收割', ud: '巨大鐮刀一揮,快倒下的敵人直接收走', c: '#c99aff', cost: 3600 },
+  reaper: { n: '死神', s: 'spike', like: '魔法', w: 'lantern', st: { exec: 20, life: 0.5 }, u: '靈魂收割', ud: '大鐮刀掃兩圈,快倒下的直接收走,再用巨鐮劈向最強的敵人', c: '#c99aff', cost: 3600 },
 });
 for (const h in HEROES) if (!HEROK.includes(h)) HEROK.push(h);
 
