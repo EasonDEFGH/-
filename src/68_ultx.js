@@ -118,3 +118,4 @@ Object.assign(SFX, {
   x_revc() { ply('lok', 0.6, 0.8); ply('rk2', 0.3, 1.2); ply('tck2', 0.5, 0.8, 0.2); ply('lok', 0.55, 1.1, 0.3); },
   x_iais() { ply(any(SL), 0.55, 1.02); ply('whs2', 0.25, 1.2); },
 });
+Object.assign(TRIM, { x_clap: 0.62, x_iais: 0.52, x_revc: 0.43, x_sawb: 0.5, x_sawg: 0.54, x_screw: 0.59, x_screwb: 0.59, x_snipb: 0.54, x_snipo: 0.53, x_snips: 0.56, x_xball: 0.54, x_xshat: 0.58 }); // 量過實際大小後算出來的

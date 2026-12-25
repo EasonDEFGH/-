@@ -35,7 +35,7 @@ Object.assign(MV2, {
   nova(e, p, fast, d, dm) {
     const B = [[0, 128], [128, 246], [246, 372], [372, 500]], T = 0.95 * fast, g = 0.5 * fast, x = e.x, y = e.y, O = [[0], [1], [2], [3], [3], [2], [1], [0]]; e.tm = O.length * g + T + 0.75; O.forEach(([k], i) => later(i * g + (i > 3 ? 0.45 : 0), () => { if (e.dead) return; const [r0, r] = B[k]; if (i === 0 || i === 4) sfx('q_icec1', x); tele({ s: 'ring', x, y, r0, r, T, d: dm * 0.95, src: '冰刺', by: e, fn: () => { const m = (r0 + r) / 2, n = Math.round(clamp(m / 13, 5, 30) * (Q === FXL[0] ? 0.6 : 1)); sfx(k % 2 ? 'c_ice' : 'b_iceb', x); shake(4); for (let j = 0; j < n; j++) { const a = j * TAU / n + k, u = x + Math.cos(a) * m, v = y + Math.sin(a) * m; if (onFloor(u, v)) fxAdd({ k: 'ice', x: u, y: v + 14 * (j % 2 ? 1 : -1), T: 0.5 }); } shok(x, y, r, ['#6fc8ff', '#c8f2ff', '#fff'], 0.32, 20); } }); })); },
   // 巨龍:飛上天,從螢幕外一趟一趟噴火過來
-  flyby(e, p, fast) { e.st = 'flyby'; e.tm = 99; e.dn = 3; e.dq = 'up'; e.dT = 0.85 * fast; sfx('roar'); },
+  flyby(e, p, fast) { e.st = 'flyby'; e.tm = 99; e.dn = 3; e.dq = 'up'; e.dT = 0.85 * fast; roarSnd(e, 3); },
   // 章魚船長:一整面大浪推過來,只有一個缺口
   tide(e, p, fast, d, dm) {
     const r = G.room, s0 = chance(0.5) ? 1 : -1; e.tm = 4.6; for (let w = 0; w < 2; w++) later(w * 2.1 * fast, () => { const q = tgt(e); if (!q) return; const s = w ? -s0 : s0, H = 104, gy = clamp(q.y + rand(130, 230) * (q.y > r.cy ? -1 : 1), r.y + H + 40, r.y + r.ph - H - 20), W0 = 1.05 * fast; sfx('k_front', e.x); later(W0, () => { if (!e.dead) { sfx('x_whal', e.x); shake(8); } });

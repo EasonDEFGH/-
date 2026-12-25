@@ -39,7 +39,7 @@ function kill(e, p) {
   if (e.dead) return; e.dead = true; const R = G.run; if (!R) return;
   SV.stat.kills++; R.kills++; SV.kill[e.kind] = (SV.kill[e.kind] || 0) + 1; p.kills++; onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e);
   if (e.boss) return bossDead(e, p); if (!e.elite && !e.still) { R.kn++; R.kt += Math.min(12, G.t - e.bt); }
-  const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); sfx('die', e.x);
+  const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); dieSnd(e);
   if (!e.quiet) {
     drop(e.def.xp >= 15 || e.elite ? 'xp3' : e.def.xp > 1 ? 'xp2' : 'xp1', e.x, e.y, { v: e.def.xp * (e.elite ? 8 : 1) }); if (chance(0.22)) drop('coin', e.x, e.y); if (p.s.sp.has('rich') && chance(0.2)) drop('coin', e.x, e.y);
     const L = 1 + p.s.luck / 130; if (chance(0.007 * L * hard().heal * (1 + p.s.hdrop / 100))) drop('heal', e.x, e.y); if (chance(0.0022 * L)) drop(pick(PKS), e.x, e.y); if (chance(0.005 * L * R.lootMul)) dropItem(e.x, e.y);
@@ -330,11 +330,11 @@ function aiStep(e, p, dt) {
 // ---------- 頭目 ----------
 function spawnBoss(id, x, y, hpM = 1) {
   const d = BOSS[id], R = G.run, lv = R.lv, e = { kind: id, def: d, boss: 1, x, y, r: d.r, h: 130, spd: d.spd, dmg: d.dmg * enemyDmgMul(lv) * hard().bdmg * bossMk(R.mk), kx: 0, ky: 0, flash: 0, t: 0, ac: 0, face: 1, sc: 1, st: 'intro', tm: 1.6, mi: 0, ph: 1 };
-  e.hp = e.mhp = d.hp * enemyHpMul(lv) * R.hpMul * Math.pow(R.hk, 0.75) * (G.players.length > 1 ? 1.45 : 1) * hpM * 1.3 * hard().boss; G.en.push(e); G.boss = e; pfx('gate', x, y + 10); music('boss'); sfx('roar'); shake(14); banner(d.n, d.d, d.c, 2.6); return e;
+  e.hp = e.mhp = d.hp * enemyHpMul(lv) * R.hpMul * Math.pow(R.hk, 0.75) * (G.players.length > 1 ? 1.45 : 1) * hpM * 1.3 * hard().boss; G.en.push(e); G.boss = e; pfx('gate', x, y + 10); music('boss'); roarSnd(e); shake(14); banner(d.n, d.d, d.c, 2.6); return e;
 }
 function bossAI(e, dt) {
   const p = nearestPlayer(e.x, e.y); if (!p) return; const d = e.def, D = dist(e, p), a = angTo(e, p); e.tm -= dt; if (Math.abs(p.x - e.x) > 8 && e.st !== 'charge') e.face = p.x > e.x ? 1 : -1;
-  if (e.ph === 1 && e.hp < e.mhp * 0.5) { e.ph = 2; e.sig = 1; sfx('roar'); shake(12); banner(d.n + '生氣了!', '使出絕招了,小心紅色區域', '#ff6472', 1.8); pfx('dark', e.x, e.y); ringFx(e.x, e.y, 260, '#ff6472', 0.6, 12); e.shieldT = 1.2; drop('heal', e.x, e.y); }
+  if (e.ph === 1 && e.hp < e.mhp * 0.5) { e.ph = 2; e.sig = 1; roarSnd(e, 2); shake(12); banner(d.n + '生氣了!', '使出絕招了,小心紅色區域', '#ff6472', 1.8); pfx('dark', e.x, e.y); ringFx(e.x, e.y, 260, '#ff6472', 0.6, 12); e.shieldT = 1.2; drop('heal', e.x, e.y); }
   const fast = (e.ph === 2 ? 0.74 : 1) * hard().fast * (1 - tuf() * 0.15), dm = e.dmg;
   if (e.st === 'intro') { if (e.tm <= 0) { e.st = 'walk'; e.tm = 0.8; } return; }
   if (e.st === 'walk') { if (D > 60) moveEnt(e, Math.cos(a) * d.spd * dt / fast, Math.sin(a) * d.spd * dt / fast, 40); if (e.tm <= 0) { startMove(e, pickMove(e, D), p, fast); } return; }
@@ -347,7 +347,7 @@ function bossAI(e, dt) {
 function rest(e, fast) { e.st = 'walk'; e.tm = rand(1.0, 1.5) * fast; }
 function startMove(e, m, p, fast) {
   const d = e.def, dm = e.dmg, a = angTo(e, p), T = 0.85 * fast; e.st = m; sfx('warn');
-  if (m === 'charge') { e.st = 'wait'; e.tm = 9; tele({ s: 'line', x: e.x, y: e.y, a, len: 620, w: 100, T, fn: () => { if (e.dead) return; e.st = 'charge'; e.ca = a; e.tm = 0.85; sfx('roar'); } }); }
+  if (m === 'charge') { e.st = 'wait'; e.tm = 9; tele({ s: 'line', x: e.x, y: e.y, a, len: 620, w: 100, T, fn: () => { if (e.dead) return; e.st = 'charge'; e.ca = a; e.tm = 0.85; roarSnd(e, 3); } }); }
   else if (m === 'slam') { e.tm = T + 0.75; tele({ s: 'circle', x: e.x, y: e.y, r: 170, T, d: dm * 1.2, src: d.n, fn: o => { if (e.kind === 'frost') for (const [x, y] of [[-130, 30], [130, 30], [0, 90]]) pfx('icecry', o.x + x, o.y + y); boomFx(o.x, o.y, 150, ['#c8b090', '#fff']); } }); if (e.ph === 2) later(T, () => { if (!e.dead) for (let i = 0; i < 14; i++) eshot(e.x, e.y - 20, i * TAU / 14, 240, dm * 0.6, d.shot || 'evil', 2.4); }); }
   else if (m === 'summon') { e.tm = 1; const n = Math.min(e.ph === 2 ? 9 : 6, Q.cap - G.en.length); for (let i = 0; i < n; i++) { const q = i * TAU / n, x = e.x + Math.cos(q) * 130, y = e.y + Math.sin(q) * 110; if (!solidPx(x, y)) { queueSpawn(d.sum, x, y); if (i % 2 === 0) pfx('hand', x, y + 6); } } if (e.kind === 'pking') pfx('wail', e.x, e.y - 70); pfx('gate', e.x, e.y + 10); ringFx(e.x, e.y, 150, '#b04dff', 0.6, 8); num(e.x, e.y - 170, '召喚!', '#d9a8ff', 1); }
   else if (m === 'ring') { e.tm = 1.7; for (let w = 0; w < (e.ph === 2 ? 4 : 3); w++) later(0.35 + w * 0.42 * fast, () => { if (e.dead) return; const n = 14; for (let i = 0; i < n; i++) eshot(e.x, e.y - 40, (i + w * 0.5) * TAU / n, 200, dm * 0.6, d.shot || 'evil', 3.4); sfx('shoot'); }); }
@@ -358,11 +358,11 @@ function startMove(e, m, p, fast) {
   else if (m === 'lines') { e.tm = T + 0.8; const n = e.ph === 2 ? 7 : 5; for (let i = 0; i < n; i++) tele({ s: 'line', x: e.x, y: e.y, a: a + (i - (n - 1) / 2) * (e.ph === 2 ? 0.55 : 0.42), len: 520, w: 46, T, d: dm * 1.05, src: '冰刺', fn: o => { for (let q = 60; q < 520; q += 46) fxAdd({ k: 'ice', x: o.x + Math.cos(o.a) * q, y: o.y + Math.sin(o.a) * q, T: 0.45 }); sfx('ice'); } }); }
   else if (m === 'snowroll') { e.tm = 1.7; for (let w = 0; w < (e.ph === 2 ? 3 : 2); w++) later(0.4 + w * 0.5, () => { const q = nearestPlayer(e.x, e.y); if (e.dead || !q) return; eshot(e.x, e.y - 30, angTo(e, q), 300, dm, 'iceball', 3.2, 30, { big: 1, spin: 7 }); sfx('bounce'); }); }
   else if (MV2[m]) MV2[m](e, p, fast, d, dm);
-  else if (m === 'breath') { e.st = 'wait'; e.tm = 9; tele({ s: 'cone', x: e.x, y: e.y, a, len: 400, w: 0.42, T, fn: () => { if (e.dead) return; e.st = 'breath'; e.sa = a; e.sT = 0; e.tm = e.ph === 2 ? 2.3 : 1.7; sfx('roar'); } }); }
+  else if (m === 'breath') { e.st = 'wait'; e.tm = 9; tele({ s: 'cone', x: e.x, y: e.y, a, len: 400, w: 0.42, T, fn: () => { if (e.dead) return; e.st = 'breath'; e.sa = a; e.sT = 0; e.tm = e.ph === 2 ? 2.3 : 1.7; roarSnd(e, 3); } }); }
   else if (m === 'meteors') { e.tm = 2.2; const n = e.ph === 2 ? 13 : 8; for (let i = 0; i < n; i++) later(i * 0.14, () => { const q = nearestPlayer(e.x, e.y); if (e.dead || !q) return; const x = q.x + rand(-230, 230) * (i % 3 ? 1 : 0.15), y = q.y + rand(-180, 180) * (i % 3 ? 1 : 0.15); tele({ s: 'circle', x, y, r: 72, T: 0.95, d: dm, src: '隕石' }); G.lobs.push({ sx: SCX, x: x + 280, y: y - 720, x0: x + 280, y0: y - 720, x1: x, y1: y, t: 0, T: 0.95, sp: 'rockb', h: 0, sc: 1.4, z: 0, fn: () => { boomFx(x, y, 72); } }); }); }
 }
 function bossDead(e, p) {
-  const R = G.run; SV.stat.boss++; G.boss = null; G.es.length = 0; G.tele.length = 0; G.zones = G.zones.filter(z => !z.foe); shake(18); later(0.95, () => { boomFx(e.x, e.y, 200); if (BOSSEND[e.kind]) for (const x of BOSSEND[e.kind] === 'emp' ? [0] : [-70, 70]) pfx(BOSSEND[e.kind], e.x + x, e.y + 14, 1, 0, x > 0 ? 1 : 0); }); for (let i = 0; i < 7; i++) later(i * 0.13, () => boomFx(e.x + rand(-70, 70), e.y - rand(0, 110), 80)); banner('打倒' + e.def.n + '!', '', '#ffe14d', 3); sfx('win');
+  const R = G.run; SV.stat.boss++; G.boss = null; G.es.length = 0; G.tele.length = 0; G.zones = G.zones.filter(z => !z.foe); shake(18); later(0.95, () => { boomFx(e.x, e.y, 200); if (BOSSEND[e.kind]) for (const x of BOSSEND[e.kind] === 'emp' ? [0] : [-70, 70]) pfx(BOSSEND[e.kind], e.x + x, e.y + 14, 1, 0, x > 0 ? 1 : 0); }); for (let i = 0; i < 7; i++) later(i * 0.13, () => boomFx(e.x + rand(-70, 70), e.y - rand(0, 110), 80)); banner('打倒' + e.def.n + '!', '', '#ffe14d', 3); roarSnd(e, 4); later(0.7, () => sfx('win'));
   for (const q of G.en) if (!q.dead && !q.boss) { q.quiet = 1; later(rand(0.1, 0.8), () => kill(q, p)); } G.spawns.length = 0;
   for (let i = 0; i < 26; i++) drop('coin', e.x, e.y); for (let i = 0; i < 6; i++) drop('xp3', e.x, e.y, { v: 6 }); for (let i = 0; i < 3; i++) drop('stone', e.x, e.y); drop('heal', e.x, e.y);
   dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (R.tower) later(1.6, () => { if (G.room && G.room.state === 'active') { clearRoom(G.room); music('base'); } }); else if (!R.endless) { R.won = true; R.pend = 0; later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
