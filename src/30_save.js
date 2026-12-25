@@ -3,7 +3,7 @@ const SAVE_KEY = 'monster-brawl-save', SAVE_BAK = 'monster-brawl-save-before-imp
 let SV = null, saveOK = true;
 function newSave() {
   const s = {
-    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
+    ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, tw: 0, trl: 0, day: 0, dayN: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
     p: ['batter', 'archer'], coop: false, seen: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
     stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0 },
   };
@@ -36,7 +36,7 @@ function cleanSave(o) {
   cleanTree(s, o, int); cleanGiant(s, o, int, obj);
   for (let d = 0; d < 3; d++) for (let i = 0; i < STAGES.length; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
   for (const k of HEROK.concat('co')) { const a = obj(o.ad)[k]; if (Array.isArray(a) && a.length === 2) s.ad[k] = a.map(v => num(v, -2, 60, 0)); }
-  s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
+  s.tw = int(o.tw, 0, 999, 0); s.trl = int(o.trl, 0, 10, 0); if (s.trl * 10 > s.tw) s.trl = 0; s.day = int(o.day, 0, 1e8, 0); s.dayN = int(o.dayN, 0, 1e5, 0); s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
   if (Array.isArray(o.p) && o.p.length === 2 && o.p.every(h => typeof h === 'string' && has(HEROES, h) && s.own[h]) && o.p[0] !== o.p[1]) s.p = o.p.slice();
   cleanKits(s, o, obj, has);
   for (const k of BASEK) if (obj(o.seen)[k]) s.seen[k] = 1;

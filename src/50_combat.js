@@ -37,7 +37,7 @@ const tuf = () => G.run ? G.run.tf : 0; // 怪物的韌性(0~1),在 60_run.js �
 function freeze(e, t) { if (e.boss || e.still) return; if (!UC) t *= 1 - tuf() * 0.6; e.freezeT = Math.max(e.freezeT || 0, t * (e.elite ? 0.5 : 1)); }
 function kill(e, p) {
   if (e.dead) return; e.dead = true; const R = G.run; if (!R) return;
-  SV.stat.kills++; R.kills++; SV.kill[e.kind] = (SV.kill[e.kind] || 0) + 1; p.kills++; onKill48(e, p); treeKill(e, p);
+  SV.stat.kills++; R.kills++; SV.kill[e.kind] = (SV.kill[e.kind] || 0) + 1; p.kills++; onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e);
   if (e.boss) return bossDead(e, p); if (!e.elite && !e.still) { R.kn++; R.kt += Math.min(12, G.t - e.bt); }
   const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); sfx('die', e.x);
   if (!e.quiet) {
@@ -287,9 +287,9 @@ function updateAllies(dt) {
 
 // ---------- 敵人 ----------
 function spawnEnemy(kind, x, y, o = {}) {
-  const d = EN[kind], R = G.run, lv = R ? R.lv : 1, hd = hard(), el = o.elite || !o.mini && !d.still && d.dmg && R && !(R.t < 45) && chance(hd.elite), e = { kind, def: d, x, y, r: d.r, h: d.r * 2.6, spd: d.spd * rand(0.95, 1.22) * (R ? R.spdMul * (1 + R.tf * 0.35) : 1) * hd.spd, dmg: d.dmg * enemyDmgMul(lv) * hd.dmg * (R ? R.mk : 1), fly: d.fly, heavy: d.heavy, still: d.still, kx: 0, ky: 0, flash: 0, t: rand(0, 5), st: 0, cd: rand(0.8, 2.4), ac: 0, face: 1, sc: 1, ld: Math.random() * hd.lead, bt: G.t }; // ld:往玩家前方幾秒的位置包抄、bt:什麼時候出現的
+  const d = EN[kind], R = G.run, lv = R ? R.lv : 1, hd = hard(), el = o.elite || !o.mini && !d.still && d.dmg && R && !(R.t < 45) && chance(hd.elite + (hasMod('elite') ? 0.1 : 0)), e = { kind, def: d, x, y, r: d.r, h: d.r * 2.6, spd: d.spd * rand(0.95, 1.22) * (R ? R.spdMul * (1 + R.tf * 0.35) : 1) * hd.spd, dmg: d.dmg * enemyDmgMul(lv) * hd.dmg * (R ? R.mk : 1), fly: d.fly, heavy: d.heavy, still: d.still, kx: 0, ky: 0, flash: 0, t: rand(0, 5), st: 0, cd: rand(0.8, 2.4), ac: 0, face: 1, sc: 1, ld: Math.random() * hd.lead, bt: G.t }; // ld:往玩家前方幾秒的位置包抄、bt:什麼時候出現的
   e.hp = d.hp * enemyHpMul(lv) * (R ? R.hpMul * R.hk : 1) * hd.hp; if (el) { e.elite = pick(['巨大', '疾速', '鐵壁', '召喚']); e.hp *= 9 * (e.elite === '巨大' ? 1.4 : 1); e.sc = e.elite === '巨大' ? 1.9 : 1.55; e.r *= e.sc * 0.92; e.h *= e.sc; e.dmg *= 1.4; e.spd *= e.elite === '疾速' ? 1.55 : 0.92; } if (o.mini) { e.mini = 1; e.sc = 0.62; e.r *= 0.65; e.h *= 0.65; e.hp *= 0.35; e.spd *= 1.25; }
-  e.mhp = e.hp; G.en.push(e); return e;
+  e.mhp = e.hp; if (R && R.mods) modFoe(e); G.en.push(e); return e;
 }
 function queueSpawn(kind, x, y, o) { G.spawns.push({ kind, x, y, t: 0.7, o }); }
 function enemyShoot(e, p) { const D = Math.hypot(p.x - e.x, p.y - e.y) / 235 * 200 * (e.ld > 0.3 ? 0.85 : 0), a = Math.atan2(p.y + (p.gy || 0) * D - 20 - (e.y - e.h * 0.4), p.x + (p.gx || 0) * D - e.x); eshot(e.x, e.y - e.h * 0.4, a, 235, e.dmg, e.def.shot, 2.6, 9, { spin: e.def.shot === 'bone' ? 11 : 0 }); }
@@ -365,5 +365,5 @@ function bossDead(e, p) {
   const R = G.run; SV.stat.boss++; G.boss = null; G.es.length = 0; G.tele.length = 0; G.zones = G.zones.filter(z => !z.foe); shake(18); later(0.95, () => { boomFx(e.x, e.y, 200); if (BOSSEND[e.kind]) for (const x of BOSSEND[e.kind] === 'emp' ? [0] : [-70, 70]) pfx(BOSSEND[e.kind], e.x + x, e.y + 14, 1, 0, x > 0 ? 1 : 0); }); for (let i = 0; i < 7; i++) later(i * 0.13, () => boomFx(e.x + rand(-70, 70), e.y - rand(0, 110), 80)); banner('打倒' + e.def.n + '!', '', '#ffe14d', 3); sfx('win');
   for (const q of G.en) if (!q.dead && !q.boss) { q.quiet = 1; later(rand(0.1, 0.8), () => kill(q, p)); } G.spawns.length = 0;
   for (let i = 0; i < 26; i++) drop('coin', e.x, e.y); for (let i = 0; i < 6; i++) drop('xp3', e.x, e.y, { v: 6 }); for (let i = 0; i < 3; i++) drop('stone', e.x, e.y); drop('heal', e.x, e.y);
-  dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (!R.endless) { R.won = true; R.pend = 0; later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
+  dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (R.tower) later(1.6, () => { if (G.room && G.room.state === 'active') { clearRoom(G.room); music('base'); } }); else if (!R.endless) { R.won = true; R.pend = 0; later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
 }
