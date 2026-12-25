@@ -106,10 +106,11 @@ function update(dt) {
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
   const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { updatePlayer(p, dt); if (G.ui) return; } leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
-function leash() { if (G.players.length < 2) return; const [a, b] = G.players, MX = Math.min(1180, VW / 0.8 - 160), MY = VH / 0.8 - 190, dx = b.x - a.x, dy = b.y - a.y, ox = Math.abs(dx) - MX, oy = Math.abs(dy) - MY; if (ox > 260 || oy > 260) { const [p, q] = a.down || a.i ? [a, b] : [b, a]; p.x = q.x; p.y = q.y; return; } if (ox > 0) { const s = Math.sign(dx) * ox / 2; moveEnt(a, s, 0, a.r); moveEnt(b, -s, 0, b.r); } if (oy > 0) { const s = Math.sign(dy) * oy / 2; moveEnt(a, 0, s, a.r); moveEnt(b, 0, -s, b.r); } }
+function leash() { if (G.players.length < 2) return; const [a, b] = G.players, MX = Math.min(1180, VW / 0.8 - 160), MY = VH / 0.8 - 300, dx = b.x - a.x, dy = b.y - a.y, ox = Math.abs(dx) - MX, oy = Math.abs(dy) - MY; if (ox > 260 || oy > 260) { const [p, q] = a.down || a.i ? [a, b] : [b, a]; p.x = q.x; p.y = q.y; return; } if (ox > 0) { const s = Math.sign(dx) * ox / 2; moveEnt(a, s, 0, a.r); moveEnt(b, -s, 0, b.r); } if (oy > 0) { const s = Math.sign(dy) * oy / 2; moveEnt(a, 0, s, a.r); moveEnt(b, 0, -s, b.r); } }
 function updateCam(dt) {
   if (gCam(dt)) return; dramaTick(dt);
-  const c = G.cam, P = G.players; let x = 0, y = 0, z = 1; for (const p of P) { x += p.x; y += p.y - 24; } x /= P.length; y /= P.length; if (P.length > 1) z = clamp(Math.min(VW / (Math.abs(P[0].x - P[1].x) + 420), VH / (Math.abs(P[0].y - P[1].y) + 330)), 0.78, 1); else { x += P[0].mx * 34; y += P[0].my * 26; }
+  const c = G.cam, P = G.players; let x = 0, y = 0, z = 1; for (const p of P) { x += p.x; y += p.y - 24; } x /= P.length; y /= P.length; if (P.length > 1) { z = clamp(Math.min(VW / (Math.abs(P[0].x - P[1].x) + 420), VH / (Math.abs(P[0].y - P[1].y) + 420)), 0.78, 1); y -= 46; } // 往上多留一點:兩個人的狀態欄在上面,不要蓋到人
+  else { x += P[0].mx * 34; y += P[0].my * 26; }
   if (G.boss) z = Math.min(z, 0.88); const k = Math.min(1, dt * 6); c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (z - c.z) * Math.min(1, dt * 3);
 }
 
@@ -172,7 +173,7 @@ function drawFx(f) {
   else if (f.k === 'slash') drawSlash(f, k);
   else if (f.k === 'thrust') drawStab(f, k);
   else if (f.k === 'beam') drawBeam(f, k);
-  else if (f.k === 'hook' || f.k === 'net' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
+  else if (f.k === 'hook' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
   else if (f.k === 'spk' || f.k === 'whip') drawFx2(f, k); else if (FX3[f.k]) FX3[f.k](f, k);
   else if (f.k === 'fall') { const y = f.y - 500 * k, a = f.x * ART + WTX, b = (y - 14) * ART + WTY; wPix(); X.globalAlpha = 1; ppoly([a - 3, b, a, b - 58, a + 3, b], '#ffe27a'); ppoly([a - 1.5, b, a, b - 44, a + 1.5, b], '#fff'); wBase(); ds(bspr('arrow'), f.x, y, 1.8, 1.8, Math.PI / 2); }
   else if (f.k === 'ice') { X.globalAlpha = 1; ds(prop('icerock'), f.x, f.y + 8, 0.85, 0.85 * Math.min(1, (1 - k) * 6, k * 4)); } X.restore();

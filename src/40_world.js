@@ -28,7 +28,8 @@ function burst(x, y, n, c, sp = 200, size = 5, life = 0.4, k = 0, gr = 0) { if (
 function fxAdd(o) { if (G.fx.length < 90) { o.t = o.T = o.T || 0.2; G.fx.push(o); } }
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
 const shake = v => { if (OPT.shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
-function num(x, y, s, c, big) { if (G.nums.length >= Q.nums) G.nums.shift(); G.nums.push({ x: x + rand(-10, 10), y, s: String(s), c, t: 0.7, big: big || 0 }); }
+const NUMX = [0, 26, -26, 13, -13, 39, -39], NUMY = [0, -7, -7, -19, -19, -14, -14]; // 同一個地方連續跳數字:往兩旁和上面錯開,不會疊成一團
+function num(x, y, s, c, big) { const L = G.nums; if (L.length >= Q.nums) L.shift(); let n = 0; for (let i = L.length - 1, e = Math.max(0, i - 14); i >= e; i--) { const o = L[i]; if (o.t > 0.38 && Math.abs(o.ox - x) < 30 && Math.abs(o.oy - y) < 24) { n = o.n + 1; break; } } const i = n % 7; L.push({ x: x + NUMX[i] + rand(-3, 3), y: y + NUMY[i], ox: x, oy: y, n, s: String(s), c, t: 0.7, big: big || 0 }); }
 function boomFx(x, y, r, c) { if (c && c[0] === '#c8b090') slamFx(x, y, r); else boomX(x, y, r, c); }
 function toast(s, c = '#fff', T = 3.2) { G.toasts.push({ s, c, t: T }); if (G.toasts.length > 5) G.toasts.shift(); }
 function banner(a, b = '', c = '#ffe14d', T = 2.4) { G.banner = { a, b, c, t: T, T }; }

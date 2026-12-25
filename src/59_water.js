@@ -50,6 +50,4 @@ function waveFront(f, u, C, m0) {
   const hot = f.hot ? 1.25 - u * 0.95 : 1; return l => { wPix(); X.globalAlpha = 1; if (l === 0) band(0, 1, 0, 3, C[0]); else if (l === 1) band(0, 1, 0, 0, C[1]); else if (l === 2) { if (hot > 0.15) band(0, 0.66 * hot, 0.2, 0, C[2]); } else { if (hot > 0.35) band(0.02, 0.2 * hot, 0.13, 0, C[3]);
     X.fillStyle = C[2]; for (let i = 2; i < n - 1; i += 2) { const a = A[i], th = a[3]; if (th < 22) continue; const m = 0.6 + 0.4 * Math.abs(Math.sin(i * 2.7 + f.sd)); for (let v = 0.5; v < m; v += 1 / (th * ART)) { const d = a[2] - th * v; X.fillRect(Math.round((f.x + a[0] * d) * ART + WTX), Math.round((f.y + a[1] * d - a[4] * d / a[2]) * ART + WTY), v < 0.7 ? 2 : 1, 1); } } } }; // 水痕:往後拉的亮線
 }
-// 閃光燈:一束束尖尖的光,硬邊,收得很快
-function drawFlash(f, k) { const u = 1 - k, g = Math.min(1, u * 5), e = u < 0.35 ? 1 : 1 - ease_((u - 0.35) / 0.65), cx = f.x * ART + WTX, cy = f.y * ART + WTY; if (e < 0.04) return; wPix(); X.globalAlpha = 1; for (const [m, l, c] of [[1, 1, f.c[0]], [0.66, 0.93, f.c[1]], [0.3, 0.84, '#fff']]) for (let i = 0; i < 7; i++) { const q = f.a + ((i + 0.5) / 7 - 0.5) * f.arc * (0.9 + 0.1 * e), R = f.r * ART * g * l * (i % 2 ? 0.82 : 1), w = f.arc / 7 * 0.72 * m * e; ppoly([cx, cy, cx + Math.cos(q - w) * R * 0.86, cy + Math.sin(q - w) * R * 0.86, cx + Math.cos(q) * R, cy + Math.sin(q) * R, cx + Math.cos(q + w) * R * 0.86, cy + Math.sin(q + w) * R * 0.86], c); } wBase(); }
-Object.assign(VEC2, { jet: drawJet, splat: drawSplat, cone: drawFlash });
+Object.assign(VEC2, { jet: drawJet, splat: drawSplat });
