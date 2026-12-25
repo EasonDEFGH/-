@@ -24,10 +24,11 @@ FX3.eyex = (f, k) => { // 天上的邪眼:張開、看來看去、瞪大、閉�
 };
 FX3.eray = (f, k) => { const u = 1 - k, g = Math.min(1, u * 7) * k ** 0.5, x = f.x * ART + WTX, y = f.y * ART + WTY, a = f.x2 * ART + WTX, b = f.y2 * ART + WTY, w = f.w * ART * g; wbuf(0.72, () => { for (const [m, c] of [[1, '#5ac83a'], [0.62, '#c8ff6a'], [0.26, '#fff']]) ppoly([x - 4 * m, y, x + 4 * m, y, a + w * m, b, a - w * m, b], c); pel(f.x2, f.y2, f.w * g, f.w * 0.42 * g, '#c8ff6a'); pel(f.x2, f.y2, f.w * 0.62 * g, f.w * 0.26 * g, '#fff'); }); };
 const WITC = { d: '#3a1a6a', a: '#ff9a3d', b: '#a8f04a', c: '#ffe27a', f: '#7a34d8', g: '#8ff04a', k: 0.66 };
-FX3.crys6 = (f, k) => { // 把怪物包起來的冰晶:中間一大根,兩旁各一小根
-  const e = f.e, t = f.T - f.t, g = t < 0.1 ? t / 0.1 * 1.15 : 1, x = e.dead ? f.x : (f.x = e.x), y = e.dead ? f.y : (f.y = e.y), h = f.h * g * ART, w = f.w * g * ART, a = x * ART + WTX, b = y * ART + WTY + 3, H = [[-1.05, 0.5, 0.56], [1.05, 0.46, 0.46], [0, 0.86, 1.12]];
-  wbuf(0.78, () => { for (const [q, m, l] of H) { const X0 = a + q * w * 0.78, W = w * m, L = h * l, s = q * 1.6; ppoly([X0 - W * 0.72 - 1, b + 1, X0 - W - 1 + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L - 2, X0 + W * 0.86 + 1 + s, b - L * 0.62, X0 + W * 0.7 + 1, b + 1], '#2f7fe0'); ppoly([X0 - W * 0.72, b, X0 - W + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.1, b], '#c8f2ff'); ppoly([X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.86 + s, b - L * 0.62, X0 + W * 0.7, b, X0 + W * 0.1, b], '#7ccaf8'); } });
-  wPix(); X.globalAlpha = 1; X.fillStyle = '#fff'; X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.7), 2, Math.max(2, Math.round(h * 0.3))); X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.34), 2, 2); wBase();
+let CRN = -1; const CRH = [[-1.05, 0.5, 0.56], [1.05, 0.46, 0.46], [0, 0.86, 1.12]];
+FX3.crys6 = () => { // 把怪物包起來的冰晶:中間一大根,兩旁各一小根。全部的冰晶一格只貼一次
+  if (CRN === FRN) return; CRN = FRN; const A = [], M = WC.width + 60; for (const f of G.fx) if (f.k === 'crys6') { const e = f.e, t = f.T - f.t, g = t < 0.1 ? t / 0.1 * 1.15 : 1, x = e.dead ? f.x : (f.x = e.x), y = e.dead ? f.y : (f.y = e.y), a = x * ART + WTX, b = y * ART + WTY + 3; if (a > -60 && a < M && b > -20 && b < M) A.push([a, b, f.h * g * ART, f.w * g * ART]); } A.sort((u, v) => u[1] - v[1]);
+  wbuf(0.78, () => { for (const [a, b, h, w] of A) for (const [q, m, l] of CRH) { const X0 = a + q * w * 0.78, W = w * m, L = h * l, s = q * 1.6; ppoly([X0 - W * 0.72 - 1, b + 1, X0 - W - 1 + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L - 2, X0 + W * 0.86 + 1 + s, b - L * 0.62, X0 + W * 0.7 + 1, b + 1], '#2f7fe0'); ppoly([X0 - W * 0.72, b, X0 - W + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.1, b], '#c8f2ff'); ppoly([X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.86 + s, b - L * 0.62, X0 + W * 0.7, b, X0 + W * 0.1, b], '#7ccaf8'); } });
+  wPix(); X.globalAlpha = 1; X.fillStyle = '#fff'; for (const [a, b, h, w] of A) { X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.7), 2, Math.max(2, Math.round(h * 0.3))); X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.34), 2, 2); } wBase();
 };
 Object.assign(ULT, {
   dknight(p, A, am) {

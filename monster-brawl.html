@@ -5330,24 +5330,27 @@ function updateCam(dt) {
 }
 
 // ---------- 畫世界 ----------
+let FRN = 0; // 畫到第幾格:有些特效一格只要貼一次
 function renderWorld() {
   const c = G.cam, m = G.map, z = c.z * (1 + (c.pz || 0)), sx = c.sh ? rand(-c.sh, c.sh) : 0, sy = c.sh ? rand(-c.sh, c.sh) : 0, main = X, aw = VW / z * ART, ah = VH / z * ART, W = Math.ceil(aw) + 2, H = Math.ceil(ah) + 2;
   if (WC.width < W || WC.height < H) { WC.width = Math.max(W, Math.ceil(VW / 0.78 * ART) + 2); WC.height = Math.max(H, Math.ceil(VH / 0.78 * ART) + 2); }
-  const fx = c.x * ART - aw / 2 - sx * ART, fy = c.y * ART - ah / 2 - sy * ART, ox = Math.floor(fx), oy = Math.floor(fy); WTX = -ox; WTY = -oy; X = WX; WM = true; TXQ.length = 0;
+  const fx = c.x * ART - aw / 2 - sx * ART, fy = c.y * ART - ah / 2 - sy * ART, ox = Math.floor(fx), oy = Math.floor(fy); WTX = -ox; WTY = -oy; X = WX; WM = true; TXQ.length = 0; FRN++;
   wPix(); X.imageSmoothingEnabled = false; X.globalAlpha = 1; X.fillStyle = TART[m.th.deco].bg; X.fillRect(0, 0, W, H); wBase();
   const L = c.x - VW / 2 / z - 20, R = c.x + VW / 2 / z + 20, T = c.y - VH / 2 / z - 20, B = c.y + VH / 2 / z + 20, S = CH * TILE, vis = (o, p = 90) => o.x > L - p && o.x < R + p && o.y > T - p && o.y < B + p + 60;
   for (let y = Math.floor(T / S); y <= Math.floor(B / S); y++) for (let x = Math.floor(L / S); x <= Math.floor(R / S); x++) { const q = chunk(m, x, y); wPix(); X.drawImage(q, x * S * ART + WTX, y * S * ART + WTY); wBase(); }
   prewarm(m, Math.floor(L / S), Math.floor(R / S), Math.floor(T / S), Math.floor(B / S));
   dramaDark(W, H); X.lineJoin = 'round'; X.lineCap = 'round'; const D = [];
   for (const o of G.props) { if (!vis(o, 160)) continue; if (o.flat || o.k in TRAPS) { const s = prop(o.k === 'spikes' ? (o.up ? 'spikes1' : 'spikes0') : o.up && ART_P[o.k + '1'] ? o.k + '1' : o.k); if (o.k === 'spikes' && !o.up && o.t % 3.2 > 1.6) { prect(o.x - 28, o.y - 32, 56, 34, 'rgba(255,60,60,.28)'); } if (TRAPS[o.k] && !o.up && o.t % 3.2 > 1.6) ds(glow(TRAPS[o.k], 32), o.x, o.y - 16); ds(s, o.x, o.y, 1, o.sq > 0 ? 0.6 + Math.abs(0.3 - o.sq) : 1); } else D.push([o.y, 0, o]); }
-  drawGoo(vis); for (const o of G.zones) if (vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else drawZone(o); } drawSlabs(); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
+  drawGoo(vis); const wet = G.zones.filter(o => o.k === 'wet' && vis(o, o.big)); if (wet.length) wbuf(1, () => { for (const o of wet) o.dr(o); }); // 地上的水灘一次貼完
+  for (const o of G.zones) if (o.k !== 'wet' && vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else drawZone(o); } drawSlabs(); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
   for (const s of G.spawns) if (vis(s)) { const k = 1 - s.t / 0.7; X.globalAlpha = 0.75; pel(s.x, s.y, 20 * k + 6, 11 * k + 3, '#3a1a5a', '#a86dff'); X.globalAlpha = 1; }
   for (const q of G.picks) if (vis(q)) D.push([q.y, 1, q]); for (const e of G.en) if (vis(e, 160)) D.push([e.y, 2, e]); for (const a of G.allies) D.push([a.y, 3, a]); for (const p of G.players) D.push([p.y, 4, p]);
   for (const r of m.rooms) if (r.state === 'active') for (const d of r.doors) { for (let j = 0; j < d[3]; j++) for (let i = 0; i < d[2]; i++) D.push([(d[1] + j + 1) * TILE - 6, 5, { x: (d[0] + i + 0.5) * TILE, y: (d[1] + j + 1) * TILE }]); }
   for (const f of G.fx) if (LOW[f.key]) drawFx(f);
   D.sort((a, b) => a[0] - b[0]); const sh = shadowS(); for (const [, k, o] of D) DRAW[k](o, sh); if (GFLY.length) gFlyDraw(); for (const f of G.fx) if (f.k === 'frame' && !f.c) snapPhoto(f);
   if (G.air) { const a = G.air; X.globalAlpha = 0.5; ds(sh, a.x, a.y, 1.3); X.globalAlpha = 1; ds(prop('chute'), a.x, a.y - a.z - 52); ds(prop('airdrop'), a.x, a.y - a.z); }
-  drawTails(); for (const b of G.shots) if (vis(b)) { if (b.dr) { b.dr(b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
+  drawTails(); const wv = G.shots.filter(b => b.dr === drawWave6 && vis(b)); if (wv.length) wbuf(1, () => wv.forEach(drawWave6));
+  for (const b of G.shots) if (vis(b)) { if (b.dr) { if (b.dr !== drawWave6) b.dr(b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
   for (const b of G.es) if (vis(b)) { if (Q.glow) ds(glow(b.sp === 'evilice' || b.sp === 'iceball' ? '#6fd6ff' : b.sp === 'webb' ? '#ffffff' : '#ff3d6e'), b.x, b.y, b.r / 18); ds(bspr(b.sp), b.x, b.y, 1, 1, b.rot || 0.001); }
   for (const l of G.lobs) { if (isDrop(l)) { const k = Math.min(1, l.t / l.T); X.globalAlpha = 0.25 + 0.5 * k; ds(sh, l.x1, l.y1 + (l.dy === undefined ? DROPY[l.sp] || 0 : l.dy) + 4, l.wd ? l.wd / 24 * (0.4 + 0.6 * k) : (0.5 + 1.5 * k) * Math.max(1, l.sc), l.wd ? 2.6 : undefined); X.globalAlpha = 1; } if (l.h) { X.globalAlpha = 0.5; ds(sh, l.x, l.y + (l.h > 100 ? 14 : 0), 0.6); X.globalAlpha = 1; } ds(bspr(l.sp), l.x, l.y - l.z, l.sc, l.sc, l.h && l.sc < 1.5 ? l.t * 9 : l.h || l.spin ? Math.round(l.t * (l.spin || 9) * 12 / TAU) * TAU / 12 || 0.001 : l.rot || -0.9); }
   drawFxAll(W, H);
@@ -5782,7 +5785,7 @@ FX3.shok = (f, k) => { // 往外推的震波:邊緣不規則,有厚有薄,快散
   const u = 1 - k, q = f.r * (0.12 + 0.88 * (1 - (1 - u) ** 2.4)), n = flN(q), t = f.T - f.t, E = flE(n, q, 0.05 + 0.06 * u, t * 2, f.s), th = f.w * k ** 0.7, H = E.map((v, i) => { const z = i / n * TAU; return Math.min(v, Math.max(0, th * (0.7 + 0.42 * Math.sin(z * 3 + f.s) + 0.3 * Math.sin(z * 7 - f.s * 2) - Math.max(0, u - 0.45) * 1.7))); }), i0 = H.findIndex(v => v < 0.6), cx = f.x * ART + WTX, cy = f.y * ART + WTY;
   wbuf(1, () => { [[0, 1], [0.12, 0.62], [0.24, 0.26]].forEach(([o, m], l) => { if (i0 < 0) { const A = E.map((v, i) => v - o * H[i]); flBand(f.x, f.y, A, A.map((v, i) => v - m * H[i]), f.C[l]); return; } wPix(); const at = (i, d) => { const a = i % n * TAU / n, r = (E[i % n] - d * H[i % n]) * ART; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8]; }; for (let i = i0; i < i0 + n; i++) { if (H[i % n] < 0.6) continue; let e = i; while (e < i0 + n && H[e % n] >= 0.6) e++; const P = []; for (let c = i - 1; c <= e; c++) P.push(...at(c, o)); for (let c = e; c >= i - 1; c--) P.push(...at(c, o + m)); ppoly(P, f.C[l]); i = e; } wBase(); }); });
 };
-const skyY = (y, h, m) => Math.max(y - h, G.cam.y - VH / 2 / G.cam.z + m); // 掛在天上的東西不要超出畫面
+const skyY = (y, h, m) => Math.min(y - h * 0.55, Math.max(y - h, G.cam.y - VH / 2 / G.cam.z + m)); // 掛在天上的東西不要超出畫面,但一定要在敵人上面
 const RUNE6 = [[-2, -3, 1, 7, 1, -3, 1, 7, -1, 0, 2, 1], [0, -3, 1, 7, -2, -1, 5, 1, -1, 2, 3, 1], [-2, -3, 5, 1, -2, 3, 5, 1, 0, -2, 1, 5], [-2, -2, 1, 5, -1, -3, 3, 1, 2, -2, 1, 2, -1, 0, 3, 1]]; // 看不懂的符文(小方塊拼的)
 function sigil(x, y, R, t, g, C, N, spin = 1) { // 法陣:粗的雙層外圈、中間夾符文、星形、節點
   const S = 0.8, P = (a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r * S], low = Q === FXL[0], m = low ? 32 : 56, ring = (r, w, c, rot, k = g) => { const L = []; for (let i = 0; i <= m * k; i++) L.push(...P(i / m * TAU + rot, r)); if (L.length > 4) pline(L, c, w); }, F = r => new Float32Array(36).fill(r), a0 = -1.57 + t * 0.32 * spin, a1 = -1.57 - t * 0.5 * spin, ri = R * 0.8;
@@ -5812,12 +5815,13 @@ FX3.yarn = (f, k) => { // 毛線球炸開:一條一條捲捲的毛線飛出去
 // 黑騎士:地下伸出黑影大手,抓住、捏緊、捏爆
 function drawSHands(x, y, r, t, T) {
   const g = Math.min(1, t * 5, (T - t) * 5), n = flN(r), N = 6, gr = ease_(clamp((t - 0.22) / 0.16, 0, 1)), sq = clamp((t - 0.9) / 0.38, 0, 1), up = ease_(Math.min(1, t / 0.24)) * Math.min(1, (T - t) * 7), jit = sq > 0 && t < 1.32 ? Math.sin(t * 70) * 2.5 : 0;
-  wbuf(1, () => { const E = flE(n, r * 0.86 * g, 0.12, t * 2, 5); flBand(x, y + 2, E, null, '#b44af4'); flBand(x, y + 2, E.map(v => v - 5), null, '#5a22b0'); flBand(x, y + 2, flE(n, r * 0.62 * g, 0.16, -t * 3, 2), null, '#36127c'); flLine(x, y + 2, flE(n, r * 0.5 * g, 0.14, t * 3, 8), '#8a4ae8', 1, t * 4, 0.2); });
+  wbuf(1, () => { { const E = flE(n, r * 0.86 * g, 0.12, t * 2, 5); flBand(x, y + 2, E, null, '#b44af4'); flBand(x, y + 2, E.map(v => v - 5), null, '#5a22b0'); flBand(x, y + 2, flE(n, r * 0.62 * g, 0.16, -t * 3, 2), null, '#36127c'); flLine(x, y + 2, flE(n, r * 0.5 * g, 0.14, t * 3, 8), '#8a4ae8', 1, t * 4, 0.2); }
   if (up <= 0.05) return; const A = []; for (let i = 0; i < N; i++) { const a = i * TAU / N + 0.5; A.push([a, Math.sin(a)]); } A.sort((u, v) => u[1] - v[1]);
   for (const [a, sn] of A) { const cs = Math.cos(a), bx = x + cs * r * 0.74, by = y + 4 + sn * r * 0.56, H = r * (1.12 + 0.16 * hash(a * 10 | 0, 3)) * up, sw = Math.sin(t * 7 + a * 3) * 7 * (1 - gr), kx = x + cs * r * (0.86 - 0.18 * sq) + sw, ky = by - H, hx = lerp(kx, x + cs * r * (0.4 - 0.16 * sq), gr) + jit, hy = lerp(ky - r * 0.3, y - r * (0.52 - 0.1 * sq) + sn * r * 0.26, gr), P = []; for (let j = 0; j <= 8; j++) { const u = j / 8, v = 1 - u; P.push(v * v * bx + 2 * v * u * kx + u * u * hx, v * v * by + 2 * v * u * (ky - r * 0.16) + u * u * hy); }
-    const d = Math.atan2(hy - P[13], hx - P[12]), q = r / 110; wbuf(1, () => { for (const [w, c] of [[6.4, '#1e0a4a'], [5, '#5a22b0'], [2.2, '#a45cf4']]) ribbon(P, u => Math.max(1, w * q * (1 - u * 0.42)), c, c === '#a45cf4' ? -1.4 : 0, 0);
+    const d = Math.atan2(hy - P[13], hx - P[12]), q = r / 110; { for (const [w, c] of [[6.4, '#1e0a4a'], [5, '#5a22b0'], [2.2, '#a45cf4']]) ribbon(P, u => Math.max(1, w * q * (1 - u * 0.42)), c, c === '#a45cf4' ? -1.4 : 0, 0);
       pel(hx, hy, 15 * q, 14 * q, '#1e0a4a'); for (let f = -2; f <= 2; f++) { const fa = d + f * (0.5 - 0.14 * gr), l = (30 - Math.abs(f) * 4) * q, c1 = fa + (f || 0.4) * -0.32 * gr * (1 + sq * 0.6), X1 = hx + Math.cos(fa) * l * 0.6, Y1 = hy + Math.sin(fa) * l * 0.6, F = [hx, hy, X1, Y1, X1 + Math.cos(c1) * l * 0.66, Y1 + Math.sin(c1) * l * 0.66]; ribbon(F, u => Math.max(0.5, 3 * q * (1 - u * 0.8)), '#1e0a4a'); ribbon(F, u => Math.max(0.3, 1.9 * q * (1 - u * 0.85)), '#8a3ae0'); pel(F[4], F[5], 3.4, 3.4, '#ff8ae8'); }
-      pel(hx, hy, 11.5 * q, 10.5 * q, '#5a22b0'); pel(hx - 3, hy - 4, 5 * q, 4 * q, '#a45cf4'); }); }
+      pel(hx, hy, 11.5 * q, 10.5 * q, '#5a22b0'); pel(hx - 3, hy - 4, 5 * q, 4 * q, '#a45cf4'); } }
+  });
 }
 function shHand(p, c, r, d) {
   const x = c.x, y = c.y; shok(x, y, r, ['#5a22b0', '#b44af4', '#ff8ae8'], 0.34, 24); sfx('kstart', x);
@@ -6000,10 +6004,11 @@ FX3.eyex = (f, k) => { // 天上的邪眼:張開、看來看去、瞪大、閉�
 };
 FX3.eray = (f, k) => { const u = 1 - k, g = Math.min(1, u * 7) * k ** 0.5, x = f.x * ART + WTX, y = f.y * ART + WTY, a = f.x2 * ART + WTX, b = f.y2 * ART + WTY, w = f.w * ART * g; wbuf(0.72, () => { for (const [m, c] of [[1, '#5ac83a'], [0.62, '#c8ff6a'], [0.26, '#fff']]) ppoly([x - 4 * m, y, x + 4 * m, y, a + w * m, b, a - w * m, b], c); pel(f.x2, f.y2, f.w * g, f.w * 0.42 * g, '#c8ff6a'); pel(f.x2, f.y2, f.w * 0.62 * g, f.w * 0.26 * g, '#fff'); }); };
 const WITC = { d: '#3a1a6a', a: '#ff9a3d', b: '#a8f04a', c: '#ffe27a', f: '#7a34d8', g: '#8ff04a', k: 0.66 };
-FX3.crys6 = (f, k) => { // 把怪物包起來的冰晶:中間一大根,兩旁各一小根
-  const e = f.e, t = f.T - f.t, g = t < 0.1 ? t / 0.1 * 1.15 : 1, x = e.dead ? f.x : (f.x = e.x), y = e.dead ? f.y : (f.y = e.y), h = f.h * g * ART, w = f.w * g * ART, a = x * ART + WTX, b = y * ART + WTY + 3, H = [[-1.05, 0.5, 0.56], [1.05, 0.46, 0.46], [0, 0.86, 1.12]];
-  wbuf(0.78, () => { for (const [q, m, l] of H) { const X0 = a + q * w * 0.78, W = w * m, L = h * l, s = q * 1.6; ppoly([X0 - W * 0.72 - 1, b + 1, X0 - W - 1 + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L - 2, X0 + W * 0.86 + 1 + s, b - L * 0.62, X0 + W * 0.7 + 1, b + 1], '#2f7fe0'); ppoly([X0 - W * 0.72, b, X0 - W + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.1, b], '#c8f2ff'); ppoly([X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.86 + s, b - L * 0.62, X0 + W * 0.7, b, X0 + W * 0.1, b], '#7ccaf8'); } });
-  wPix(); X.globalAlpha = 1; X.fillStyle = '#fff'; X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.7), 2, Math.max(2, Math.round(h * 0.3))); X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.34), 2, 2); wBase();
+let CRN = -1; const CRH = [[-1.05, 0.5, 0.56], [1.05, 0.46, 0.46], [0, 0.86, 1.12]];
+FX3.crys6 = () => { // 把怪物包起來的冰晶:中間一大根,兩旁各一小根。全部的冰晶一格只貼一次
+  if (CRN === FRN) return; CRN = FRN; const A = [], M = WC.width + 60; for (const f of G.fx) if (f.k === 'crys6') { const e = f.e, t = f.T - f.t, g = t < 0.1 ? t / 0.1 * 1.15 : 1, x = e.dead ? f.x : (f.x = e.x), y = e.dead ? f.y : (f.y = e.y), a = x * ART + WTX, b = y * ART + WTY + 3; if (a > -60 && a < M && b > -20 && b < M) A.push([a, b, f.h * g * ART, f.w * g * ART]); } A.sort((u, v) => u[1] - v[1]);
+  wbuf(0.78, () => { for (const [a, b, h, w] of A) for (const [q, m, l] of CRH) { const X0 = a + q * w * 0.78, W = w * m, L = h * l, s = q * 1.6; ppoly([X0 - W * 0.72 - 1, b + 1, X0 - W - 1 + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L - 2, X0 + W * 0.86 + 1 + s, b - L * 0.62, X0 + W * 0.7 + 1, b + 1], '#2f7fe0'); ppoly([X0 - W * 0.72, b, X0 - W + s, b - L * 0.56, X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.1, b], '#c8f2ff'); ppoly([X0 - W * 0.16 + s * 1.6, b - L, X0 + W * 0.86 + s, b - L * 0.62, X0 + W * 0.7, b, X0 + W * 0.1, b], '#7ccaf8'); } });
+  wPix(); X.globalAlpha = 1; X.fillStyle = '#fff'; for (const [a, b, h, w] of A) { X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.7), 2, Math.max(2, Math.round(h * 0.3))); X.fillRect(Math.round(a - w * 0.5), Math.round(b - h * 0.34), 2, 2); } wBase();
 };
 Object.assign(ULT, {
   dknight(p, A, am) {

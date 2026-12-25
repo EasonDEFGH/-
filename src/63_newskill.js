@@ -2,12 +2,13 @@
 // 黑騎士:地下伸出黑影大手,抓住、捏緊、捏爆
 function drawSHands(x, y, r, t, T) {
   const g = Math.min(1, t * 5, (T - t) * 5), n = flN(r), N = 6, gr = ease_(clamp((t - 0.22) / 0.16, 0, 1)), sq = clamp((t - 0.9) / 0.38, 0, 1), up = ease_(Math.min(1, t / 0.24)) * Math.min(1, (T - t) * 7), jit = sq > 0 && t < 1.32 ? Math.sin(t * 70) * 2.5 : 0;
-  wbuf(1, () => { const E = flE(n, r * 0.86 * g, 0.12, t * 2, 5); flBand(x, y + 2, E, null, '#b44af4'); flBand(x, y + 2, E.map(v => v - 5), null, '#5a22b0'); flBand(x, y + 2, flE(n, r * 0.62 * g, 0.16, -t * 3, 2), null, '#36127c'); flLine(x, y + 2, flE(n, r * 0.5 * g, 0.14, t * 3, 8), '#8a4ae8', 1, t * 4, 0.2); });
+  wbuf(1, () => { { const E = flE(n, r * 0.86 * g, 0.12, t * 2, 5); flBand(x, y + 2, E, null, '#b44af4'); flBand(x, y + 2, E.map(v => v - 5), null, '#5a22b0'); flBand(x, y + 2, flE(n, r * 0.62 * g, 0.16, -t * 3, 2), null, '#36127c'); flLine(x, y + 2, flE(n, r * 0.5 * g, 0.14, t * 3, 8), '#8a4ae8', 1, t * 4, 0.2); }
   if (up <= 0.05) return; const A = []; for (let i = 0; i < N; i++) { const a = i * TAU / N + 0.5; A.push([a, Math.sin(a)]); } A.sort((u, v) => u[1] - v[1]);
   for (const [a, sn] of A) { const cs = Math.cos(a), bx = x + cs * r * 0.74, by = y + 4 + sn * r * 0.56, H = r * (1.12 + 0.16 * hash(a * 10 | 0, 3)) * up, sw = Math.sin(t * 7 + a * 3) * 7 * (1 - gr), kx = x + cs * r * (0.86 - 0.18 * sq) + sw, ky = by - H, hx = lerp(kx, x + cs * r * (0.4 - 0.16 * sq), gr) + jit, hy = lerp(ky - r * 0.3, y - r * (0.52 - 0.1 * sq) + sn * r * 0.26, gr), P = []; for (let j = 0; j <= 8; j++) { const u = j / 8, v = 1 - u; P.push(v * v * bx + 2 * v * u * kx + u * u * hx, v * v * by + 2 * v * u * (ky - r * 0.16) + u * u * hy); }
-    const d = Math.atan2(hy - P[13], hx - P[12]), q = r / 110; wbuf(1, () => { for (const [w, c] of [[6.4, '#1e0a4a'], [5, '#5a22b0'], [2.2, '#a45cf4']]) ribbon(P, u => Math.max(1, w * q * (1 - u * 0.42)), c, c === '#a45cf4' ? -1.4 : 0, 0);
+    const d = Math.atan2(hy - P[13], hx - P[12]), q = r / 110; { for (const [w, c] of [[6.4, '#1e0a4a'], [5, '#5a22b0'], [2.2, '#a45cf4']]) ribbon(P, u => Math.max(1, w * q * (1 - u * 0.42)), c, c === '#a45cf4' ? -1.4 : 0, 0);
       pel(hx, hy, 15 * q, 14 * q, '#1e0a4a'); for (let f = -2; f <= 2; f++) { const fa = d + f * (0.5 - 0.14 * gr), l = (30 - Math.abs(f) * 4) * q, c1 = fa + (f || 0.4) * -0.32 * gr * (1 + sq * 0.6), X1 = hx + Math.cos(fa) * l * 0.6, Y1 = hy + Math.sin(fa) * l * 0.6, F = [hx, hy, X1, Y1, X1 + Math.cos(c1) * l * 0.66, Y1 + Math.sin(c1) * l * 0.66]; ribbon(F, u => Math.max(0.5, 3 * q * (1 - u * 0.8)), '#1e0a4a'); ribbon(F, u => Math.max(0.3, 1.9 * q * (1 - u * 0.85)), '#8a3ae0'); pel(F[4], F[5], 3.4, 3.4, '#ff8ae8'); }
-      pel(hx, hy, 11.5 * q, 10.5 * q, '#5a22b0'); pel(hx - 3, hy - 4, 5 * q, 4 * q, '#a45cf4'); }); }
+      pel(hx, hy, 11.5 * q, 10.5 * q, '#5a22b0'); pel(hx - 3, hy - 4, 5 * q, 4 * q, '#a45cf4'); } }
+  });
 }
 function shHand(p, c, r, d) {
   const x = c.x, y = c.y; shok(x, y, r, ['#5a22b0', '#b44af4', '#ff8ae8'], 0.34, 24); sfx('kstart', x);
