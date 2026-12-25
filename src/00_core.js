@@ -27,7 +27,7 @@ const cv = document.getElementById('c');
 let X = cv.getContext('2d', { alpha: false });
 const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC","WenQuanYi Zen Hei",sans-serif';
 const OUT = '#1c1424';
-let VW = 1280, VH = 720, PX = 1, US = 1, UX = 0, UY = 0;
+let VW = 1280, VH = 720, PX = 1, US = 1, UX = 0, UY = 0, UE = 0; // UE:畫面比 16:9 寬時,選單左右各能多出來的寬度
 let resScale = 1;
 const ART = 0.375; // 1 個邏輯單位 = 幾個像素點(畫面大約 270 點高)
 let PN = 3, DPX = 1; // PN:1 個像素點佔畫布幾格(一定是整數);DPX:畫布的 1 格等於螢幕幾個像素
@@ -42,11 +42,11 @@ function resize() {
   VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
   const want = dev / VH / ART; let n0 = clamp(Math.round(want), 2, 8); if (n0 === 7) n0 = 8; if (TOUCH && n0 === 5) n0 = 6;
   if (want > 1.5 && want < 9) VH = dev / (n0 * ART); VW = VH * asp;
-  // 手機和慢的電腦:畫布畫小張一點,再由瀏覽器用整數倍放大,像素一樣銳利,卻只要畫四分之一
-  PNL = { 2: [2], 3: [3, 2], 4: TOUCH ? [2] : [4, 2], 5: [5, 3], 6: [3, 2], 8: TOUCH ? [2] : [4, 2] }[n0]; PN = resScale > 0.88 || PNL.length < 2 ? PNL[0] : PNL[1]; DPX = n0 / PN; cv.style.imageRendering = DPX % 1 ? 'auto' : 'pixelated'; const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
+  // 手機和慢的電腦:畫布畫小張一點,再由瀏覽器放大。只用整數倍,字和像素才不會糊掉
+  PNL = { 2: [2], 3: [3], 4: TOUCH ? [2] : [4, 2], 5: [5], 6: [3, 2], 8: TOUCH ? [2] : [4, 2] }[n0]; PN = resScale > 0.88 || PNL.length < 2 ? PNL[0] : PNL[1]; DPX = n0 / PN; cv.style.imageRendering = 'pixelated'; const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
   if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
   if (Math.abs(px - PX) > 0.001) PX = px;
-  US = Math.min(VW / 1280, VH / 720); UX = (VW - 1280 * US) / 2; UY = (VH - 720 * US) / 2;
+  US = Math.min(VW / 1280, VH / 720); UX = (VW - 1280 * US) / 2; UY = (VH - 720 * US) / 2; UE = clamp(Math.floor(UX / US) - 8, 0, 120);
 }
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 

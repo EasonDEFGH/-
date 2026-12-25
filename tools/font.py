@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""把三套像素字型裡遊戲用得到的字挑出來,做成 src/08_font.js。
+"""把兩套像素字型裡遊戲用得到的字挑出來,做成 src/08_font.js。
 
 只有加了新的中文字、遊戲說缺字的時候才需要重跑:
   1. 下載字型(都是免費、可以放進遊戲的 OFL 授權):
-       npm pack @fontsource/fusion-pixel-10px-proportional-tc
        npm pack @fontsource/fusion-pixel-12px-proportional-tc
      再加上 GNU Unifont 的 unifont.otf(https://unifoundry.com/unifont/)
   2. pip install fonttools brotli
-  3. python3 tools/font.py 10px.woff2 12px.woff2 unifont.otf OFL.txt
+  3. python3 tools/font.py 12px.woff2 unifont.otf OFL.txt
 
 OFL.txt 是 Fusion Pixel 附的 LICENSE 檔,授權全文會放進輸出檔的開頭。
 """
@@ -86,20 +85,20 @@ def pack(chars, glyph, px):
 
 
 def main():
-    f10, f12, uni, lic = sys.argv[1:5]
+    f12, uni, lic = sys.argv[1:4]
     chars = used()
     text = open(lic, encoding='utf8').read()
     ofl = text[text.index('-----------------------------------------------------------'):]
     ofl = ofl[:ofl.index('OTHER DEALINGS IN THE FONT SOFTWARE.') + len('OTHER DEALINGS IN THE FONT SOFTWARE.')]
     out = []
-    for path, px in ((f10, 10), (f12, 12), (uni, 16)):
+    for path, px in ((f12, 12), (uni, 16)):
         o, miss = pack(chars, load(path, px), px)
         print(px, '高', o['h'], '中線', o['mid'], '資料', len(o['d']) // 1024, 'KB', '缺字:' + ''.join(miss) if miss else '沒有缺字')
         out.append("{ px: %d, h: %d, mid: %g, w: '%s',\n  d: '%s' }" % (o['px'], o['h'], o['mid'], o['w'], o['d']))
     q = chars.replace('\\', '\\\\').replace("'", "\\'")
     with open(os.path.join(SRC, '08_font.js'), 'w', encoding='utf8') as f:
         f.write('/* 像素字(由 tools/font.py 產生,不要手改)。只挑出遊戲用到的字,存成一格一格的點。\n\n'
-                '10、12 點:取自 Fusion Pixel(縫合像素字體)的繁體中文版\n'
+                '12 點:取自 Fusion Pixel(縫合像素字體)的繁體中文版\n'
                 '  Copyright (c) 2022, TakWolf (https://takwolf.com), with Reserved Font Name \'Fusion Pixel\'.\n'
                 '  Copyright (c) 2021, TakWolf (https://takwolf.com), with Reserved Font Name \'Ark Pixel\'.\n'
                 '  Copyright (c) 2019-2023 Minseo Lee (itoupluk427@gmail.com)\n'

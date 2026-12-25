@@ -22,7 +22,7 @@
 
 ## 手機
 
-用手機打開同一個檔案就會自動變成觸控操作:左邊拖曳移動,右邊放技能(點一下自動瞄準,按住拖曳自己瞄準)。直著拿也會自動轉成橫的。手機只能單人玩。
+用手機打開同一個檔案就會自動變成觸控操作:左邊拖曳移動,右邊放技能(點一下自動瞄準,按住拖曳自己瞄準)。直著拿也會自動轉成橫的。在商店點一下看說明,再點一次才會買。手機只能單人玩。
 
 ## 角色(48 個)
 
@@ -147,7 +147,7 @@
 node tools/build.js
 ```
 
-遊戲裡的字是像素字型,只收錄用到的字。改了文字以後,如果 `build.js` 說「像素字庫缺字」,要重跑 `tools/font.py`(用法寫在檔案開頭)。
+遊戲裡的字是像素字型,只收錄用到的字。改了文字以後,如果 `build.js` 說「像素字庫缺字」,要重跑 `tools/font.py`(用法寫在檔案開頭)。中文最小用 16 點,再小筆畫就會黏在一起。
 
 `src/05_pixelfx.js` 是打包好的特效程式。要換特效時,改 `tools/pixelfx-entry.js`,用 esbuild 重新打包它(需要 pixelfx 原始碼,並把 Leira 70 特效包的 `src/fx` 放進 pixelfx 的 `src/fx`)。`MORE` 清單裡的特效只在用得到的職業或頭目上場時才產生。
 
@@ -160,7 +160,7 @@ node tools/build.js
 像素字型(授權都是 SIL Open Font License 1.1,授權全文在 `src/08_font.js` 開頭):
 
 - [Fusion Pixel Font(縫合像素字體)](https://github.com/TakWolf/fusion-pixel-font),裡面整合了 [Ark Pixel](https://github.com/TakWolf/ark-pixel-font)、[Cubic 11](https://github.com/ACh-K/Cubic-11) 等字型
-- 16 點的大字來自 [GNU Unifont](https://unifoundry.com/unifont/)
+- 16 點的字來自 [GNU Unifont](https://unifoundry.com/unifont/)
 
 ## 音效來源
 
