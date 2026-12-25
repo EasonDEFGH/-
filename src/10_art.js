@@ -13,7 +13,7 @@ function tinted(key, s, color, alpha = 1) {
   r = { base: s, tint: color, ta: alpha, w: s.w, h: s.h, ox: s.ox, oy: s.oy }; sprCache.set(k, r); return r;
 }
 function ds(s, x, y, sx = 1, sy = sx, rot = 0) { if (WM) dsWorld(s, x, y, sx, sy, rot); else dsUI(s, x, y, sx, sy, rot); }
-const el = (g, x, y, rx, ry, f, st = 1) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); if (f) { g.fillStyle = f; g.fill(); } if (st) g.stroke(); };
+const el = (g, x, y, rx, ry, f, st = 1) => { if (g === X && !WM) { steprr(x - rx, y - ry, rx * 2, ry * 2, rx, f, st); return; } g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); if (f) { g.fillStyle = f; g.fill(); } if (st) g.stroke(); };
 const rr = (g, x, y, w, h, r, f, st = 1) => {
   if (g === X) { if (WM) prect(x, y, w, h, f || 'rgba(0,0,0,0)', st ? X.strokeStyle : null); else steprr(x, y, w, h, r, f, st); return; }
   r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
@@ -25,12 +25,12 @@ const bar = (g, pts, col, w) => { ln(g, pts, OUT, w + 5); ln(g, pts, col, w); };
 const star = (g, x, y, r, f, n = 5, k = 0.48, st = 1) => { const p = []; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r * k : r; p.push(x + Math.cos(a) * q, y + Math.sin(a) * q); } po(g, p, f, st); };
 const heart = (g, x, y, r, f) => { g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.8, y - r * 1.3, x, y - r * 0.4); g.bezierCurveTo(x + r * 0.8, y - r * 1.3, x + r * 1.7, y - r * 0.2, x, y + r); g.closePath(); g.fillStyle = f; g.fill(); g.stroke(); };
 let SIGN = null; // 招牌上的字另外用清楚的文字畫
-const gt = (g, s, x, y, size, col, st = OUT) => { if (SIGN && size > 20) { SIGN.push([s, x, y, size, col]); return; } g.save(); g.font = 'bold ' + size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (st) { g.strokeStyle = st; g.lineWidth = size * 0.28; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); g.restore(); };
+const gt = (g, s, x, y, size, col, st = OUT) => { if (SIGN && size > 20) { SIGN.push([s, x, y, size, col]); return; } if (size > 23) { glyphRects(g, s, x, y, size, col, st); return; } g.save(); g.font = 'bold ' + size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (st) { g.strokeStyle = st; g.lineWidth = size * 0.28; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); g.restore(); };
 const flame = (g, x, y, s) => { po(g, [x - 9 * s, y, x - 11 * s, y - 10 * s, x - 5 * s, y - 14 * s, x - 3 * s, y - 24 * s, x + 4 * s, y - 15 * s, x + 9 * s, y - 18 * s, x + 11 * s, y - 7 * s, x + 7 * s, y], '#ff7a1a'); po(g, [x - 5 * s, y - 1, x - 5 * s, y - 7 * s, x, y - 14 * s, x + 5 * s, y - 7 * s, x + 4 * s, y - 1], '#ffe14d', 0); };
 const bolt = (g, x, y, s, f = '#ffe14d') => po(g, [x + 3 * s, y - 14 * s, x - 9 * s, y + 2 * s, x - 1 * s, y + 2 * s, x - 4 * s, y + 14 * s, x + 9 * s, y - 3 * s, x + 1 * s, y - 3 * s], f);
 const skull = (g, x, y, s) => { rr(g, x - 6 * s, y + 3 * s, 12 * s, 8 * s, 2 * s, '#f4f1e4'); el(g, x, y - 1 * s, 11 * s, 9 * s, '#f4f1e4'); el(g, x - 4 * s, y, 2.8 * s, 3 * s, OUT, 0); el(g, x + 4 * s, y, 2.8 * s, 3 * s, OUT, 0); };
 function glow(color, r = 32) {
-  return spr('glow' + color + r, r * 2, r * 2, g => { const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, color); q.addColorStop(0.4, color + '88'); q.addColorStop(1, color + '00'); g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); });
+  return spr('glow' + color + r, r * 2, r * 2, g => { const q = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [u, v, k] of [[0, 0.36, 'aa'], [0.36, 0.66, '66'], [0.66, 0.98, '33'], [0.98, 1, '00']]) { q.addColorStop(u, color + k); q.addColorStop(v, color + k); } g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); });
 }
 const shadowS = () => spr('shadow', 48, 24, g => { g.fillStyle = 'rgba(20,10,30,.32)'; g.beginPath(); g.ellipse(0, 0, 23, 11, 0, 0, TAU); g.fill(); });
 

@@ -71,7 +71,7 @@ function shade(O, W, H, lum) {
 }
 const wBase = () => X.setTransform(ART, 0, 0, ART, WTX, WTY), wPix = () => X.setTransform(1, 0, 0, 1, 0, 0);
 function dsWorld(s, x, y, sx, sy, rot) { const p = pix(s, sx * ART, sy * ART, rot); if (!p.c) return; wPix(); X.drawImage(p.c, p.x, p.y, p.w, p.h, Math.round(x * ART + WTX) - p.ox, Math.round(y * ART + WTY) - p.oy, p.w, p.h); wBase(); }
-function dsUI(s, x, y, sx, sy, rot) { const m = X.getTransform(), u = m.a, st = s.w * Math.abs(sx) * u > 130 && PN > 1 ? PN : PN > 2 && s.w * Math.abs(sx) * u > 30 ? 2 : 1, p = pix(s, sx * u / st, sy * u / st, rot); if (!p.c) return; X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(p.c, p.x, p.y, p.w, p.h, Math.round(x * u + m.e) - p.ox * st, Math.round(y * u + m.f) - p.oy * st, p.w * st, p.h * st); X.setTransform(m); }
+function dsUI(s, x, y, sx, sy, rot) { const m = X.getTransform(), u = m.a, q = s.w * Math.abs(sx) * u / PN, st = q > 32 ? PN : PN > 2 && q > 8 ? 2 : 1, p = pix(s, sx * u / st, sy * u / st, rot); if (!p.c) return; X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(p.c, p.x, p.y, p.w, p.h, Math.round(x * u + m.e) - p.ox * st, Math.round(y * u + m.f) - p.oy * st, p.w * st, p.h * st); X.setTransform(m); }
 // 像素橢圓:f 填色、s 外框色、lw 外框粗(像素點)
 function pel(x, y, rx, ry, f, s, lw = 1) {
   const cx = Math.round(x * ART + WTX), cy = Math.round(y * ART + WTY), a = Math.max(0.6, rx * ART), b = Math.max(0.6, ry * ART), n = Math.floor(b), a2 = a - lw, b2 = b - lw; wPix();
@@ -79,16 +79,8 @@ function pel(x, y, rx, ry, f, s, lw = 1) {
 }
 function pline(pts, c, w) { wPix(); X.fillStyle = c; const h = w >> 1; for (let i = 2; i < pts.length; i += 2) { const x0 = pts[i - 2] * ART + WTX, y0 = pts[i - 1] * ART + WTY, x1 = pts[i] * ART + WTX, y1 = pts[i + 1] * ART + WTY, n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let k = 0; k < n; k++) X.fillRect(Math.round(lerp(x0, x1, k / n)) - h, Math.round(lerp(y0, y1, k / n)) - h, w, w); } wBase(); }
 function prect(x, y, w, h, f, s) { wPix(); const a = Math.round(x * ART + WTX), b = Math.round(y * ART + WTY), c = Math.max(1, Math.round(w * ART)), d = Math.max(1, Math.round(h * ART)); if (s) { X.fillStyle = s; X.fillRect(a - 1, b - 1, c + 2, d + 2); } X.fillStyle = f; X.fillRect(a, b, c, d); wBase(); }
-// 介面的方框:像素圓角。r 等於寬度一半時就是圓形
-const ARCS = {}; // 圓角每一列往內縮幾格
+const ARCS = {}; // 圓形每一列往內縮幾格
 const arcIn = R => ARCS[R] || (ARCS[R] = Array.from({ length: R }, (_, i) => R - Math.round(Math.sqrt(R * R - (R - i - 0.5) ** 2))));
-function pathrr(x, y, w, h, r) {
-  const u = PN / TK, R = r < 4 ? 0 : Math.min(Math.round(r / u), Math.floor(Math.min(w, h) / u / 2)), A = arcIn(R), P = []; X.beginPath(); if (R < 1) { X.rect(x, y, w, h); return; }
-  for (let i = 0; i < R; i++) P.push([A[i] * u, i * u], [A[i] * u, (i + 1) * u]); // 左上角,由上往下
-  for (const [a, c] of P) X.lineTo(x + a, y + c); for (let i = P.length; i--;) X.lineTo(x + P[i][0], y + h - P[i][1]);
-  for (const [a, c] of P) X.lineTo(x + w - a, y + h - c); for (let i = P.length; i--;) X.lineTo(x + w - P[i][0], y + P[i][1]); X.closePath();
-}
-function steprr(x, y, w, h, r, f, st) { pathrr(x, y, w, h, r); if (f) { X.fillStyle = f; X.fill(); } if (st) { X.lineJoin = 'miter'; X.stroke(); X.lineJoin = 'round'; } }
 // 傷害數字用的像素字
 const DIG = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100110010001000011111', 3: '11110000010000101110000010000111110', 4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '01110100001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010000101110', '+': '00000001000010011111001000010000000', '-': '00000000000000011111000000000000000', '.': '00000000000000000000000000110001100' };
 const digC = new Map();

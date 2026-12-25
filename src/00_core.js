@@ -30,7 +30,8 @@ const OUT = '#1c1424';
 let VW = 1280, VH = 720, PX = 1, US = 1, UX = 0, UY = 0;
 let resScale = 1;
 const ART = 0.375; // 1 個邏輯單位 = 幾個像素點(畫面大約 270 點高)
-let PN = 3;        // 1 個像素點放大成幾個螢幕像素(一定是整數)
+let PN = 3, DPX = 1; // PN:1 個像素點佔畫布幾格(一定是整數);DPX:畫布的 1 格等於螢幕幾個像素
+let PNL = [3];     // 可以選的 PN,前面的比較細、後面的比較省
 let TOUCH = false, PORT = false; try { TOUCH = matchMedia('(pointer:coarse)').matches; } catch (e) { }
 // 手機直著拿時把畫面轉 90 度,所以不用解除螢幕旋轉鎖定也能橫著玩
 const scrPos = (x, y) => PORT ? [y / innerHeight, 1 - x / innerWidth] : [x / innerWidth, y / innerHeight];
@@ -39,69 +40,15 @@ function resize() {
   cv.style.width = sw + 'px'; cv.style.height = sh + 'px'; cv.style.transform = PORT ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : 'none';
   const w = Math.max(320, sw), h = Math.max(240, sh), asp = w / h, dev = h * (window.devicePixelRatio || 1);
   VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
-  const want = dev / VH / ART, n0 = clamp(Math.round(want), 2, 4), cap = TOUCH ? 3 : 4;
-  if (want > 1.5 && want < 4.5) VH = dev / (n0 * ART); VW = VH * asp;
-  PN = clamp(Math.round(Math.min(n0, cap) * resScale), 2, n0); const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
+  const want = dev / VH / ART; let n0 = clamp(Math.round(want), 2, 8); if (n0 === 7) n0 = 8; if (TOUCH && n0 === 5) n0 = 6;
+  if (want > 1.5 && want < 9) VH = dev / (n0 * ART); VW = VH * asp;
+  // 手機和慢的電腦:畫布畫小張一點,再由瀏覽器用整數倍放大,像素一樣銳利,卻只要畫四分之一
+  PNL = { 2: [2], 3: [3, 2], 4: TOUCH ? [2] : [4, 2], 5: [5, 3], 6: [3, 2], 8: TOUCH ? [2] : [4, 2] }[n0]; PN = resScale > 0.88 || PNL.length < 2 ? PNL[0] : PNL[1]; DPX = n0 / PN; cv.style.imageRendering = DPX % 1 ? 'auto' : 'pixelated'; const px = PN * ART, bw = Math.round(VW * px), bh = Math.round(VH * px);
   if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-  if (Math.abs(px - PX) > 0.001) { PX = px; textCache.clear(); }
+  if (Math.abs(px - PX) > 0.001) PX = px;
   US = Math.min(VW / 1280, VH / 720); UX = (VW - 1280 * US) / 2; UY = (VH - 720 * US) / 2;
 }
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
-
-// ---------- 文字(快取成圖片,避免每幀描邊) ----------
-const textCache = new Map();
-const mctx = document.createElement('canvas').getContext('2d');
-function measure(str, size) { mctx.font = 'bold ' + size + 'px ' + FONT; return mctx.measureText(str).width; }
-let TK = 1; // 目前文字的放大倍率
-function textSprite(str, size, color, stroke) {
-  const key = size + '|' + color + '|' + stroke + '|' + TK.toFixed(3) + '|' + str;
-  let s = textCache.get(key);
-  if (s) { textCache.delete(key); textCache.set(key, s); return s; }
-  const st = size * TK >= 34 ? 2 : 1, k = TK / st, pad = stroke ? size * 0.16 + 1 : 1; // 大字用粗像素,小字保持清楚
-  const w = measure(str, size) + pad * 2, h = size * 1.35 + pad * 2;
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(h * k));
-  const g = c.getContext('2d');
-  const face = f => { g.save(); g.scale(k, k); g.font = 'bold ' + size + 'px ' + FONT; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (f) { g.fillStyle = color; g.fillText(str, pad, h / 2); } else { g.lineWidth = size < 17 ? size * 0.22 : size * 0.3; g.strokeStyle = stroke; g.strokeText(str, pad, h / 2); } g.restore(); };
-  const hard = () => { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 3; i < a.length; i += 4) a[i] = a[i] > 110 ? 255 : 0; return d; };
-  if (st > 1) { const keep = []; for (const f of stroke ? [0, 1] : [1]) { g.clearRect(0, 0, c.width, c.height); face(f); keep.push(hard()); } const o = keep[0].data; if (keep[1]) { const t = keep[1].data; for (let i = 0; i < t.length; i += 4) if (t[i + 3]) { o[i] = t[i]; o[i + 1] = t[i + 1]; o[i + 2] = t[i + 2]; o[i + 3] = 255; } } g.putImageData(keep[0], 0, 0); }
-  else { if (stroke) face(0); face(1); }
-  s = { c, w, h, st, k: TK };
-  textCache.set(key, s);
-  if (textCache.size > (TOUCH ? 320 : 700)) textCache.delete(textCache.keys().next().value);
-  return s;
-}
-// align: 0 左, 0.5 中, 1 右;y 為文字中線
-function txt(str, x, y, size = 18, color = '#fff', align = 0.5, stroke = OUT) {
-  str = String(str); if (!str) return 0;
-  if (WM) { TXQ.push([str, x, y, TOUCH ? size * 1.25 : size, color, align, stroke]); return 0; }
-  const s = textSprite(str, size, color, stroke || ''), m = X.getTransform();
-  if (Math.abs(m.a - s.k) < 0.004 && !m.b) { X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(s.c, Math.round((x - s.w * align) * m.a + m.e), Math.round((y - s.h / 2) * m.a + m.f), s.c.width * s.st, s.c.height * s.st); X.setTransform(m); }
-  else { X.imageSmoothingEnabled = true; X.drawImage(s.c, x - s.w * align, y - s.h / 2, s.c.width * s.st / s.k, s.c.height * s.st / s.k); }
-  return s.w;
-}
-const wrapCache = new Map();
-function wrapLines(str, size, maxw) {
-  const key = size + '|' + maxw + '|' + str; let r = wrapCache.get(key); if (r) return r;
-  r = [];
-  for (const para of String(str).split('\n')) {
-    let line = '';
-    for (const ch of para) {
-      if (measure(line + ch, size) > maxw && line) {
-        if (',。、!?:;)」%,!?:;)'.includes(ch)) { line += ch; r.push(line); line = ''; continue; }
-        r.push(line); line = ch;
-      } else line += ch;
-    }
-    r.push(line);
-  }
-  if (wrapCache.size > 400) wrapCache.clear();
-  wrapCache.set(key, r); return r;
-}
-function para(str, x, y, size, color, maxw, align = 0, lh = 1.4, stroke = OUT) {
-  const L = wrapLines(str, size, maxw);
-  L.forEach((l, i) => txt(l, x, y + i * size * lh, size, color, align, stroke));
-  return L.length * size * lh;
-}
 
 // ---------- 輸入 ----------
 const keys = Object.create(null), pressed = Object.create(null);

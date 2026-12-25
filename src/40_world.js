@@ -11,13 +11,13 @@ const FXL = [{ parts: 90, nums: 18, glow: 0, res: 0.7, cap: 60, n: '低' }, { pa
 let Q = FXL[2], autoL = 2, autoRes = 1, perfN = 0, perfS = 0, goodT = 0, lastDrop = 0, fpsShow = 60;
 function applyFx() { if (OPT.fx === 'auto') { Q = FXL[autoL]; setRes(autoRes); } else { Q = FXL[+OPT.fx]; setRes(Q.res); } }
 const keepAuto = () => { OPT.al = autoL; OPT.ar = autoRes; saveOpt(); }; // 記住這台電腦適合的畫質,下次一開場就順
-function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降解析度,再降特效
+function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降特效,再降解析度
   if (raw > 0.5) { perfN = perfS = 0; return; }
   perfN++; perfS += raw; if (perfS < 1.2) return;
   const avg = perfS / perfN; fpsShow = 1 / avg; perfN = perfS = 0;
   if (OPT.fx !== 'auto' || inUI()) return;
-  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoRes > 0.75) autoRes -= 0.13; else if (autoL > 0) autoL--; else if (autoRes > 0.55) autoRes -= 0.1; else return; applyFx(); keepAuto(); }
-  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 2) autoL++; else if (autoRes < 1) autoRes = Math.min(1, autoRes + 0.13); applyFx(); keepAuto(); } }
+  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoL > 1) autoL--; else if (autoRes > 0.8 && PNL.length > 1) autoRes = 0.7; else if (autoL > 0) autoL--; else return; applyFx(); keepAuto(); }
+  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 1) autoL++; else if (autoRes < 1) autoRes = 1; else if (autoL < 2) autoL++; else return; applyFx(); keepAuto(); } }
 }
 
 // ---------- 粒子與特效 ----------
@@ -72,70 +72,7 @@ function linkRooms(m, a, b) {
 function setDoors(r, closed) { for (const [x, y, w, h] of r.doors) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) G.map.t[j * G.map.w + i] = closed ? 2 : 3; if (r.doors.length) sfx('door'); }
 const inRoom = (r, o, m = 0) => o.x > r.x + m && o.x < r.x + r.pw - m && o.y > r.y + m && o.y < r.y + r.ph - m;
 
-// 地板先畫成一塊塊大圖快取
-const CH = 4, CHMAX = 150, hash = (x, y, s = 0) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-function chunk(m, cx, cy) {
-  const key = cy * 1000 + cx; let c = m.chunks.get(key); if (c) { m.chunks.delete(key); m.chunks.set(key, c); return c; }
-  const S = CH * TILE, n = S * ART, F = 3; if (scr.width < n * F || scr.height < n * F) { scr.width = Math.max(scr.width, n * F); scr.height = Math.max(scr.height, n * F); }
-  const g = SG; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.scale(ART * F, ART * F); g.translate(-cx * S, -cy * S); g.lineJoin = 'round'; g.lineCap = 'round';
-  g.fillStyle = m.th.v; g.fillRect(cx * S, cy * S, S, S);
-  for (let y = cy * CH - 1; y <= cy * CH + CH; y++) for (let x = cx * CH - 1; x <= cx * CH + CH; x++) drawTile(g, m, x, y);
-  if (m.chunks.size >= CHMAX) { const k = m.chunks.keys().next().value; c = m.chunks.get(k); m.chunks.delete(k); } else { c = document.createElement('canvas'); c.width = c.height = n; } const im = crunch(g.getImageData(0, 0, n * F, n * F).data, n, n, F, 1); floorTex(im, m, n, cx * n, cy * n); c.getContext('2d').putImageData(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
-  m.chunks.set(key, c); return c;
-}
-// 地板:大片柔和的明暗,只調亮度不混灰、不加雜點,看起來才乾淨;關卡的色調也直接畫進地板,角色不會被蓋灰
-const NOISE = (x, y, q) => { const u = x / q, v = y / q, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b); return lerp(lerp(hash(i, j, q), hash(i + 1, j, q), s), lerp(hash(i, j + 1, q), hash(i + 1, j + 1, q), s), t); };
-function floorTex(im, m, n, ox, oy) {
-  const d = im.data, P = TILE * ART, th = m.th, soft = /grass|snow|sea|lava/.test(th.deco), A = th.amb ? th.amb.match(/[\d.]+/g).map(Number) : [0, 0, 0, 0], ia = 1 - A[3], NW = n / 8 + 1, V = new Float32Array(NW * NW);
-  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) V[j * NW + i] = NOISE(ox + i * 8, oy + j * 8, 72);
-  for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k += 4) {
-    const i = x >> 3, j = y >> 3, a = (x & 7) / 8, b = (y & 7) / 8, q = j * NW + i; let f = 1 + (lerp(lerp(V[q], V[q + 1], a), lerp(V[q + NW], V[q + NW + 1], a), b) - 0.5) * 0.13;
-    if (!soft && (oy + y) % P === 0 && d[k] + d[k + 1] + d[k + 2] > 120 && tileAt(m, Math.floor((ox + x) / P), Math.floor((oy + y) / P))) f += 0.05;
-    d[k] = (d[k] * ia + A[0] * A[3]) * f; d[k + 1] = (d[k + 1] * ia + A[1] * A[3]) * f; d[k + 2] = (d[k + 2] * ia + A[2] * A[3]) * f;
-  }
-}
-// 每一幀最多先做一塊快走到的地板,或一張等一下會用到的旋轉圖,避免走一走突然頓一下
-const warmQ = [];
-function prewarm(m, x0, x1, y0, y1) {
-  for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if ((x < x0 || x > x1 || y < y0 || y > y1) && x >= 0 && y >= 0 && x * CH < m.w && y * CH < m.h && !m.chunks.has(y * 1000 + x)) { chunk(m, x, y); return; }
-  if (warmQ.length) warmQ.pop()(); else for (const p of G.players) warmUlt(p); // 範圍變大時大道具也跟著變大,閒下來先算好
-}
-function warmShots(p) { for (const ev of [0, 1]) { const W = WPN[ownId(p.h, ev)]; for (const w of [W, W.also, ev ? 0 : p.W2]) if (w && w.spr && ART_B[w.spr]) for (let r = 0; r < ROT; r++) warmQ.push(() => pix(bspr(w.spr), (w.sc || 1) * ART, (w.sc || 1) * ART, r * TAU / ROT)); } }
-function drawTile(g, m, x, y) {
-  const t = tileAt(m, x, y), T = TILE, px = x * T, py = y * T, th = m.th, h = hash(x, y);
-  if (t) {
-    g.fillStyle = t >= 2 ? th.cor : (x + y) % 2 ? th.f[0] : th.f[1]; g.fillRect(px, py, T + 0.6, T + 0.6);
-    if (t >= 2) { g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = 3; g.strokeRect(px + 4, py + 4, T - 8, T - 8); }
-    else if (h > 0.62) floorDeco(g, th.deco, px + 14 + hash(x, y, 1) * 34, py + 14 + hash(x, y, 2) * 34, hash(x, y, 3), th);
-    if (!tileAt(m, x, y - 1)) { g.fillStyle = 'rgba(10,0,20,.20)'; g.fillRect(px, py, T, 14); }
-    return;
-  }
-  const s = tileAt(m, x, y + 1); let nb = 0;
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (tileAt(m, x + i, y + j)) nb = 1;
-  if (!nb) return;
-  g.fillStyle = th.w[0]; g.fillRect(px, py, T + 0.6, T + 0.6);
-  g.fillStyle = 'rgba(255,255,255,.10)'; if (h > 0.5) { g.beginPath(); g.arc(px + 18 + h * 26, py + 14, 7, 0, TAU); g.fill(); }
-  g.strokeStyle = OUT; g.lineWidth = 5;
-  if (s) {
-    g.fillStyle = th.w[1]; g.fillRect(px, py + 24, T + 0.6, T - 24); g.fillStyle = th.w[2]; g.fillRect(px, py + T - 9, T + 0.6, 9);
-    g.save(); g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.moveTo(px, py + 42); g.lineTo(px + T, py + 42); g.moveTo(px + 32, py + 24); g.lineTo(px + 32, py + 42); g.moveTo(px + 14, py + 42); g.lineTo(px + 14, py + T); g.moveTo(px + 48, py + 42); g.lineTo(px + 48, py + T); g.stroke(); g.restore();
-    line(g, px, py + 24, px + T, py + 24, 3); line(g, px, py + T, px + T, py + T, 5);
-  }
-  if (tileAt(m, x, y - 1)) line(g, px, py, px + T, py, 5); if (tileAt(m, x - 1, y)) line(g, px, py, px, py + T, 5); if (tileAt(m, x + 1, y)) line(g, px + T, py, px + T, py + T, 5);
-}
 function line(g, a, b, c, d, w) { g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
-function floorDeco(g, k, x, y, h, th) {
-  g.save(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,0,0,.18)';
-  if (k === 'grass') { if (h < 0.3) { for (let i = 0; i < 5; i++) { g.fillStyle = ['#fff', '#ffe14d', '#ffb0d0'][Math.floor(h * 10) % 3]; g.beginPath(); g.arc(x + Math.cos(i * 1.257) * 5, y + Math.sin(i * 1.257) * 5, 3.6, 0, TAU); g.fill(); } g.fillStyle = '#ff9a2a'; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); } else { g.strokeStyle = '#5f9a4a'; for (const o of [-6, 0, 6]) { g.beginPath(); g.moveTo(x + o, y); g.lineTo(x + o * 1.5, y - 9 - (o ? 0 : 3)); g.stroke(); } } }
-  else if (k === 'snow') { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x, y, 13 + h * 8, 6 + h * 3, 0, 0, TAU); g.fill(); }
-  else if (k === 'lava') { g.strokeStyle = h < 0.45 ? '#ff7a2a' : 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 14, y - 4); g.lineTo(x - 4, y + 4); g.lineTo(x + 5, y - 2); g.lineTo(x + 15, y + 7); g.stroke(); }
-  else if (k === 'sea') { if (h < 0.2) star(g, x, y, 9, '#ff8a6a', 5, 0.5); else if (h < 0.4) { el(g, x, y, 7, 5, '#fff0d8'); for (const d of [-3, 0, 3]) ln(g, [x, y + 4, x + d, y - 4], '#d8a888', 1.5); } else { g.strokeStyle = 'rgba(120,90,40,.28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 16, y); g.quadraticCurveTo(x - 8, y - 6, x, y); g.quadraticCurveTo(x + 8, y + 6, x + 16, y); g.stroke(); } }
-  else if (k === 'candy') { for (let i = 0; i < 3; i++) { const a = h * 9 + i * 2.1; ln(g, [x + i * 9 - 9, y + Math.sin(a) * 8, x + i * 9 - 9 + Math.cos(a) * 7, y + Math.sin(a) * 8 + Math.sin(a) * 7], ['#ff5a9a', '#4ac0ff', '#ffd02e', '#fff', '#7ad85a'][Math.floor(h * 50 + i) % 5], 4); } }
-  else if (k === 'metal') { if (h < 0.25) { g.save(); g.lineWidth = 5; g.strokeStyle = '#ffc42e'; for (const d of [-9, 0, 9]) { g.beginPath(); g.moveTo(x + d - 4, y + 7); g.lineTo(x + d + 4, y - 7); g.stroke(); } g.restore(); } else for (const [a, b] of [[-11, -8], [11, -8], [-11, 8], [11, 8]]) { g.fillStyle = 'rgba(20,26,40,.4)'; g.beginPath(); g.arc(x + a, y + b, 2.6, 0, TAU); g.fill(); } }
-  else if (k === 'grave' && h < 0.4) { g.strokeStyle = 'rgba(20,10,40,.35)'; g.beginPath(); g.moveTo(x - 10, y); g.lineTo(x, y + 5); g.lineTo(x + 8, y - 5); g.stroke(); }
-  else { g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(x, y, 7 + h * 5, 5 + h * 2, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(x - 2, y - 2, 4, 2.5, 0, 0, TAU); g.fill(); }
-  g.restore();
-}
 
 // ---------- 移動與碰撞 ----------
 function moveEnt(e, dx, dy, r, noSolid) {

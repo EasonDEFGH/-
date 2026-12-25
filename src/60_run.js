@@ -15,10 +15,25 @@ function enterBase() {
   if (!SV.tut.base) { SV.tut.base = 1; openUI('help'); }
   if (treeMoved) { treeMoved = 0; toast('「永久變強」換成技能樹了,你練過的等級都還在!', '#ffe14d', 6); }
 }
+// ---------- 難度看表現 ----------
+// 上一間打得太輕鬆(怪物一下就死、幾乎沒掉血),下一間的怪物就更強;快撐不住就放鬆一點。hk、mk:敵人的生命和傷害再乘幾倍
+// dl:你的戰力可以打再高幾級的關卡。戰力剛好時怪物最多只會再強一點點,戰力超過越多,怪物才可以強越多
+// tf(0~1):碰到很強的玩家時,怪物跑得更快、出手更快、比較不怕被推開和定住。結果記在存檔裡,下次從差不多的強度開始。難度選「弱」就不會這樣
+const ADMAX = [[6, 2.6], [60, 10], [600, 50]], adKey = () => SV.coop ? 'co' : SV.p[0], hurtSum = () => G.players.reduce((s, p) => s + (p.taken || 0) / p.s.hp, 0) / G.players.length;
+const fitLv = v => { let i = 0; while (i < 17 && v > RECP[i + 1]) i++; const s = i < 17 ? RECP[i + 1] - RECP[i] : 200; return 1 + i + Math.max(0, v - RECP[i]) / s; }; // 這個戰力剛好適合第幾級的敵人
+function adSet(R, a, b) { const x = R.dl + R.dl * R.dl / (R.dl + 4), f = (v, i) => clamp(v, R.k0 * 0.8, R.k0 * Math.min(ADMAX[R.diff][i], i ? 1.1 * 1.25 ** x : 1.2 * 1.4 ** x)); R.hk = f(R.hk * a, 0); R.mk = f(R.mk * b, 1); R.tf = clamp(Math.log2(R.mk / R.k0) / 4, 0, 1); SV.ad[adKey()] = [Math.log2(R.hk * enemyHpMul(R.lv)), Math.log2(R.mk * enemyDmgMul(R.lv))].map(v => Math.round(v * 100) / 100); }
+function adStart(R) {
+  R.hk = R.mk = R.k0 = 1; R.kt = R.kn = R.tk = R.tf = 0; if (!hard().lead) return; R.k0 = DIFF[R.diff].k; const P = SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower), a = SV.ad[adKey()], r = R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); if (a) { R.hk = 2 ** a[0] / enemyHpMul(R.lv) * 0.8; R.mk = 2 ** a[1] / enemyDmgMul(R.lv) * 0.9; }
+  else { R.hk = R.k0 * 1.38 ** (r * 0.5); R.mk = R.k0 * 1.215 ** (r * 0.5); } adSet(R, 1, 1); // 第一次先用戰力猜
+}
+function adapt() {
+  const R = G.run, t = hurtSum(), lost = t - R.tk, n = R.kn, life = R.kt / Math.max(1, n); R.tk = t; R.kt = R.kn = 0; if (!hard().lead || n < 8) return; let a = clamp((3.4 / life) ** 0.8, 0.85, 3.2); if (lost > 0.5) a = Math.min(a, lost > 0.8 ? 0.9 : 1); else if (lost < 0.15) a = Math.max(a, 1);
+  adSet(R, a, lost < 0.05 ? 1.45 : lost < 0.15 ? 1.28 : lost < 0.3 ? 1.12 : lost < 0.5 ? 1 : lost < 0.8 ? 0.9 : 0.8);
+}
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = SV.coop; G.scene = 'run'; G.ui = null;
-  G.run = { stage, diff, endless: !!endless, base: stage + 1 + diff * 5, lv: stage + 1 + diff * 5, kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeLv('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeLv('reroll'), won: false, next: 0, bossN: 0 };
-  SV.stat.runs++;
+  G.run = { stage, diff, endless: !!endless, base: lvOf(stage, diff), lv: lvOf(stage, diff), kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeLv('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeLv('reroll'), won: false, next: 0, bossN: 0 };
+  adStart(G.run); SV.stat.runs++;
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
   warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); } needFx(); if (treeLv('start')) later(0.8, () => { if (G.run) G.run.pend += treeLv('start'); }); // 專屬技能一開場就會
@@ -39,8 +54,8 @@ function beginRoom(r) {
 }
 function spawnGroup(r, n, o) { const th = G.map.th, c = freeSpot(r, 70, 260), k = pick(th.en); for (let i = 0; i < n; i++) { const x = clamp(c.x + rand(-70, 70), r.x + 40, r.x + r.pw - 40), y = clamp(c.y + rand(-60, 60), r.y + 50, r.y + r.ph - 30); queueSpawn(chance(0.7) ? k : pick(th.en), x, y, o); } }
 function clearRoom(r) {
-  const R = G.run; r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
-  for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (0.08 + treeLv('rest') * 0.02)); }
+  const R = G.run; adapt(); r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
+  for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + treeLv('rest') * 0.02)); }
   if (r.type === 'elite' || chance(0.45 + treeLv('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeLv('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
 }
 function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, z: 620 }; toast('空投補給來了!', '#ffd02e'); sfx('item'); }
@@ -56,13 +71,13 @@ function updateRun(dt) {
   if (r.n >= r.total && !cnt) clearRoom(r);
 }
 function endlessTick(dt) {
-  const R = G.run, r = G.room, t = R.t; R.lv = R.base + Math.floor(t / 75); R.hpMul = (1 + (t % 75) / 75 * 0.34) * (G.players.length > 1 ? 1.25 : 1); R.sp = (R.sp || 1) - dt; const cnt = G.en.length + G.spawns.length;
+  const R = G.run, r = G.room, t = R.t; R.lv = R.base + Math.floor(t / 75); R.hpMul = (1 + (t % 75) / 75 * 0.34) * (G.players.length > 1 ? 1.25 : 1); R.sp = (R.sp || 1) - dt; const cnt = G.en.length + G.spawns.length; if ((R.adT = (R.adT || 20) - dt) <= 0) { R.adT = 20; adapt(); }
   if (R.sp <= 0 && cnt < Math.min(Q.cap, 24 + t * 0.12)) { R.sp = Math.max(0.55, 1.35 - t * 0.0012); spawnGroup(r, randi(3, 6)); if (G.map.thT !== Math.floor(t / 100)) { G.map.thT = Math.floor(t / 100); G.map.th = Object.assign({}, G.map.th, { en: STAGES[G.map.thT % STAGES.length].en }); } }
   const m = Math.floor(t / 45); if (m > R.next) { R.next = m; const q = freeSpot(r, 130, 300); queueSpawn(pick(G.map.th.en), q.x, q.y, { elite: 1 }); toast('菁英敵人出現!', '#ff8ad5'); if (m % 2) callAirdrop(r); else { const c = freeSpot(r, 130); addProp('chest', c.x, c.y, { min: 1 }); for (let i = 0; i < 4; i++) { const b = freeSpot(r, 90); addProp(chance(0.7) ? 'crate' : 'barrel', b.x, b.y); } } bagAll(); }
   if (!G.boss && Math.floor(t / 150) > R.bossN) { R.bossN++; spawnBoss(STAGES[(R.bossN - 1) % STAGES.length].boss, r.cx, r.cy, 0.6); } else if (!G.boss) music('fight');
 }
 function endRun(win) {
-  const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; later(win ? 0.1 : 1.2, () => {
+  const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, 0.85, 0.85); later(win ? 0.1 : 1.2, () => {
     bagAll(); const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
     if (win) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeLv('bonus') * 0.08)); SV.coins += b; R.bonus = b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });
@@ -87,9 +102,9 @@ function renderWorld() {
   const c = G.cam, m = G.map, z = c.z * (1 + (c.pz || 0)), sx = c.sh ? rand(-c.sh, c.sh) : 0, sy = c.sh ? rand(-c.sh, c.sh) : 0, main = X, aw = VW / z * ART, ah = VH / z * ART, W = Math.ceil(aw) + 2, H = Math.ceil(ah) + 2;
   if (WC.width < W || WC.height < H) { WC.width = Math.max(W, Math.ceil(VW / 0.78 * ART) + 2); WC.height = Math.max(H, Math.ceil(VH / 0.78 * ART) + 2); }
   const fx = c.x * ART - aw / 2 - sx * ART, fy = c.y * ART - ah / 2 - sy * ART, ox = Math.floor(fx), oy = Math.floor(fy); WTX = -ox; WTY = -oy; X = WX; WM = true; TXQ.length = 0;
-  wPix(); X.imageSmoothingEnabled = false; X.globalAlpha = 1; X.fillStyle = m.th.v; X.fillRect(0, 0, W, H); wBase();
+  wPix(); X.imageSmoothingEnabled = false; X.globalAlpha = 1; X.fillStyle = TART[m.th.deco].bg; X.fillRect(0, 0, W, H); wBase();
   const L = c.x - VW / 2 / z - 20, R = c.x + VW / 2 / z + 20, T = c.y - VH / 2 / z - 20, B = c.y + VH / 2 / z + 20, S = CH * TILE, vis = (o, p = 90) => o.x > L - p && o.x < R + p && o.y > T - p && o.y < B + p + 60;
-  for (let y = Math.floor(T / S); y <= Math.floor(B / S); y++) for (let x = Math.floor(L / S); x <= Math.floor(R / S); x++) if (x >= 0 && y >= 0 && x * CH < m.w && y * CH < m.h) { const q = chunk(m, x, y); wPix(); X.drawImage(q, x * S * ART + WTX, y * S * ART + WTY); wBase(); }
+  for (let y = Math.floor(T / S); y <= Math.floor(B / S); y++) for (let x = Math.floor(L / S); x <= Math.floor(R / S); x++) { const q = chunk(m, x, y); wPix(); X.drawImage(q, x * S * ART + WTX, y * S * ART + WTY); wBase(); }
   prewarm(m, Math.floor(L / S), Math.floor(R / S), Math.floor(T / S), Math.floor(B / S));
   dramaDark(W, H); X.lineJoin = 'round'; X.lineCap = 'round'; const D = [];
   for (const o of G.props) { if (!vis(o, 160)) continue; if (o.flat || o.k in TRAPS) { const s = prop(o.k === 'spikes' ? (o.up ? 'spikes1' : 'spikes0') : o.k); if (o.k === 'spikes' && !o.up && o.t % 3.2 > 1.6) { prect(o.x - 28, o.y - 32, 56, 34, 'rgba(255,60,60,.28)'); } if (TRAPS[o.k] && !o.up && o.t % 3.2 > 1.6) ds(glow(TRAPS[o.k], 32), o.x, o.y - 16); ds(s, o.x, o.y, 1, o.sq > 0 ? 0.6 + Math.abs(0.3 - o.sq) : 1); } else D.push([o.y, 0, o]); }
@@ -108,7 +123,6 @@ function renderWorld() {
     if (p.k === 1) { X.globalAlpha = k * 0.7; ds(glow(p.c, 32), p.x, p.y, p.s / 32); wPix(); continue; }
     const d = Math.max(1, Math.round((p.k === 2 ? p.s : p.s * 1.5 * (0.35 + k * 0.65)) * ART)), x = Math.round(p.x * ART + WTX - d / 2), y = Math.round(p.y * ART + WTY - d / 2); X.globalAlpha = k > 0.35 ? 1 : 0.55; X.fillStyle = p.c; if (d > 3) { X.fillRect(x + 1, y, d - 2, d); X.fillRect(x, y + 1, d, d - 2); } else X.fillRect(x, y, d, d); } wBase();
   X.globalAlpha = 1; for (const n of G.nums) { n.px = 0; if (n.t < 0.1 && G.t * 30 % 2 < 1) { n.px = 1; continue; } if (drawNum(n)) n.px = 1; }
-  wPix(); if (Q.glow) { const v = vign(); X.imageSmoothingEnabled = true; X.drawImage(v, fx - ox, fy - oy, aw, ah); X.imageSmoothingEnabled = false; } // 整片的光影在小畫布上疊,比在螢幕上疊快很多
   // 放大貼到螢幕,再畫清楚的文字
   WM = false; X = main; const k = PX * z / ART; X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.imageSmoothingEnabled = false; X.drawImage(WC, 0, 0, W, H, -(fx - ox) * k, -(fy - oy) * k, W * k, H * k);
   TK = PX; X.setTransform(PX * z, 0, 0, PX * z, PX * (VW / 2 - c.x * z + sx), PX * (VH / 2 - c.y * z + sy)); for (const q of TXQ) txt(...q); drawLabels(vis);
@@ -117,7 +131,6 @@ function renderWorld() {
   if (G.hit > 0) { X.globalAlpha = G.hit * 0.75; X.fillStyle = '#ff2a3a'; X.fillRect(0, 0, VW, VH); X.globalAlpha = 1; }
 }
 const LOW = { frost: 1, slam: 1, slamL: 1, heal: 1, magic: 1, gate: 1, acid: 1, pillar: 1, geyser: 1, smoke: 1, hand: 1, gold: 1, whirl: 1, rainbow: 1, wave: 1, leaf: 1, fring: 1, hex: 1, bloom: 1 }; // 地面特效:畫在角色後面
-let vignC; function vign() { if (vignC) return vignC; vignC = document.createElement('canvas'); vignC.width = 320; vignC.height = 180; const g = vignC.getContext('2d'), q = g.createRadialGradient(160, 90, 90, 160, 90, 200); q.addColorStop(0, 'rgba(10,0,30,0)'); q.addColorStop(1, 'rgba(10,0,30,.2)'); g.fillStyle = q; g.fillRect(0, 0, 320, 180); return vignC; }
 function drawZone(z) {
   const k = Math.min(1, z.t * 5, (z.T - z.t) * 3); if (z.dr) { z.dr(z, k); X.globalAlpha = 1; return; } if (z.k === 'peel') { ds(bspr('banana'), z.x, z.y - 6, 0.72 * Math.max(0.2, k)); return; }
   if (z.wat) { drawWhirl(z); return; }
@@ -126,9 +139,12 @@ function drawZone(z) {
   if (z.k === 'fire') { const n = z.r > 45 ? 5 : 3, f = Math.floor(z.t * 9); for (let i = 0; i < n; i++) { const q = hash(i, 7, Math.round(z.x)), h = 0.75 + hash(i + f, i, 3) * 0.6; ds(flameS((i + f) % 2), z.x + (i - (n - 1) / 2) * z.r * 1.3 / n, z.y + (q - 0.5) * z.r * 0.8 + 6, 1, Math.min(1, k) * h); } } X.globalAlpha = 1;
 }
 const flameS = i => spr('flame' + i, 34, 40, g => { g.scale(i ? -1 : 1, 1); flame(g, 0, 0, 1.15); }, 0.5, 0.92);
+// 硬邊的多邊形範圍(世界座標):fa 填滿的透明度、sa 外框的透明度
+function hardPoly(P, c, fa, sa = 0, sc = c) { if (fa) { wPix(); X.globalAlpha = fa; ppoly(P.map((v, i) => v * ART + (i & 1 ? WTY : WTX)), c); wBase(); } if (sa) { X.globalAlpha = sa; pline(P.concat(P.slice(0, 2)), sc, 1); } X.globalAlpha = 1; }
 function drawTele(o) {
-  const k = o.t / o.T, c = o.own ? '#ffb53d' : '#ff2a3a'; if (o.s === 'circle') { if (o.own) { X.globalAlpha = 1; pel(o.x, o.y, o.r, o.r * 0.86, null, '#ffe98a', 1); const q = o.r * (1.35 - 0.95 * k); pel(o.x, o.y, q, q * 0.86, null, '#fff', 1); return; } X.globalAlpha = 0.24; pel(o.x, o.y, o.r, o.r, c); X.globalAlpha = 0.4; pel(o.x, o.y, o.r * k, o.r * k, c); X.globalAlpha = 0.95; pel(o.x, o.y, o.r, o.r, null, c, 2); X.globalAlpha = 1; return; } X.save(); X.translate(o.x, o.y); X.fillStyle = c; X.strokeStyle = c; X.lineWidth = 4;
-  const shp = q => { X.beginPath(); if (o.s === 'circle') X.arc(0, 0, o.r * q, 0, TAU); else if (o.s === 'line') X.rect(0, -o.w / 2, o.len * q, o.w); else { X.moveTo(0, 0); X.arc(0, 0, o.len * q, -o.w, o.w); X.closePath(); } }; if (o.s !== 'circle') X.rotate(o.a); X.globalAlpha = o.own ? 0.12 : 0.22; shp(1); X.fill(); X.globalAlpha = o.own ? 0.2 : 0.38; shp(k); X.fill(); X.globalAlpha = 0.9; shp(1); X.stroke(); X.restore(); X.globalAlpha = 1;
+  const k = o.t / o.T, c = o.own ? '#ffb53d' : '#ff2a3a'; if (o.s === 'circle') { if (o.own) { X.globalAlpha = 1; pel(o.x, o.y, o.r, o.r * 0.86, null, '#ffe98a', 1); const q = o.r * (1.35 - 0.95 * k); pel(o.x, o.y, q, q * 0.86, null, '#fff', 1); return; } X.globalAlpha = 0.24; pel(o.x, o.y, o.r, o.r, c); X.globalAlpha = 0.4; pel(o.x, o.y, o.r * k, o.r * k, c); X.globalAlpha = 0.95; pel(o.x, o.y, o.r, o.r, null, c, 2); X.globalAlpha = 1; return; } 
+  const P = q => { const a = Math.cos(o.a), b = Math.sin(o.a), at = (u, v) => [o.x + a * u - b * v, o.y + b * u + a * v]; if (o.s === 'line') { const l = o.len * q, w = o.w / 2; return [].concat(at(0, -w), at(l, -w), at(l, w), at(0, w)); } const L = [o.x, o.y]; for (let i = 0; i <= 12; i++) { const t = o.a - o.w + o.w * 2 * i / 12; L.push(o.x + Math.cos(t) * o.len * q, o.y + Math.sin(t) * o.len * q); } return L; };
+  hardPoly(P(1), c, o.own ? 0.12 : 0.22); hardPoly(P(k), c, o.own ? 0.2 : 0.38); hardPoly(P(1), c, 0, 1);
 }
 function drawFx(f) {
   const k = f.t / f.T; if (f.k === 'pfx') { X.globalAlpha = Math.min(1, f.t * 4) * (f.key[0] === 'b' ? clamp(1.5 - (f.T - f.t) / f.T * 1.3, 0.3, 1) : 1); fxDraw(f.key, f.x, f.y, f.T - f.t, f.sc, f.fl); X.globalAlpha = 1; return; }
@@ -137,7 +153,7 @@ function drawFx(f) {
   else if (f.k === 'slash') drawSlash(f, k);
   else if (f.k === 'thrust') drawStab(f, k);
   else if (f.k === 'beam') drawBeam(f, k);
-  else if (f.k === 'cone' || f.k === 'hose' || f.k === 'hook' || f.k === 'net' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
+  else if (f.k === 'hook' || f.k === 'net' || f.k === 'holy' || f.k === 'pop') drawOwnFx(f, k);
   else if (f.k === 'spk' || f.k === 'whip') drawFx2(f, k); else if (FX3[f.k]) FX3[f.k](f, k);
   else if (f.k === 'fall') { const y = f.y - 500 * k, a = f.x * ART + WTX, b = (y - 14) * ART + WTY; wPix(); X.globalAlpha = 1; ppoly([a - 3, b, a, b - 58, a + 3, b], '#ffe27a'); ppoly([a - 1.5, b, a, b - 44, a + 1.5, b], '#fff'); wBase(); ds(bspr('arrow'), f.x, y, 1.8, 1.8, Math.PI / 2); }
   else if (f.k === 'ice') { X.globalAlpha = 1; ds(prop('icerock'), f.x, f.y + 8, 0.85, 0.85 * Math.min(1, (1 - k) * 6, k * 4)); } X.restore();
