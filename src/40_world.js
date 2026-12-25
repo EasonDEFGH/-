@@ -50,7 +50,8 @@ const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18
 const ROOMN = { start: '起點', fight: '戰鬥房', elite: '菁英房', boss: '頭目房', shop: '商人', treasure: '寶箱房', altar: '祭壇', fun: '遊樂場' };
 function addRoom(m, type, cx, cy) { const [w, h] = RSIZE[type], x = Math.round(cx - w / 2), y = Math.round(cy - h / 2), r = { type, tx: x, ty: y, w, h, x: x * TILE, y: y * TILE, pw: w * TILE, ph: h * TILE, cx: (x + w / 2) * TILE, cy: (y + h / 2) * TILE, state: 'new', seen: false, doors: [], links: [], id: m.rooms.length }; carve(m, x, y, w, h, 1); m.rooms.push(r); return r; }
 const PITX = 30, PITY = 22; // 房間和房間的距離(格):走道短一點,不用一直走路
-function genStage(th) {
+function genStage(th, si = 0) {
+  const plan = buildPlan(th, si), kind = FLOWS[si][0], turn = DIRS[kind] || ((x, y) => [x, y]); if (plan) { const L = plan.list, m = layRooms(L, th, turn); L.forEach((n, i) => { for (const j of n.f) linkRooms(m, L[j].r, n.r); if (n.seal) n.r.seal = 1; }); finishPlan(m, si); return m; }
   const main = ['start', 'fight', 'fight', 'fight', 'elite', 'fight', 'boss'], side = shuffle(['treasure', 'altar', 'fun']), D = [[1, 0], [0, -1], [0, 1]];
   for (let tries = 0; ; tries++) {
     const occ = new Map(), k = (x, y) => x + ',' + y, list = []; let x = 0, y = 0, last = -1, ok = true;
@@ -58,12 +59,12 @@ function genStage(th) {
     if (!ok) continue;
     const put = (type, cand) => { for (const i of shuffle(cand)) for (const d of shuffle([[1, 0], [-1, 0], [0, 1], [0, -1]])) { const nx = list[i].x + d[0], ny = list[i].y + d[1]; if (Math.abs(ny) > 2 || occ.has(k(nx, ny))) continue; const n = { type, x: nx, y: ny, from: i }; occ.set(k(nx, ny), n); list.push(n); return true; } return false; };
     if (!put('shop', [2, 3, 4]) || !side.every((s, i) => put(s, i ? [3, 4, 5] : [1, 2, 3])) && tries < 60) continue;
-    const mx = Math.min(...list.map(n => n.x)), my = Math.min(...list.map(n => n.y)), Mx = Math.max(...list.map(n => n.x)), My = Math.max(...list.map(n => n.y));
-    const m = newMap((Mx - mx + 1) * PITX, (My - my + 1) * PITY, th);
-    for (const n of list) { n.gx = n.x - mx; n.gy = n.y - my; n.r = addRoom(m, n.type, n.gx * PITX + PITX / 2, n.gy * PITY + PITY / 2); n.r.gx = n.gx; n.r.gy = n.gy; }
-    list.forEach((n, i) => { n.r.order = i < main.length ? i : 0; if (n.from >= 0) linkRooms(m, list[n.from].r, n.r); });
-    m.gw = Mx - mx + 1; m.gh = My - my + 1; return m;
+    const m = layRooms(list, th, turn); for (const n of list) if (n.from >= 0) linkRooms(m, list[n.from].r, n.r); finishPlan(m, si); return m;
   }
+}
+function layRooms(list, th, turn) { // 照格子把房間蓋出來
+  for (const n of list) [n.x, n.y] = turn(n.x, n.y); const mx = Math.min(...list.map(n => n.x)), my = Math.min(...list.map(n => n.y)), Mx = Math.max(...list.map(n => n.x)), My = Math.max(...list.map(n => n.y)), m = newMap((Mx - mx + 1) * PITX, (My - my + 1) * PITY, th);
+  for (const n of list) { n.gx = n.x - mx; n.gy = n.y - my; n.r = addRoom(m, n.type, n.gx * PITX + PITX / 2, n.gy * PITY + PITY / 2); n.r.gx = n.gx; n.r.gy = n.gy; } m.gw = Mx - mx + 1; m.gh = My - my + 1; return m;
 }
 function linkRooms(m, a, b) {
   a.links.push(b.id); b.links.push(a.id);
@@ -83,8 +84,21 @@ function moveEnt(e, dx, dy, r, noSolid) {
   if (!noSolid) for (const s of G.solids) { const rx = e.x - s.x, ry = e.y - s.y, R = r + s.r, q = rx * rx + ry * ry; if (q < R * R && q > 0.01) { const d = Math.sqrt(q), nx = s.x + rx / d * R, ny = s.y + ry / d * R; if (ok(nx, e.y)) e.x = nx; if (ok(e.x, ny)) e.y = ny; hitWall = hitWall || s; } }
   return hitWall;
 }
+// 房間裡有牆的時候,怪物會繞過去:從目標那一格往外數步數,每隻往步數比較少的格子走。目標換格子才重算
+let navOn = false, navR = null; const NV = { x: 0, y: 0, d: 0 }, NAVF = new Map();
+const sight = (x, y, x1, y1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x), Math.abs(y1 - y)) / 30), a = (x1 - x) / n, b = (y1 - y) / n; for (let i = 1; i < n; i++) if (solidPx(x + a * i, y + b * i)) return false; return true; };
+function navField(r, x, y) {
+  if (navR !== r) { navR = r; NAVF.clear(); } const tx = clamp(Math.floor(x / TILE) - r.tx, 0, r.w - 1), ty = clamp(Math.floor(y / TILE) - r.ty, 0, r.h - 1), k = ty * r.w + tx; let F = NAVF.get(k); if (F) return F; if (NAVF.size > 8) NAVF.delete(NAVF.keys().next().value);
+  F = new Int16Array(r.w * r.h).fill(999); const q = [k]; F[k] = 0; for (let i = 0; i < q.length; i++) { const c = q[i], cx = c % r.w, cy = c / r.w | 0; for (let j = 0; j < 4; j++) { const nx = cx + (j === 0) - (j === 1), ny = cy + (j === 2) - (j === 3), n = ny * r.w + nx; if (nx < 0 || ny < 0 || nx >= r.w || ny >= r.h || F[n] < 999 || !G.map.t[(r.ty + ny) * G.map.w + r.tx + nx]) continue; F[n] = F[c] + 1; q.push(n); } } NAVF.set(k, F); return F;
+}
+function navDir(e, p) { // 直直走會撞牆才傳回 true,方向放在 NV
+  if (!((e.nvT || 0) > G.t)) { e.nvT = G.t + rand(0.12, 0.2); const dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy) || 1, a = -dy / l * 19, b = dx / l * 15; e.nvB = !(sight(e.x + a, e.y + b, p.x + a, p.y + b) && sight(e.x - a, e.y - b, p.x - a, p.y - b)); } if (!e.nvB) return false;
+  const r = G.room, F = navField(r, p.x, p.y), cx = Math.floor(e.x / TILE) - r.tx, cy = Math.floor(e.y / TILE) - r.ty, f = (x, y) => x < 0 || y < 0 || x >= r.w || y >= r.h ? 999 : F[y * r.w + x]; let b = f(cx, cy), bx = 0, by = 0; if (b === 0) return false;
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j) continue; let v = f(cx + i, cy + j); if (v === 999) continue; if (i && j) { if (f(cx + i, cy) === 999 || f(cx, cy + j) === 999) continue; v += 0.4; } if (v < b) { b = v; bx = i; by = j; } } if (!bx && !by) return false;
+  const x = (r.tx + cx + bx + 0.5) * TILE - e.x, y = (r.ty + cy + by + 0.5) * TILE - e.y, l = Math.hypot(x, y) || 1; NV.x = x / l; NV.y = y / l; NV.d = b; return true;
+}
 function freeSpot(r, m = 90, away = 0) { // 房間裡的空位
-  let q; for (let i = 0; i < 40; i++) { q = { x: rand(r.x + m, r.x + r.pw - m), y: rand(r.y + m, r.y + r.ph - m) }; if (G.props.every(p => Math.hypot(p.x - q.x, p.y - q.y) > (p.r || 20) + 44) && G.players.every(p => dist(p, q) > away) && Math.abs(q.x - r.cx) + Math.abs(q.y - r.cy) > 40) return q; } return q;
+  let q; for (let i = 0; i < 40; i++) { q = { x: rand(r.x + m, r.x + r.pw - m), y: rand(r.y + m, r.y + r.ph - m) }; if (roomy(q.x, q.y, 40) && G.props.every(p => Math.hypot(p.x - q.x, p.y - q.y) > (p.r || 20) + 44) && G.players.every(p => dist(p, q) > away) && Math.abs(q.x - r.cx) + Math.abs(q.y - r.cy) > 40) return q; } return q;
 }
 // 敵人空間格,加速碰撞搜尋
 const grid = new Map(), GC = 96;
