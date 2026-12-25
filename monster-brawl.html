@@ -91,9 +91,9 @@ function mousePos(e) {
   mouse.x = (mouse.fx * VW - UX) / US;
   mouse.y = (mouse.fy * VH - UY) / US;
 }
-addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; });
-addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; initAudio(); } });
-addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; if (!(e.buttons & 1)) mouse.held = mouse.drag = false; });
+addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; mouse.held = true; initAudio(); } });
+addEventListener('mouseup', e => { if (e.button === 0) mouse.down = mouse.held = mouse.drag = false; });
 addEventListener('wheel', e => { mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
 addEventListener('contextmenu', e => { e.preventDefault(); mouse.right = true; });
 addEventListener('resize', resize);
@@ -4648,8 +4648,7 @@ const ta_ = (b, id, x, y, n, c, up) => { TNODE[id] = { id, b, x, y, n, i: 't_' +
 }
 const TREEK = Object.keys(TNODE), TACTK = TREEK.filter(k => TNODE[k].act), treeLv = k => SV.tree[k] || 0;
 const treeCost = (k, l) => { const N = TNODE[k]; return N.c === 60 ? gymCost(l) : Math.round(N.c * Math.pow(N.act ? 1.7 : 1.55, l) / 10) * 10; };
-const treeSum = b => TREEL[b].reduce((s, k) => s + treeLv(k), 0), treeAll = () => TREEK.reduce((s, k) => s + treeLv(k), 0), treeOpen = k => treeLv(k) > 0 || treeAll() >= TGRP[TNODE[k].g][1];
-const treeWhy = k => '技能樹總共練到 ' + TGRP[TNODE[k].g][1] + ' 級才能學';
+const treeSum = b => TREEL[b].reduce((s, k) => s + treeLv(k), 0);
 const treeSpent = () => TREEK.reduce((s, k) => { for (let i = 0; i < treeLv(k); i++) s += treeCost(k, i); return s; }, 0);
 const treeDesc = (k, l) => { const N = TNODE[k]; return N.act ? TACT[k].d(l) : N.d ? N.d(l) : N.st.endsWith('%') ? STAT[N.st.slice(0, -1)].n + ' +' + N.v * l + '%' : statStr(N.st, N.v * l) + (STAT[N.st].d ? '(' + STAT[N.st].d + ')' : ''); };
 const treeSlots = p => (SV.tsl[p.i] || []).map(k => treeLv(k) ? k : '');
@@ -5014,11 +5013,25 @@ const TMOVE = {
   def: 'xph coinheal itemheal bribe foodd', sup: 'rage flee tplace',
 };
 for (const b in TMOVE) for (const k of TMOVE[b].split(' ')) if (k) { TNODE[k].b = b; TNODE[k].mv = 1; }
-// 每一類只有兩頁:招式(這一類最主要的在前面,再照價錢排)、被動(分成幾段,整棵樹練到幾級才開)
-const TGRP = [['基礎', 0], ['進階', 15], ['招式加強', 0], ['大師', 40]], TGO = [0, 2, 1, 3];
-for (const k of TREEK) { const N = TNODE[k]; N.g = N.act ? 0 : N.pg || 0; }
-for (const b in TREEL) TREEL[b] = TREEK.filter(k => TNODE[k].b === b).map((k, i) => [k, i]).sort(([a, i], [c, j]) => { const A = TNODE[a], C = TNODE[c]; return (C.act || 0) - (A.act || 0) || (A.act ? (A.mv || 0) - (C.mv || 0) || A.c - C.c : TGO.indexOf(A.g) - TGO.indexOf(C.g) || A.y - C.y) || i - j; }).map(q => q[0]);
-const treeActs = b => TREEL[b].filter(k => TNODE[k].act), treePass = (b, g) => TREEL[b].filter(k => !TNODE[k].act && TNODE[k].g === g);
+// 每一類只有兩頁:招式、被動。兩頁都是一張網:一排一排交錯,每一格和上下斜對面的格子連在一起,越下面越貴。
+// TROW 是每一排放幾格(下一排一定多一格或少一格,線才接得起來);被動用 | 分成四段
+const TGRP = ['基礎', '進階', '招式加強', '大師'], TGO = [0, 2, 1, 3], TROW = {
+  atk: ['5 6 5 6 5', '5 4 5 4 5 6|5 4 3 4 3|4 5 4 5 6 5 6 5|4 5 6 5 6 5 6'], def: ['4 3 4', '5 4 5 6|5 4 3|4 5 6 5 4|3 4 3 4 3 4 3'], sup: ['3 4 5 4 3', '3 4 3 4|5|6 5 6|5 4 5 6'],
+}, TNET = {};
+for (const k of TREEK) { const N = TNODE[k]; N.g = N.act ? 0 : N.pg || 0; N.ln = []; }
+for (const b in TREEL) {
+  TNET[b] = TROW[b].map((spec, sub) => {
+    const rows = []; spec.split('|').forEach((q, i) => {
+      const g = sub ? TGO[i] : 0, L = TREEK.filter(k => TNODE[k].b === b && !TNODE[k].act === !!sub && TNODE[k].g === g).map((k, j) => [k, j]).sort(([m, i], [n, j]) => { const A = TNODE[m], C = TNODE[n]; return (sub ? A.y - C.y || A.c - C.c : A.c + (A.mv ? 110 : 0) - C.c - (C.mv ? 110 : 0)) || i - j; }).map(q => q[0]);
+      for (const n of q.split(' ')) rows.push({ g, first: !rows.length || rows[rows.length - 1].g !== g, L: L.splice(0, +n).sort((m, n) => TNODE[m].x - TNODE[n].x) }); if (L.length) rows[rows.length - 1].L.push(...L);
+    });
+    rows.forEach((R, r) => R.L.forEach((k, i) => { const N = TNODE[k]; N.r = r; N.cx = i - (R.L.length - 1) / 2; if (r) for (const j of rows[r - 1].L) if (Math.abs(TNODE[j].cx - N.cx) < 0.6) { N.ln.push(j); TNODE[j].ln.push(k); } })); return rows;
+  });
+  TREEL[b] = TNET[b].flatMap(rows => rows.flatMap(R => R.L));
+}
+const treeActs = b => TREEL[b].filter(k => TNODE[k].act), treePass = b => TREEL[b].filter(k => !TNODE[k].act);
+// 最上面一排一開始就能學;其他的要旁邊連著的任何一格先學會
+const treeOpen = k => treeLv(k) > 0 || !TNODE[k].r || TNODE[k].ln.some(treeLv), treeWhy = k => '先學會連著的其中一' + (TNODE[k].act ? '招' : '格');
 // 防禦類和輔助類的招式一點傷害都沒有:打中只會推開、打暈
 const TREEND = new Set(TREEK.filter(k => TNODE[k].act && TNODE[k].b !== 'atk').map(k => 't_' + k));
 function pushOnly(e, p, o) {
@@ -7483,7 +7496,7 @@ const backBtn = (x = 1080, y = 30, label = '返回') => btn('back', x, y, 150, 4
 const foot = s => txt(s, 640, 700, 17, '#fff');
 function uiInput() {
   const I = ui.items; if (!I.length) return; let f = I.find(i => i.id === ui.focus); if (!f) { f = I.find(i => i.id === ui.want) || I[0]; ui.focus = f.id; }
-  if (mouse.moved) { const h = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h && !(i.c0 > mouse.y || i.c1 < mouse.y)).pop(); if (h && h.id !== ui.focus) { ui.focus = h.id; ui.hov = 1; f = h; sfx('ui'); } }
+  if (mouse.moved && !mouse.drag) { const h = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h && !(i.c0 > mouse.y || i.c1 < mouse.y)).pop(); if (h && h.id !== ui.focus) { ui.focus = h.id; ui.hov = 1; f = h; sfx('ui'); } }
   if (ui.t < 0.12) return; const D = anyPressed(UIK.left) ? [-1, 0] : anyPressed(UIK.right) ? [1, 0] : anyPressed(UIK.up) ? [0, -1] : anyPressed(UIK.down) ? [0, 1] : null;
   if (D) { let b = null, bs = 1e9; const cx = f.x + f.w / 2, cy = f.y + f.h / 2; for (const i of I) { if (i === f) continue; const gx = D[0] > 0 ? i.x - (f.x + f.w) : D[0] < 0 ? f.x - (i.x + i.w) : Math.max(0, i.x - (f.x + f.w), f.x - (i.x + i.w)), gy = D[1] > 0 ? i.y - (f.y + f.h) : D[1] < 0 ? f.y - (i.y + i.h) : Math.max(0, i.y - (f.y + f.h), f.y - (i.y + i.h)); const m = D[0] ? gx : gy, s = D[0] ? gy : gx; if (m < -6) continue; const q = m + s * 3 + Math.abs(D[0] ? i.y + i.h / 2 - cy : i.x + i.w / 2 - cx) * 0.25; if (q < bs) { bs = q; b = i; } } if (b) { ui.focus = b.id; ui.hov = 0; sfx('ui'); } }
   let go = null; if (anyPressed(UIK.ok)) go = I.find(i => i.id === ui.focus); if (mouse.click) go = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h && !(i.c0 > mouse.y || i.c1 < mouse.y)).pop() || go;
@@ -7766,45 +7779,60 @@ P.map = () => {
 };
 
 // ===== 71_tree_ui.js =====
-// ---------- 技能樹畫面:三類,每一類只有「招式」和「被動」兩頁,清單可以往下拉 ----------
+// ---------- 技能樹畫面:三類,每一類只有「招式」和「被動」兩頁,每一頁是一張可以往下拉的網 ----------
 const TKEYS = [['Z', 'X', 'C', 'V'], ['7', '8', '9', '0']], TKB = ['atk', 'def', 'sup'];
 function treeKeyEquip(w, i, k) { // 按 Z X C V:把鎖定的那一招裝到那一格(已經在那一格就不動)
   const N = TNODE[k], key = TOUCH ? i + 1 : TKEYS[w][i]; if (!N || !N.act) { sfx('no'); toast('先點一個招式,再按 ' + key + ' 裝上去', '#ff8a8a'); return; } if (!treeLv(k)) { sfx('no'); toast('先學會「' + N.n + '」才能裝', '#ff8a8a'); return; }
   if (SV.tsl[w][i] !== k) treeEquip(w, i, k); saveGame(); sfx('item'); ui.eq = [w, i, G.t0]; G.toasts = G.toasts.filter(t => !t.eq); toast('「' + N.n + '」裝到 ' + key + ' 了', '#ffe14d', 1.6); G.toasts[G.toasts.length - 1].eq = 1;
 }
+// 網子的連線:一格一格的像素斜線。L 是 [x0, y0, x1, y1],w 幾格粗;同一個顏色一次畫完
+function netLines(L, w, c) {
+  if (!L.length) return; const m = X.getTransform(), h = w >> 1; X.setTransform(PN, 0, 0, PN, 0, 0); X.fillStyle = c; X.beginPath();
+  for (const [a, b, u, v] of L) { const x = (a * m.a + m.e) / PN, y = Math.round((b * m.d + m.f) / PN), n = Math.max(1, Math.round((v - b) * m.d / PN)), k = (u - a) * m.a / PN / n; let i = 0; while (i < n) { const q = Math.round(x + k * i); let j = i + 1; while (j < n && Math.round(x + k * j) === q) j++; const e = Math.ceil(Math.abs(k)); X.rect(q - h, y + i - (w > 2 ? 1 : 0), w + e - 1, j - i + (w > 2 ? 2 : 0)); i = j; } }
+  X.fill(); X.setTransform(m);
+}
 P.tree = function () {
   const a = G.arg; if (a.b == null) a.b = 0; if (a.sub == null) a.sub = 0; if (a.who == null) a.who = SV.coop && a.p ? 1 : 0; if (!a.S) a.S = { y: 0, t: 0, v: 0, f: '' }; const b = TKB[a.b], T = TREEB[b], e = UE, bx = 62 - e, LW = 786 + e * 0.7, ix = bx + LW + 14, IW = 1218 + e - ix, S = a.S;
-  const go = (i, sub, k) => { a.b = i; a.sub = sub; ui.sel = k || (i < 3 ? sub ? treePass(TKB[i], 0)[0] : treeActs(TKB[i])[0] : null); ui.focus = null; ui.want = i < 3 ? 'n' + ui.sel : 'n' + GNODEK[0]; a.S = { y: 0, t: 0, v: 0, f: '', to: k ? 1 : 0 }; };
+  const go = (i, sub, k) => { a.b = i; a.sub = sub; ui.sel = k || (i < 3 ? TNET[TKB[i]][sub][0].L[0] : null); ui.focus = null; ui.want = i < 3 ? 'n' + ui.sel : 'n' + GNODEK[0]; a.S = { y: 0, t: 0, v: 0, f: '', to: k ? 1 : 0 }; };
   dim(); panel(40 - e, 46, 1200 + e * 2, 634, '技能樹'); backBtn(1064 + e, 78);
   TKB.forEach((k, i) => { const Q = TREEB[k]; btn('tb' + i, bx + 4 + i * 150, 72, 144, 62, Q[0], () => go(i, a.sub), { size: 21, c: a.b === i ? Q[1] : '#51466e', sub: '已練 ' + treeSum(k) + ' 級' }); }); btn('tb3', bx + 454, 72, 144, 62, '巨人', () => go(3, a.sub), { size: 21, c: a.b === 3 ? '#c9762a' : '#51466e', sub: '已練 ' + gSum() + ' 級' }); money(bx + 612, 82); if (a.b === 3) { giantPage(a, bx, LW, ix, IW); return; }
   // 招式 / 被動
-  box(bx, 138, LW, 526, '#241c34', 14); const acts = treeActs(b), pas = TREEL[b].filter(k => !TNODE[k].act); if (!ui.sel || !TNODE[ui.sel]) ui.sel = (a.sub ? pas : acts)[0]; if (ui.ini) { ui.ini = 0; ui.want = 'n' + ui.sel; }
+  box(bx, 138, LW, 526, '#241c34', 14); const acts = treeActs(b), pas = treePass(b); if (!ui.sel || !TNODE[ui.sel]) ui.sel = (a.sub ? pas : acts)[0]; if (ui.ini) { ui.ini = 0; ui.want = 'n' + ui.sel; }
   [['招式', acts], ['被動', pas]].forEach(([s, L], i) => btn('sb' + i, bx + 14 + i * 172, 146, 166, 52, s, () => go(a.b, i), { size: 24, c: a.sub === i ? T[1] : '#51466e' })); { const L = a.sub ? pas : acts; txt('學會 ' + L.filter(treeLv).length + ' / ' + L.length, bx + LW - 22, 173, 20, '#cfc6e6', 1); }
-  // 排出每一格的位置
-  const VY = 206, VH_ = 448, LX = bx + 14, NW = LW - 28 - 44, cols = Math.max(3, Math.floor(NW / 236)), cw = NW / cols, ch = 84, rows = []; let y = 4; const put = L => { L.forEach((k, i) => rows.push({ k, x: LX + (i % cols) * cw, y: y + Math.floor(i / cols) * ch, w: cw - 8, h: ch - 8 })); y += Math.ceil(L.length / cols) * ch; };
-  if (!a.sub) put(acts); else { const all = treeAll(); if (!a.fold) a.fold = TGRP.map(g => all < g[1]); for (const g of TGO) { const L = treePass(b, g); if (!L.length) continue; rows.push({ g, L, x: LX, y, w: NW - 8, h: 42 }); y += 50; if (!a.fold[g]) { put(L); y += 6; } } }
-  // 往下拉:滾輪、手指拖曳、右邊的箭頭;用鍵盤選到看不見的格子會自己捲過去
-  const mx = Math.max(0, y - VH_), dt = clamp(G.t0 - (S.at || G.t0), 0.001, 0.05); S.at = G.t0; if (mouse.pan) { S.t += mouse.pan; S.v = clamp(mouse.pan / dt, -2600, 2600); S.y = S.t; } else if (mouse.wheel && !TOUCH) { S.t += mouse.wheel * ch; S.v = 0; } else if (Math.abs(S.v) > 30) { if (!TCH.size) S.t += S.v * dt; S.v *= Math.exp(-4.5 * dt); } mouse.wheel = 0;
-  if (S.to || (S.f !== ui.focus && !ui.hov)) { const r = rows.find(r => (r.k ? 'n' + r.k : 'g' + r.g) === (S.to ? 'n' + ui.sel : ui.focus)); if (r) S.t = clamp(S.t, r.y + r.h - VH_ + 6, r.y - 6); S.to = 0; } S.f = ui.focus; S.t = clamp(S.t, 0, mx); S.y += (S.t - S.y) * Math.min(1, dt * 20); if (Math.abs(S.t - S.y) < 0.6) S.y = S.t;
-  X.save(); X.beginPath(); X.rect(bx + 6, VY, LW - 12, VH_); X.clip();
+  // 每一格的位置:一排一排交錯,最上面是這一類的圖案
+  const VY = 206, VH_ = 448, LX = bx + 14, NW = LW - 28 - 44, cw = NW / 6, RH = 124, mid = LX + NW / 2, rows = [], at = {}, bars = []; let y = 134; for (const R of TNET[b][a.sub]) { if (R.first && R.g) { bars.push([TGRP[R.g], y - 24]); y += 44; } for (const k of R.L) rows.push(at[k] = { k, cx: mid + TNODE[k].cx * cw, cy: y }); y += RH; } y -= 44;
+  // 往下拉:滾輪、手指或滑鼠拖曳、右邊的箭頭和捲軸;用鍵盤選到看不見的格子會自己捲過去
+  const mx = Math.max(0, y - VH_), th = VH_ - 104, kh = Math.max(40, th * VH_ / (VH_ + mx)), dt = clamp(G.t0 - (S.at || G.t0), 0.001, 0.05); S.at = G.t0;
+  if (!TOUCH) { if (!mouse.held) S.g = 0; else { const iy = mouse.y > VY && mouse.y < VY + VH_; if (!S.g) S.g = !iy ? 3 : mouse.x > bx + LW - 52 && mouse.x < bx + LW ? 2 : mouse.x > bx && mouse.x < bx + LW - 52 ? 1 : 3; else if (S.g === 1) { S.t += S.my - mouse.y; S.y = S.t; if (Math.abs(S.my - mouse.y) > 1) mouse.drag = true; } if (S.g === 2 && mouse.y > VY + 48 && mouse.y < VY + VH_ - 48) S.t = (mouse.y - VY - 52 - kh / 2) / (th - kh) * mx; } S.my = mouse.y; }
+  if (mouse.pan) { S.t += mouse.pan; S.v = clamp(mouse.pan / dt, -2600, 2600); S.y = S.t; } else if (mouse.wheel && !TOUCH) { S.t += mouse.wheel * RH; S.v = 0; } else if (Math.abs(S.v) > 30) { if (!TCH.size) S.t += S.v * dt; S.v *= Math.exp(-4.5 * dt); } mouse.wheel = 0;
+  if (S.to || (S.f !== ui.focus && !ui.hov)) { const r = at[S.to ? ui.sel : String(ui.focus).slice(1)]; if (r) S.t = S.to ? r.cy - VH_ / 2 : clamp(S.t, r.cy + 76 - VH_, r.cy - 50); S.to = 0; } S.f = ui.focus; S.t = clamp(S.t, 0, mx); S.y += (S.t - S.y) * Math.min(1, dt * 20); if (Math.abs(S.t - S.y) < 0.6) S.y = S.t;
+  X.save(); X.beginPath(); X.rect(bx + 6, VY, LW - 12, VH_); X.clip(); const oy = VY - S.y, u = upx(), vis = (q, h) => q + oy > VY - h && q + oy < VY + VH_ + h;
+  // 連線:兩邊都學會的亮起來,走得過去的淡淡亮,還沒路的暗暗的;選到鎖住的那一格,連著它的線會閃黃色
+  { const A = [], B0 = [], B1 = [], B2 = [], B3 = [], k0 = ui.sel, hint = TNODE[k0] && !treeOpen(k0) && Math.sin(G.t0 * 7) > -0.3; const add = (q, L) => { A.push(q); L.push(q); };
+    for (const k of TNET[b][a.sub][0].L) if (vis(at[k].cy - 60, 90)) add([mid, 38 + oy, at[k].cx, at[k].cy + oy], treeLv(k) ? B2 : B1);
+    for (const r of rows) if (vis(r.cy + RH / 2, RH)) for (const j of TNODE[r.k].ln) { const q = at[j]; if (q.cy < r.cy) continue; const l = treeLv(r.k), n = treeLv(j); add([r.cx, r.cy + oy, q.cx, q.cy + oy], hint && (r.k === k0 || j === k0) ? B3 : l && n ? B2 : l || n ? B1 : B0); }
+    netLines(A, 4, OUT); netLines(B2, 5, OUT); netLines(B3, 5, OUT); netLines(B0, 2, '#4d446c'); netLines(B1, 2, '#9187b8'); netLines(B2, 3, T[2]); netLines(B3, 3, '#ffe14d'); }
+  if (vis(38, 40)) { pbox(mid - 30, 8 + oy, 60, 60, 99, T[1], OUT, 2, 1); ds(icon(T[3]), mid, 38 + oy, 0.92); }
+  for (const [s, q] of bars) if (vis(q, 30)) { const w = measure(s, 20) + 44; pbox(mid - w / 2, q - 17 + oy, w, 34, 2, '#51466e', OUT, 1, 1); txt(s, mid, q + oy, 20, '#ffe14d'); }
+  // 剛升級:光點沿著線跑到新打開的格子
+  if (a.fx && at[a.fx.k]) { const f = (G.t0 - a.fx.t) / 0.5, q = at[a.fx.k]; if (f >= 1) a.fx = null; else { if (a.fx.open) for (const j of TNODE[a.fx.k].ln) { const r = at[j], x = q.cx + (r.cx - q.cx) * f, z = q.cy + (r.cy - q.cy) * f + oy; pbox(x - 4 * u, z - 4 * u, 8 * u, 8 * u, 2, '#fff', T[2], 1); } const R = 40 + f * 26; X.globalAlpha = 1 - f; pbox(q.cx - R, q.cy - R + oy, R * 2, R * 2, 99, null, '#fff', 2); X.globalAlpha = 1; } }
+  const buy = k => { if (treeBuy(k)) a.fx = { k, t: G.t0, open: treeLv(k) === 1 }; };
   for (const r of rows) {
-    const Y = VY + r.y - S.y, id = r.k ? 'n' + r.k : 'g' + r.g, f = ui.focus === id, see = Y < VY + VH_ && Y + r.h > VY; if (Y < VY - 200 || Y > VY + VH_ + 200) continue;
-    if (!r.k) { ui.items.push({ id, x: r.x, y: Y, w: r.w, h: r.h, c0: VY, c1: VY + VH_, fn: () => { a.fold[r.g] = !a.fold[r.g]; } }); if (!see) continue; const [n, q] = TGRP[r.g], lk = treeAll() < q, op = !a.fold[r.g]; pbox(r.x, Y, r.w, r.h, 2, f ? '#7a68b8' : '#51466e', OUT, 1, 1); X.fillStyle = '#ffe14d'; const u = upx(), cx = r.x + 24, cy = Y + 21; for (let i = 0; i < 4; i++) op ? X.fillRect(cx - (4 - i) * u, cy + (i - 2) * u, (4 - i) * 2 * u, u) : X.fillRect(cx + (i - 2) * u, cy - (4 - i) * u, u, (4 - i) * 2 * u);
-      txt(n, r.x + 46, Y + 22, 21, '#fff', 0); if (lk) { ds(icon('lock'), r.x + 62 + measure(n, 21), Y + 20, 0.42); txt('總共練到 ' + q + ' 級(現在 ' + treeAll() + ' 級)', r.x + 84 + measure(n, 21), Y + 22, 17, '#ffb0b0', 0); } txt(r.L.filter(treeLv).length + ' / ' + r.L.length, r.x + r.w - 16, Y + 22, 18, '#cfc6e6', 1); continue; }
-    const k = r.k, N = TNODE[k]; ui.items.push({ id, x: r.x, y: Y, w: r.w, h: r.h, c0: VY, c1: VY + VH_, fn: () => { if (ui.sel === k && !ui.hov && !TOUCH) treeBuy(k); ui.sel = k; } }); if (!see) continue;
-    const l = treeLv(k), on = treeOpen(k), full = l >= N.max, sel = ui.sel === k, can = on && !full && SV.coins >= treeCost(k, l), u = upx(); if (sel) { const q = Math.sin(G.t0 * 6) > 0 ? 2 : 1; pbox(r.x - q * u, Y - q * u, r.w + q * u * 2, r.h + q * u * 2, 3, '#fff', OUT); } else if (f) pbox(r.x - u, Y - u, r.w + u * 2, r.h + u * 2, 3, '#8f83c0', OUT);
-    pbox(r.x, Y, r.w, r.h, 2, l ? T[3 + 1] : on ? '#40365c' : '#2c2442', OUT, 1, 1); pbox(r.x + 7, Y + 8, 60, 60, N.act ? 2 : 6, l ? T[1] : '#2a2240', full ? '#ffe14d' : OUT, 1); X.globalAlpha = l ? 1 : on ? 0.85 : 0.4; ds(icon(N.i), r.x + 37, Y + 37, 0.86); X.globalAlpha = 1; if (!on) ds(icon('lock'), r.x + 58, Y + 18, 0.42);
-    const tx = r.x + 76, tw = r.w - 84; txt(N.n, tx, Y + 25, fitS(N.n, 20, tw - (can ? 22 : 0)), on ? '#fff' : '#a89fc0', 0); if (can) ds(uiArrow('#5ee06a'), r.x + r.w - 17, Y + 24, 0.62);
-    if (N.max > 5) txt(full ? '滿級' : l + ' / ' + N.max, tx, Y + 53, 17, full ? '#ffe14d' : '#cfc6e6', 0); else for (let i = 0; i < N.max; i++) pbox(tx + i * 17, Y + 46, 14, 14, 1, i < l ? full ? '#ffe14d' : T[2] : '#1c1629', OUT); // 等級一格一格亮起來
-    if (N.act) for (const w of SV.coop ? [0, 1] : [0]) { const q = SV.tsl[w].indexOf(k); if (q < 0) continue; const X0 = r.x + r.w - 36 - w * 32; pbox(X0, Y + 42, 28, 26, 2, w ? '#8fd0ff' : '#ffe14d', OUT); txt(TOUCH ? String(q + 1) : TKEYS[w][q], X0 + 14, Y + 56, 18, OUT, 0.5, ''); }
+    const k = r.k, N = TNODE[k], x = r.cx, y = r.cy + oy, R = N.act ? 34 : 31; if (!vis(r.cy, 200)) continue; ui.items.push({ id: 'n' + k, x: x - cw / 2 + 4, y: y - 42, w: cw - 8, h: RH - 10, c0: VY, c1: VY + VH_, fn: () => { if (ui.sel === k && !ui.hov && !TOUCH) buy(k); ui.sel = k; } }); if (!vis(r.cy, 90)) continue;
+    const l = treeLv(k), on = treeOpen(k), full = l >= N.max, sel = ui.sel === k, f = ui.focus === 'n' + k, can = on && !full && SV.coins >= treeCost(k, l), q = N.act ? 2 : 99, fr = (g, c) => pbox(x - R - g * u, y - R - g * u, (R + g * u) * 2, (R + g * u) * 2, N.act ? 3 : 99, c, OUT);
+    if (sel) fr(Math.sin(G.t0 * 6) > 0 ? 4 : 3, '#fff'); else if (f) fr(3, '#8f83c0');
+    pbox(x - R, y - R, R * 2, R * 2, q, l ? T[1] : on ? '#40365c' : '#2c2442', full ? '#ffe14d' : l ? T[2] : on ? '#cfc6e6' : '#5a5276', 2, 0); X.globalAlpha = l ? 1 : on ? 0.8 : 0.36; ds(icon(N.i), x, y - 2, N.act ? 0.98 : 0.86); X.globalAlpha = 1; if (!on) ds(icon('lock'), x + R - 5, y - R + 7, 0.46); if (can) ds(uiArrow('#5ee06a'), x + R - 1, y - R + 4, 0.66);
+    const s = full ? '滿級' : l + '/' + N.max, w = measure(s, 16) + 14; pbox(x - w / 2, y + R - 13, w, 24, 1, full ? '#ffe14d' : '#241c34', OUT); txt(s, x, y + R - 1, 16, full ? OUT : l ? '#fff' : on ? '#cfc6e6' : '#a89fc0', 0.5, full ? '' : undefined);
+    const z = fitS(N.n, 18, cw - 8), nw = measure(N.n, z) + 8; X.fillStyle = '#241c34'; X.fillRect(x - nw / 2, y + R + 13, nw, 23); txt(N.n, x, y + R + 25, z, sel ? '#ffe14d' : on ? '#fff' : '#a89fc0');
+    if (N.act) for (const w of SV.coop ? [0, 1] : [0]) { const q = SV.tsl[w].indexOf(k); if (q < 0) continue; const X0 = x - R - 9, Y0 = y - R - 7 + w * 30; pbox(X0, Y0, 28, 26, 2, w ? '#8fd0ff' : '#ffe14d', OUT); txt(TOUCH ? String(q + 1) : TKEYS[w][q], X0 + 14, Y0 + 14, 18, OUT, 0.5, ''); }
   }
   X.restore();
-  if (mx) { const bxx = bx + LW - 48, th = VH_ - 104, u = upx(), kh = Math.max(40, th * VH_ / (VH_ + mx)); btn('scu', bxx, VY, 42, 46, '', () => { S.t -= VH_ * 0.8; S.v = 0; }, { flat: 1, c: '#51466e', dis: S.t <= 0 }); btn('scd', bxx, VY + VH_ - 46, 42, 46, '', () => { S.t += VH_ * 0.8; S.v = 0; }, { flat: 1, c: '#51466e', dis: S.t >= mx }); for (const [cy, d, on] of [[VY + 23, 0, S.t > 0], [VY + VH_ - 23, 1, S.t < mx]]) { X.fillStyle = on ? '#fff' : '#8a84a0'; for (let i = 0; i < 4; i++) { const w = d ? 4 - i : i + 1; X.fillRect(bxx + 21 - w * u, cy + (i - 2) * u, w * 2 * u, u); } } pbox(bxx + 13, VY + 52, 16, th, 2, '#1a1426', OUT); pbox(bxx + 13, VY + 52 + (th - kh) * S.y / mx, 16, kh, 2, T[1], OUT, 1, 1); }
+  if (mx) { const bxx = bx + LW - 48; btn('scu', bxx, VY, 42, 46, '', () => { S.t -= VH_ * 0.8; S.v = 0; }, { flat: 1, c: '#51466e', dis: S.t <= 0 }); btn('scd', bxx, VY + VH_ - 46, 42, 46, '', () => { S.t += VH_ * 0.8; S.v = 0; }, { flat: 1, c: '#51466e', dis: S.t >= mx }); for (const [cy, d, on] of [[VY + 23, 0, S.t > 0], [VY + VH_ - 23, 1, S.t < mx]]) { X.fillStyle = on ? '#fff' : '#8a84a0'; for (let i = 0; i < 4; i++) { const w = d ? 4 - i : i + 1; X.fillRect(bxx + 21 - w * u, cy + (i - 2) * u, w * 2 * u, u); } } pbox(bxx + 13, VY + 52, 16, th, 2, '#1a1426', OUT); pbox(bxx + 13, VY + 52 + (th - kh) * S.y / mx, 16, kh, 2, T[1], OUT, 1, 1); }
   // 右邊:鎖定的那一招(滑鼠滑過別的不會換掉)
   box(ix, 138, IW, 330, '#3a3052'); const k = ui.sel, N = TNODE[k], l = treeLv(k), full = l >= N.max, on = treeOpen(k), c = treeCost(k, l), w = a.who, ty = (N.act ? '招式・' : '被動・') + (full ? '滿級' : l ? '等級 ' + l + '/' + N.max : '還沒學') + (N.act ? '・冷卻 ' + TACT[k].cd + ' 秒' : ''), iw = IW - 38;
   ds(icon(N.i), ix + 48, 186, 1.1); txt(N.n, ix + 92, 172, 27, '#ffe14d', 0); txt(ty, ix + 92, 204, fitS(ty, 17, IW - 104), N.act ? '#ff9ae6' : '#8fd0ff', 0);
   const D = []; if (l) D.push(['現在:' + treeDesc(k, l), '#fff']); if (!full) D.push([(l ? '下一級:' : '學會後:') + treeDesc(k, l + 1), '#c8ffc0']); let z = 25, yy = 246; while (z > 10 && D.reduce((h, d) => h + paraH(d[0], z, iw, 1.3) + 10, 0) > 166) z--; for (const [t, q] of D) yy += para(t, ix + 19, yy, z, q, iw, 0, 1.3) + 10;
-  btn('up', ix + 14, 402, IW - 28, 58, full ? '已經滿級' : !on ? treeWhy(k) : (l ? '升級' : '學會') + '  ' + fmt(c) + ' 金幣', () => { ui.sel = k; treeBuy(k); }, { c: SV.coins >= c ? '#4caf50' : '#8a5a4a', size: on && !full ? 23 : 18, dis: full || !on, why: full ? '已經練到最高' : treeWhy(k) });
+  btn('up', ix + 14, 402, IW - 28, 58, full ? '已經滿級' : !on ? treeWhy(k) : (l ? '升級' : '學會') + '  ' + fmt(c) + ' 金幣', () => { ui.sel = k; buy(k); }, { c: SV.coins >= c ? '#4caf50' : '#8a5a4a', size: on && !full ? 23 : 18, dis: full || !on, why: full ? '已經練到最高' : treeWhy(k) });
   // 裝到按鍵:點格子,或直接按 Z X C V(2P 是 7 8 9 0)
   if (ui.t > 0.12) for (const q of SV.coop ? [0, 1] : [0]) for (let i = 0; i < 4; i++) if (anyPressed(KM[q].tk[i])) { if (SV.coop) a.who = q; treeKeyEquip(q, i, k); }
   box(ix, 476, IW, 188, '#3a3052'); const sw = (IW - 28) / 4; if (SV.coop) [0, 1].forEach(i => btn('wh' + i, ix + IW - 112 + i * 52, 480, 50, 34, i + 1 + 'P', () => a.who = i, { size: 17, c: w === i ? '#e07a3a' : '#51466e' })); txt('裝到按鍵(4 招)', ix + 18, 497, 18, '#fff', 0);

@@ -51,8 +51,7 @@ const ta_ = (b, id, x, y, n, c, up) => { TNODE[id] = { id, b, x, y, n, i: 't_' +
 }
 const TREEK = Object.keys(TNODE), TACTK = TREEK.filter(k => TNODE[k].act), treeLv = k => SV.tree[k] || 0;
 const treeCost = (k, l) => { const N = TNODE[k]; return N.c === 60 ? gymCost(l) : Math.round(N.c * Math.pow(N.act ? 1.7 : 1.55, l) / 10) * 10; };
-const treeSum = b => TREEL[b].reduce((s, k) => s + treeLv(k), 0), treeAll = () => TREEK.reduce((s, k) => s + treeLv(k), 0), treeOpen = k => treeLv(k) > 0 || treeAll() >= TGRP[TNODE[k].g][1];
-const treeWhy = k => '技能樹總共練到 ' + TGRP[TNODE[k].g][1] + ' 級才能學';
+const treeSum = b => TREEL[b].reduce((s, k) => s + treeLv(k), 0);
 const treeSpent = () => TREEK.reduce((s, k) => { for (let i = 0; i < treeLv(k); i++) s += treeCost(k, i); return s; }, 0);
 const treeDesc = (k, l) => { const N = TNODE[k]; return N.act ? TACT[k].d(l) : N.d ? N.d(l) : N.st.endsWith('%') ? STAT[N.st.slice(0, -1)].n + ' +' + N.v * l + '%' : statStr(N.st, N.v * l) + (STAT[N.st].d ? '(' + STAT[N.st].d + ')' : ''); };
 const treeSlots = p => (SV.tsl[p.i] || []).map(k => treeLv(k) ? k : '');

@@ -75,9 +75,9 @@ function mousePos(e) {
   mouse.x = (mouse.fx * VW - UX) / US;
   mouse.y = (mouse.fy * VH - UY) / US;
 }
-addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; });
-addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; initAudio(); } });
-addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; if (!(e.buttons & 1)) mouse.held = mouse.drag = false; });
+addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; mouse.held = true; initAudio(); } });
+addEventListener('mouseup', e => { if (e.button === 0) mouse.down = mouse.held = mouse.drag = false; });
 addEventListener('wheel', e => { mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
 addEventListener('contextmenu', e => { e.preventDefault(); mouse.right = true; });
 addEventListener('resize', resize);
