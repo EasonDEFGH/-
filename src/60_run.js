@@ -36,14 +36,26 @@ function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟
 }
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = SV.coop; G.scene = 'run'; G.ui = null;
-  G.run = { stage, diff, endless: !!endless, base: lvOf(stage, diff), lv: lvOf(stage, diff), kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeLv('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeLv('reroll'), won: false, next: 0, bossN: 0 };
+  G.run = { stage, diff, endless: !!endless, base: lvOf(stage, diff), lv: lvOf(stage, diff), kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeLv('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeLv('reroll'), won: false, next: 0, bossN: 0, pickT: 0, ask: 0, lvf: [] };
   adStart(G.run); SV.stat.runs++;
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
-  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); } needFx(); if (treeLv('start')) later(0.8, () => { if (G.run) G.run.pend += treeLv('start'); }); // 專屬技能一開場就會
+  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); } needFx(); if (treeLv('start')) later(0.8, () => { if (G.run) { G.run.pend += treeLv('start'); G.run.ask = 1; } }); // 專屬技能一開場就會
   music('fight'); if (!SV.tut.run) { SV.tut.run = 1; G.tutT = 14; }
 }
-const xpNeed = l => Math.round((7 + l * 5 + l * l * 0.26) * (1 - treeLv('xpp') * 0.02));
+// 升級先存起來(R.pend),不打斷戰鬥:整間打完、寶石都飛進來後一次選完;想先選就自己按。UPN:選一次升幾級
+const UPN = 2, PICKK = ['Tab', 'TPick'], xpNeed = l => Math.round((4 + l * 15 + l * l * 1.5) * (1 - treeLv('xpp') * 0.02));
+function lvFlash(R) {
+  for (const p of alive()) { ringFx(p.x, p.y, 90, '#ffe14d', 0.35, 6); burst(p.x, p.y - 34, 12, ['#ffe14d', '#fff', '#ffb53d'], 230, 7, 0.5, 0, -120); if (p.s.tr.lvheal) heal(p, p.s.hp * 0.24 * p.s.tr.lvheal); } sfx('level');
+  if (R.won || !G.players.some(p => skillPool(p).length)) return; const p = alive()[0], how = TOUCH ? '點金色箭頭' : '按 Tab'; R.pend++; G.tutT = 0; if (p) R.lvf.push({ x: p.x, y: p.y - 40, t: 0 });
+  if (R.endless) { if (R.pend % 3 === 1) toast('升級存起來了,' + how + '就能選', '#ffe14d', 4.5); } else if (!SV.tut.pick) { SV.tut.pick = 1; toast('升級先存起來,打完這一間再選(' + how + '可以先選)', '#ffe14d', 6); }
+}
+function pickTick(R, dt) { // 傳回 true:打開三選一了
+  for (const f of R.lvf) f.t += dt; if (R.lvf.length && R.lvf[0].t > 0.62) R.lvf.shift(); if (!R.pend || G.ui || R.over || R.won || !alive().length) return false;
+  if (anyPressed(PICKK)) R.ask = 1; const calm = !R.endless && G.room.state !== 'active';
+  if (!R.ask && calm) { let n = 0; for (const q of G.picks) if (q.k[0] === 'x') { n++; if (q.t > 0.4 && !q.fly) q.fly = nearestPlayer(q.x, q.y); } R.pickT += dt; if (R.pickT > 1.3 && !n || R.pickT > 3) R.ask = 1; } else if (!calm) R.pickT = 0;
+  if (!R.ask) return false; R.ask = R.pickT = 0; openUI('levelup'); return true;
+}
 const coopMul = () => G.players.length > 1 ? 1.4 : 1;
 function beginRoom(r) {
   const R = G.run, th = G.map.th; bagAll(); r.state = 'active'; r.seen = true; G.room = r; R.hpMul = (1 + r.order * 0.07) * (G.players.length > 1 ? 1.25 : 1); setDoors(r, true);
@@ -58,16 +70,16 @@ function beginRoom(r) {
 }
 function spawnGroup(r, n, o) { const th = G.map.th, c = freeSpot(r, 70, 260), k = pick(th.en); for (let i = 0; i < n; i++) { const x = clamp(c.x + rand(-70, 70), r.x + 40, r.x + r.pw - 40), y = clamp(c.y + rand(-60, 60), r.y + 50, r.y + r.ph - 30); queueSpawn(chance(0.7) ? k : pick(th.en), x, y, o); } }
 function clearRoom(r) {
-  const R = G.run; adapt(); r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
+  const R = G.run; adapt(); R.pickT = 0; r.state = 'clear'; setDoors(r, false); sfx('level'); banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
   for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + treeLv('rest') * 0.02)); }
   if (r.type === 'elite' || chance(0.45 + treeLv('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeLv('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
 }
 function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, z: 620 }; toast('空投補給來了!', '#ffd02e'); sfx('item'); }
 function updateRun(dt) {
   const R = G.run; R.t += dt; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
-  const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; R.pend++; levelBoom(); } if (R.pend > 0 && !G.ui && !R.over && alive().length) { R.pend--; openUI('levelup'); return; }
+  const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; levelBoom(); lvFlash(R); } if (pickTick(R, dt)) return;
   if (R.endless) return endlessTick(dt); let r = G.room;
-  for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) beginRoom(q); else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
+  for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) { if (R.pend && !R.won) { R.ask = 1; return; } beginRoom(q); } else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
   r = G.room; if (r.state !== 'active' || r.type === 'boss') return; const cnt = G.en.length + G.spawns.length; r.sp -= dt; if (r.airT > 0 && (r.airT -= dt) <= 0) callAirdrop(r);
   if (r.goal === 'survive') { r.T -= dt; if (r.sp <= 0 && r.T > 2 && cnt < Q.cap * 0.75) { r.sp = 0.95; spawnGroup(r, randi(5, 8) + R.diff); } if (r.T <= 0) { for (const e of G.en) if (!e.dead) { const q = e; later(rand(0, 0.5), () => kill(q, G.players[0])); } G.spawns.length = 0; clearRoom(r); } return; }
   if (r.n < r.total && r.sp <= 0 && cnt < Math.min(Q.cap, (34 + r.order * 9 + R.diff * 8) * hard().cnt)) { const k = Math.min(r.total - r.n, randi(6, 10)); r.n += k; r.sp = 0.85; spawnGroup(r, k); }
