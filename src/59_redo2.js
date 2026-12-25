@@ -30,7 +30,7 @@ function drawBlizz(z, r, k) { // 暴風雪:地上一圈冰、三層尖尾的寒�
 ART_B.lcross = [100, 150, g => { const P = (m, c) => { po(g, [-9 - m, -62 - m, 9 + m, -62 - m, 9 + m, -30 - m, 34 + m, -30 - m, 34 + m, -12 + m, 9 + m, -12 + m, 9 + m, 50, 0, 66 + m, -9 - m, 50, -9 - m, -12 + m, -34 - m, -12 + m, -34 - m, -30 - m, -9 - m, -30 - m], c, 0); }; P(7, OUT); P(4, '#ffb62e'); P(0, '#ffe27a'); g.fillStyle = '#fff'; g.fillRect(-4, -56, 8, 102); g.fillRect(-28, -25, 56, 8); }];
 ART_B.diash = [28, 20, g => { po(g, [-11, 0, -3, -7, 11, 0, -3, 7], '#7ff0ff'); po(g, [-7, 0, -2, -4, 3, 0], '#fff', 0); }];
 const TAIL = { swell: 0, inkd: 0, bball: ['#ffcf9a', '#ff8a2a'], sawb: ['#fff', '#c4d0e8'] };
-const tailC = b => b.tc || TAIL[b.sp] || (b.sp === 'fireball' ? ['#ffe27a', '#ff8a2a'] : b.sp === 'starb' ? ['#fff', '#ffe14d'] : sprTail(b.sp) || ['#fff', '#d8ecff']);
+const tailC = b => b.tc || b.p && HTAIL[b.p.h] && HTAIL[b.p.h][b.sp] || TAIL[b.sp] || (b.sp === 'fireball' ? ['#ffe27a', '#ff8a2a'] : b.sp === 'starb' ? ['#fff', '#ffe14d'] : sprTail(b.sp) || ['#fff', '#d8ecff']);
 function trk(b) { // 記住飛過的路線,尾巴才會跟著彎
   if (b.dr || Q === FXL[0] && b.r < 22) return; const H = b.tp || (b.tp = [b.x - b.vx * 0.016, b.y - b.vy * 0.016]), n = H.length; if (Math.hypot(b.x - H[n - 2], b.y - H[n - 1]) > 6) H.push(b.x, b.y); if (n > (b.r >= 22 ? 56 : 34)) H.splice(0, 2);
 }
@@ -53,7 +53,7 @@ function zapPath(P) { // 電流的路線:穿過每個敵人,中間都是圓弧
 }
 function drawZap(f, k) { // 電流像一條蛇竄過去,尾巴跟著同一條路收掉
   const H = f.H || (f.H = zapPath(f.P || [f.x, f.y, f.x2, f.y2])), n = H.length / 2, u = 1 - k, e = Math.min(n, Math.max(3, Math.ceil(n * Math.min(1, u / 0.4)))), c = Math.floor(n * clamp((u - 0.35) / 0.65, 0, 1) ** 1.3); if (e - c < 3) return;
-  const S = H.slice(c * 2, e * 2), y = S.pop(), x = S.pop(); trailDraw(S, x, y, 9 * n, (f.w || 7) * Math.min(1, 0.5 + k), ZPC);
+  const S = H.slice(c * 2, e * 2), y = S.pop(), x = S.pop(); trailDraw(S, x, y, 9 * n, (f.w || 7) * Math.min(1, 0.5 + k), f.C || ZPC);
 }
 function lobTail(l) { // 用拋的東西:尾巴沿著拋物線
   const H = [], z = l.h, s = 0.17; if (l.t < 0.03) return; for (let i = 9; i >= 1; i--) { const t = l.t - s * i / 9; if (t < 0) continue; const k = Math.min(1, t / l.T); H.push(lerp(l.x0, l.x1, k), lerp(l.y0, l.y1, k) - Math.sin(k * Math.PI) * z); } if (H.length > 2) trailDraw(H, l.x, l.y - l.z, 86, 6 * Math.min(1.6, l.sc), LTC[l.sp] || sprTail(l.sp) || ['#fff', '#d8ecff']);
@@ -66,11 +66,11 @@ function steer(b, a, w, dt) { // 慢慢轉過去,不會一下子硬轉
 }
 const DROPY = { lcross: 66, staffb: 120, icicb: 26, gsword: 70, sundae: 40 }; // 東西的中心離地多高:影子要畫在地上
 function powerUp(p) { // 放大招的起手:腳下一震、光刺炸開、碎光往上衝
-  const c = DRC[p.h] || 'gold', C = slP(c); fxAdd({ k: 'spike', x: p.x, y: p.y + 2, r: 92, T: 0.3, s: randi(0, 9), P: C }); ringFx(p.x, p.y, 120, C[2], 0.28, 9); if (nCr() < (Q === FXL[0] ? 3 : 9)) craterAt(p.x, p.y + 4, 74, 0.8); shake(9); fxAdd({ k: 'aura', o: p, T: 0.55, C, s: randi(0, 99) });
+  const c = HUE[p.h] || DRC[p.h] || 'gold', C = slP(c); fxAdd({ k: 'spike', x: p.x, y: p.y + 2, r: 92, T: 0.3, s: randi(0, 9), P: C }); ringFx(p.x, p.y, 120, C[2], 0.28, 9); if (nCr() < (Q === FXL[0] ? 3 : 9)) craterAt(p.x, p.y + 4, 74, 0.8); shake(9); fxAdd({ k: 'aura', o: p, T: 0.55, C, s: randi(0, 99) });
 }
 FX3.aura = (f, k) => { const u = 1 - k, p = f.o; wPix(); X.globalAlpha = 1; for (let i = 0; i < 12; i++) { const h = hash(i, f.s), t = clamp((u - h * 0.35) / 0.65, 0, 1); if (t <= 0 || t >= 1) continue; const a = i * TAU / 12 + h, x = (p.x + Math.cos(a) * 34) * ART + WTX, y = (p.y + Math.sin(a) * 17 - t * 110) * ART + WTY, l = (30 + 40 * h) * ART * Math.sin(t * Math.PI), w = 1.3 + h; ppoly([x - w, y, x, y - l, x + w, y, x, y + l * 0.5], f.C[i % 3]); } wBase(); };
 function drawPaint(z) { const t = z.t, g = Math.min(1, ease_(t / 0.16)) * (0.4 + 0.6 * ease_((z.T - t) / 0.5)) * (z.T - t < 0.1 ? 0.5 : 1), R = z.r * g, n = flN(R), s = z.x % 7, ink = z.k === 'ink', c = ink ? '#2c2358' : z.c; if (R < 6) return; wbuf(1, () => { const E = flE(n, R * 0.96, 0.2, t * 0.5, s); flBand(z.x, z.y + 3, E.map(v => v + 3), null, ink ? '#ff4a6a' : mixH(c, 0.6)); flBand(z.x, z.y, E, null, c); for (let i = 0; i < 5; i++) { const a = i * 1.3 + s, q = R * (1.05 + 0.18 * hash(i, 3)), w = (5 + 7 * hash(i, 9)) * g; pel(z.x + Math.cos(a) * q, z.y + Math.sin(a) * q * 0.8, w, w * 0.8, c); } pel(z.x - R * 0.34, z.y - R * 0.34, R * 0.26, R * 0.1, ink ? '#5a4fa8' : mixH(c, 0.65)); pel(z.x - R * 0.02, z.y - R * 0.42, R * 0.07, R * 0.05, ink ? '#5a4fa8' : mixH(c, 0.65)); }); }
-Object.assign(PFXN, { smoke: (x, y) => { puffFx(x, y - 10, 2.3); fxAdd({ k: 'spike', x, y, r: 130, T: 0.26, s: 3, P: slP('purple') }); }, tstop: (x, y, sc) => clockFx(x, y - 8, 165 * sc, 1.35 * sc) });
+Object.assign(PFXN, { smoke: (x, y) => { puffFx(x, y - 10, 2.3); fxAdd({ k: 'spike', x, y, r: 130, T: 0.26, s: 3, P: slP('ink') }); }, tstop: (x, y, sc) => clockFx(x, y - 8, 165 * sc, 1.35 * sc) });
 // ---------- 全部的向量特效塗在同一塊記憶體,一格只貼一次圖(省很多) ----------
 const VEC1 = { boomx: drawBoom, geyx: FX3.geyx, dust: FX3.dust, puff: FX3.puff }, VEC2 = { spike: FX3.spike, boltx: FX3.boltx, arcx: FX3.arcx, slash: drawSlash, thrust: drawStab, beam: drawBeam, aura: FX3.aura, cut: FX3.cut, gust: FX3.gust, hitx: FX3.hitx, zap: drawZap, tailx: (f, k) => f.r >= 22 ? speedLines(f, f.L, f.C, k) : trailDraw(f.H, f.x, f.y, f.L * k, f.w * k ** 0.6, f.C), ring(f, k) { const q = f.r * (1 - k * 0.7); pel(f.x, f.y, q, q * 0.88, null, f.c, Math.max(1, Math.round((f.w * Math.min(1, k * 1.2) + 1) * ART))); } };
 const isVec = f => VEC1[f.k] || VEC2[f.k] && (f.k !== 'ring' || f.c[0] === '#' && f.c.length < 8);

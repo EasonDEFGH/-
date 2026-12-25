@@ -3,10 +3,10 @@ Object.assign(FLU, { steam: ['#9db4dc', '#dfe9fa', '#f7fbff', '#ffffff', '#fffff
 FLU.bskull = FLU.soul;
 Object.assign(SPLC, { bskull: ['#1fb894', '#7af0c4', '#fff'], bubw: ['#4ac0ff', '#c4f0ff', '#fff'], bubx: ['#4ac0ff', '#c4f0ff', '#fff'], plasg: ['#4ae05a', '#b4ff8a', '#fff'], plasp: ['#ff4ab0', '#ffa8dc', '#fff'], hotb: ['#ff6a1a', '#ffb53d', '#fff0a0'] });
 CONEC.steam = ['#dfe9fa', '#ffffff', '#fff3c0']; FLK.steam = 'steam'; FLIP.bskull = 1;
-SLP.dark = ['#fff', '#ffc4f4', '#b44af4', '#5a22b0']; SLP.soul = ['#fff', '#c8ffe8', '#4ae8b0', '#148a70']; SLP.vio = ['#fff', '#c8f4ff', '#7a8cff', '#5a2ad0'];
-BMP.soul = ['#fff', '#e4fff4', '#8af4cc', '#2fc89c', '#0f7a64']; BMP.dark = ['#fff', '#ffd4f8', '#e07aff', '#a03af0', '#4a1a9a']; BMP.pump = ['#fff', '#fff0a0', '#ffc23a', '#ff8a1e', '#5ea82e'];
+SLP.dark = ['#ecd4ff', '#9a48f0', '#4c1c96', '#170a2c']; SLP.soul = ['#fff', '#c8ffe8', '#4ae8b0', '#148a70']; SLP.vio = ['#fff', '#c8f4ff', '#7a8cff', '#5a2ad0'];
+BMP.soul = ['#fff', '#e4fff4', '#8af4cc', '#2fc89c', '#0f7a64']; BMP.dark = ['#f4e4ff', '#c488ff', '#8a3ae8', '#4a1c9a', '#1a0c34']; BMP.pump = ['#fff', '#fff0a0', '#ffc23a', '#ff8a1e', '#5ea82e'];
 Object.assign(TAIL, { bskull: ['#eafff6', '#1fa884', '#7af0c4'], bubw: ['#fff', '#6fd0ff'], bubx: ['#fff', '#3c96e8', '#a4e8ff'], cdisc: ['#fff', '#7a4af0', '#6fe8ff'], icesp: ['#fff', '#8fdcff'], plasg: ['#f4ffe4', '#2fc04a', '#9cf47a'], plasp: ['#fff', '#e8409c', '#ffa0dc'], hotb: ['#fff0a0', '#ff7a1e'], wic0: ['#fff3a0', '#ff9a2e'], wic1: ['#dff4ff', '#4aa8ff'], wic2: ['#fff', '#ffd23a'], wic3: ['#fff', '#a8e4ff'] });
-BMP.mint = ['#fff', '#e8fff8', '#8ff4e4', '#2fc8d8', '#1f6ab8']; BMP.gold = ['#fff', '#fff6c4', '#ffe066', '#f0b424', '#b8741a']; const BMT = { fire: '', pump: '', gold: '', blue: '_b' }, ROCKC = { blue: ['#fff', '#c8f2ff', '#6fc8ff', '#3f93d8'], vio: ['#c4c8ff', '#7a7ad8', '#4a4aa0', '#8fc8ff'], dark: ['#8a4ae0', '#5a22b0', '#3a1a7a', '#e07aff'], soul: ['#fff6dc', '#dcc79c', '#a88a5c', '#8af4cc'], pink: ['#ffd0e4', '#ff9ac0', '#c85a8a', '#fff'], purple: ['#e4ccff', '#a87af0', '#6a3ac0', '#fff'], green: ['#d8d4c8', '#a9a69c', '#7f7c74', '#8fd04a'] };
+BMP.mint = ['#fff', '#e8fff8', '#8ff4e4', '#2fc8d8', '#1f6ab8']; BMP.gold = ['#fff', '#fff6c4', '#ffe066', '#f0b424', '#b8741a']; const BMT = { fire: '', pump: '', gold: '', blue: '_b' }, ROCKC = { blue: ['#fff', '#c8f2ff', '#6fc8ff', '#3f93d8'], vio: ['#c4c8ff', '#7a7ad8', '#4a4aa0', '#8fc8ff'], dark: ['#7a3ae0', '#4a1c9a', '#24104c', '#b478ff'], soul: ['#fff6dc', '#dcc79c', '#a88a5c', '#8af4cc'], pink: ['#ffd0e4', '#ff9ac0', '#c85a8a', '#fff'], purple: ['#e4ccff', '#a87af0', '#6a3ac0', '#fff'], green: ['#d8d4c8', '#a9a69c', '#7f7c74', '#8fd04a'] };
 let popN = 0, popT = 0; const busy = w => { if (G.t < popT) popN = 0; popN = Math.max(0, popN - (G.t - popT) * 14) + w; popT = G.t; return popN; }; // 最近同時炸了幾個:太多就省掉疊在一起看不到的部分
 function popX(x, y, r, c, q) { // 有顏色的爆炸:原版的像素爆炸換顏色 + 一瞬間的尖刺白光 + 往外推的震波 + 噴飛的土塊 + 砸出來的坑
   const P = BMP[c], C = slP(c === 'pump' ? 'fire' : c), t = BMT[c] ?? '_' + c; if (!q) sfx('boom', x);
@@ -43,8 +43,8 @@ const SHD = { inkd: { dr: b => drawInkDragon(b) }, sheepb: { dr: b => drawSheep(
 function moonP(cx, cy, a, R, A, th, o) { const P = []; for (let i = 0; i <= 14; i++) { const q = (i / 7 - 1) * A; P.push(cx + Math.cos(a + q) * R, cy + Math.sin(a + q) * R); } for (let i = 14; i >= 0; i--) { const q = (i / 7 - 1) * A, r = R - th * Math.cos(q / A * Math.PI / 2) - (o || 0); P.push(cx + Math.cos(a + q) * r, cy + Math.sin(a + q) * r); } return P; } // 兩頭尖尖的月牙
 function drawWave6(b) { // 月牙劍氣:後面跟著兩道越來越淡的殘影
   const g = Math.min(1, (b.L0 - b.life) * 11 + 0.35, b.life * 9), R = b.r * 1.06 * ART * g, c = Math.cos(b.a), s = Math.sin(b.a), x = b.x * ART + WTX, y = b.y * ART + WTY, M = (k, th, off, col) => ppoly(moonP(x - c * (R * 0.6 + off), y - s * (R * 0.6 + off), b.a, R * k, 1.2, th * R, 0), col);
-  wbuf(1, () => { M(0.86, 0.16, R * 0.75, '#6a35c8'); M(0.94, 0.24, R * 0.36, '#8a3ae0'); M(1, 0.6, 0, '#5a22b0'); M(1, 0.46, 0, '#b44af4'); M(1, 0.3, 0, '#ff8ae8'); M(1, 0.15, 0, '#fff'); });
-  if (chance(0.4)) { const q = b.a + rand(-1, 1); part(b.x + Math.cos(q) * b.r * 0.6, b.y + Math.sin(q) * b.r * 0.6, -c * 60, -s * 60 - 30, 0.35, 7, pick(['#ff8ae8', '#b44af4', '#fff'])); }
+  wbuf(1, () => { M(0.86, 0.16, R * 0.75, '#3a1478'); M(0.94, 0.24, R * 0.36, '#6a2ac8'); M(1, 0.62, 0, '#170a2c'); M(1, 0.46, 0, '#421886'); M(1, 0.27, 0, '#9a48f0'); M(1, 0.11, 0, '#ecd4ff'); });
+  if (chance(0.4)) { const q = b.a + rand(-1, 1); part(b.x + Math.cos(q) * b.r * 0.6, b.y + Math.sin(q) * b.r * 0.6, -c * 60, -s * 60 - 30, 0.35, 7, pick(['#9a48f0', '#4c1c96', '#e6c6ff'])); }
 }
 function drawIceDr(b) { // 冰龍槍:兩條寒氣繞著飛過的路線打轉
   const H = b.H; if (H && H.length > 5) wbuf(1, () => { for (const s of [-1, 1]) { const P = [b.x, b.y]; for (let i = H.length - 2, j = 0; i >= 0 && j < 15; i -= 2, j++) { const w = s * Math.sin(j * 0.62 - G.t * 17) * Math.min(20, 5 + j * 2.6); P.push(H[i] - Math.sin(b.rot) * w, H[i + 1] + Math.cos(b.rot) * w); } for (const [m, c] of [[3.4, '#2f7fe0'], [2.3, '#8fe6ff'], [1, '#fff']]) ribbon(P, u => Math.max(0.3, m * (1 - u) ** 0.7), c); } trailDraw(H, b.x, b.y, 130, 9, ['#fff', '#5ab4ff', '#c8f2ff']); });
@@ -84,7 +84,7 @@ const PATN = {
 };
 ART_B.bubx = ART_B.bubw;
 // ---------- 共用的新特效 ----------
-BMP.vio = ['#fff', '#e4f4ff', '#9ad8ff', '#8a6af4', '#4a2ab8'];
+BMP.ink = ['#fff', '#d4dcff', '#8a9cff', '#4a58d0', '#1c2260']; ROCKC.ink = ['#8a9cff', '#4a58d0', '#2a3178', '#fff']; BMP.vio = ['#fff', '#e4f4ff', '#9ad8ff', '#8a6af4', '#4a2ab8'];
 const shok = (x, y, r, C, T = 0.42, w = 26) => fxAdd({ k: 'shok', x, y, r, C, T, w, s: rand(0, 9) });
 FX3.shok = (f, k) => { // 往外推的震波:邊緣不規則,有厚有薄,快散掉時斷成一段一段尖尖的弧
   const u = 1 - k, q = f.r * (0.12 + 0.88 * (1 - (1 - u) ** 2.4)), n = flN(q), t = f.T - f.t, E = flE(n, q, 0.05 + 0.06 * u, t * 2, f.s), th = f.w * k ** 0.7, H = E.map((v, i) => { const z = i / n * TAU; return Math.min(v, Math.max(0, th * (0.7 + 0.42 * Math.sin(z * 3 + f.s) + 0.3 * Math.sin(z * 7 - f.s * 2) - Math.max(0, u - 0.45) * 1.7))); }), i0 = H.findIndex(v => v < 0.6), cx = f.x * ART + WTX, cy = f.y * ART + WTY;

@@ -14,7 +14,7 @@ function touchStart(e) {
   e.preventDefault(); initAudio(); if (!TOUCH) { TOUCH = true; resize(); }
   for (const t of e.changedTouches) {
     const q = touchHud(t), o = { sx: q.x, sy: q.y };
-    if (G.ui) { o.ui = 1; mousePos(t); mouse.moved = true; TCH.set(t.identifier, o); continue; }
+    if (G.ui) { o.ui = 1; mousePos(t); mouse.moved = true; o.ux = mouse.x; o.uy = mouse.y; TCH.set(t.identifier, o); continue; }
     let b = null, bd = 1e9; for (const c of TBTN) { const d = Math.hypot(c.x - q.x, c.y - q.y) - c.r; if (d < 10 && d < bd) { bd = d; b = c; } }
     if (b) { o.k = b.k; delete TV[b.k]; if (!keys[b.k]) pressed[b.k] = true; keys[b.k] = true; }
     else if (q.x < VW / hudScale() * 0.5 && !JOY) { o.joy = 1; JOY = { bx: q.x, by: q.y, x: 0, y: 0 }; }
@@ -25,7 +25,9 @@ function touchMove(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
     const o = TCH.get(t.identifier); if (!o) continue; const q = touchHud(t), dx = q.x - o.sx, dy = q.y - o.sy;
-    if (o.ui) { if (Math.abs(dy) > 60) { mouse.wheel -= Math.sign(dy); o.sy = q.y; o.drag = 1; } else if (Math.hypot(dx, dy) > 30) o.drag = 1; }
+    const two = o.ui && [...TCH.values()].filter(c => c.ui); if (two && two.length === 2) { // 兩指:張開放大、捏合縮小,兩指一起移就是拖曳
+      const c = two[0] === o ? two[1] : two[0], d0 = Math.hypot(o.ux - c.ux, o.uy - c.uy); mousePos(t); const d1 = Math.hypot(mouse.x - c.ux, mouse.y - c.uy); o.drag = c.drag = 1; if (d0 > 20 && d1 > 20) mouse.pz = (mouse.pz || 1) * d1 / d0; mouse.zx = (mouse.x + c.ux) / 2; mouse.zy = (mouse.y + c.uy) / 2; mouse.pan = (mouse.pan || 0) + (o.uy - mouse.y) / 2; mouse.panx = (mouse.panx || 0) + (o.ux - mouse.x) / 2; o.ux = mouse.x; o.uy = mouse.y; o.sx = q.x; o.sy = q.y; }
+    else if (o.ui) { mousePos(t); if (o.drag) { mouse.pan = (mouse.pan || 0) + o.uy - mouse.y; mouse.panx = (mouse.panx || 0) + o.ux - mouse.x; } if (o.drag || Math.abs(o.uy - mouse.y) > 14 || Math.abs(o.ux - mouse.x) > 14) { o.uy = mouse.y; o.ux = mouse.x; } if (Math.abs(dy) > 60) { mouse.wheel -= Math.sign(dy); o.sy = q.y; o.drag = 1; } else if (Math.hypot(dx, dy) > 30) o.drag = 1; }
     else if (o.joy && JOY) { let x = q.x - JOY.bx, y = q.y - JOY.by; const l = Math.hypot(x, y), R = 72; if (l > R) { JOY.bx += x * (1 - R / l); JOY.by += y * (1 - R / l); x *= R / l; y *= R / l; } JOY.x = x / R; JOY.y = y / R; }
     else if (o.k && isAimKey(o.k)) { const l = Math.hypot(dx, dy); if (l > 16) { const m = Math.min(1, l / 100) / l; TV[o.k] = { x: dx * m, y: dy * m }; } o.cancel = onCancelBtn(q); }
   }

@@ -1,0 +1,26 @@
+// ---------- 怪物的叫聲:每一類死掉的聲音都不一樣,12 隻頭目各有自己的吼聲 ----------
+let VOX = 1; const vp = (n, v, r = 1, dl = 0, rv = 0) => ply(n, v, r * VOX, dl, rv), DB = v => ply(any('dth1 dth2 dth3'), v); // VOX:菁英低沉一點,迷你的尖一點
+const DIEV = {
+  zombie() { DB(0.3); vp(any('mz1 mz2 mz3'), 0.6); }, icezombie() { ply(any(GL), 0.22, 1.1); vp(any('mz1 mz2 mz3'), 0.55, 0.9); }, fat() { DB(0.35); vp(any('mf1 mf2'), 0.65); }, mummy() { DB(0.25); vp('mmu', 0.6); ply(any(PG), 0.14, 0.9, 0.03); },
+  bat() { DB(0.25); vp(any('mbt1 mbt2'), 0.5); }, firebat() { vp(any('mbt1 mbt2'), 0.5, 0.86); ply(any(FR), 0.18, 1.3); }, spider() { vp(any('msp1 msp2'), 0.6); }, scarab() { vp(any('msp1 msp2'), 0.5, 0.86); ply('mcr2', 0.35, 1.1); },
+  skeleton() { vp(any('bnr1 bns'), 0.6, 1.1); }, ghost() { vp(any('gho1 gho2'), 0.42, 1.3); }, slime() { vp(any('msl1 msl2'), 0.6); }, jelly() { vp(any('msl1 msl2'), 0.45, 1.3); ply('bub1', 0.25, 1.3); },
+  bomber() { DB(0.3); vp('mbo', 0.6); }, yeti() { DB(0.35); vp(any('mye1 mye2'), 0.7); }, imp() { DB(0.25); vp(any('mim1 mim2'), 0.55); }, mimic() { ply('crk1', 0.3, 1.2); vp('mmm', 0.6); }, nest() { vp('msl1', 0.6, 0.7); ply('crk2', 0.3, 0.9); }, dummy() { ply('wd1', 0.4); },
+  crab() { vp(any('mcr1 mcr2'), 0.6); }, puffer() { vp('mpu', 0.55); }, ginger() { ply('crn', 0.35); vp('mgi', 0.5); }, donut() { ply('crn', 0.25, 0.85); vp('mdo', 0.65); }, gummy() { DB(0.2); vp('mgu', 0.55); },
+  robot() { ply(any('mt1 mt2'), 0.2, 0.9); vp('mrb', 0.55); }, fixer() { vp('mrb', 0.45, 1.35); ply(any(ZP), 0.2); }, gear() { ply('mt1', 0.35, 0.85); ply('ger', 0.25, 1.2, 0.02); }, ltow() { ply('mt2', 0.35, 0.7); vp('mrb', 0.5, 0.8); ply(any(ZP), 0.25, 0.8); },
+  cobra() { DB(0.25); vp(any('snk1 snk2'), 0.4, 1.2); }, anubis() { DB(0.3); vp('man', 0.65); }, flytrap() { vp('mfl', 0.6); ply('leaf1', 0.12, 1.3); }, monkey() { DB(0.25); vp(any('mmo1 mmo2'), 0.5); }, frog() { DB(0.2); vp('mfr', 0.6); },
+  cloudy() { ply(any(ZP), 0.3, 0.9); ply('whm1', 0.3, 1.1); }, harpy() { vp(any('mha1 mha2'), 0.5); ply('wng1', 0.2, 1.2); }, windy() { ply('whm2', 0.4, 1.2); vp('mbt2', 0.25, 0.8); },
+  alien() { DB(0.2); vp(any('mal1 mal2'), 0.5); }, ufo() { ply('mt1', 0.25); vp('mrb', 0.45, 1.6); }, blinker() { vp('mey', 0.5); ply('msl2', 0.25, 1.2); }, egg() { ply('crk1', 0.4, 1.4); ply('msl1', 0.3, 1.1); }, thief() { DB(0.25); vp('mth', 0.6); },
+};
+for (const k in DIEV) { SFX['d_' + k] = DIEV[k]; GAPS['d_' + k] = 0.09; }
+let dieT = -9; function dieSnd(e) { // 一次倒一大群:每 0.05 秒最多一聲,不會糊成一團
+  if (SCX === 'g_mount' || !SFX['d_' + e.kind]) return sfx('die', e.x); if (AC) { const t = AC.currentTime; if (t - dieT < 0.05) return; dieT = t; } VOX = e.elite ? 0.8 : e.sc < 0.85 ? 1.22 : 1; const o = SCX; SCX = null; sfx('d_' + e.kind, e.x); SCX = o; VOX = 1;
+}
+// 頭目:出場完整吼一聲,生氣時更高更急,衝過來只短短一聲,倒下時越來越低
+const ROARV = {
+  zking(v, r) { ply('Bzk', v, r); }, pking(v, r) { ply('Bpk', v, r); ply('leaf1', v * 0.12, 0.9); }, squeen(v, r) { ply('Bsq', v * 0.8, r); }, frost(v, r) { ply('Bfr', v, r); ply('icc', v * 0.3, 0.8, 0.1); }, dragon(v, r) { ply('roB', v, r, 0, 0.12); ply('frM', v * 0.2, 0.9, 0.08); },
+  kraken(v, r) { ply('Bkr', v, r); ply('sp1', v * 0.22, 0.8, 0.1); }, cake(v, r) { ply('Bck', v, r); ply('spt1', v * 0.25, 0.8); }, mecha(v, r) { ply('Bme', v * 0.9, r); ply('ger', v * 0.3, 0.7); }, pharaoh(v, r) { ply('Bph', v, r); }, flora(v, r) { ply('Bfo', v, r); ply('leaf4', v * 0.15, 0.8); },
+  roc(v, r) { ply('Brc', v * 0.85, r); ply('wng2', v * 0.35, 0.7); }, overlord(v, r) { ply('Bov', v * 0.9, r); },
+};
+for (const k in ROARV) { SFX['r_' + k] = () => ROARV[k](0.85, 1); SFX['r_' + k + '2'] = () => ROARV[k](0.95, 1.12); SFX['r_' + k + '3'] = () => ROARV[k](0.5, 1.3); SFX['r_' + k + '4'] = () => ROARV[k](0.8, 0.76); GAPS['r_' + k + '3'] = 1.2; }
+const roarSnd = (e, m = '') => { const o = SCX; SCX = null; sfx(SFX['r_' + e.kind + m] ? 'r_' + e.kind + m : 'roar', e.x); SCX = o; }; // m:'' 出場、2 生氣、3 衝刺、4 倒下
+Object.assign(TRIM, { d_alien: 0.35, d_anubis: 0.33, d_bat: 0.52, d_blinker: 0.54, d_bomber: 0.36, d_cloudy: 0.5, d_cobra: 0.53, d_crab: 0.34, d_donut: 0.35, d_dummy: 0.63, d_egg: 0.51, d_fat: 0.27, d_firebat: 0.49, d_fixer: 0.62, d_flytrap: 0.29, d_frog: 0.28, d_gear: 0.58, d_ghost: 0.41, d_ginger: 0.5, d_gummy: 0.33, d_harpy: 0.46, d_icezombie: 0.33, d_imp: 0.36, d_jelly: 0.55, d_ltow: 0.36, d_mimic: 0.31, d_monkey: 0.35, d_mummy: 0.33, d_nest: 0.37, d_puffer: 0.31, d_robot: 0.45, d_scarab: 0.32, d_skeleton: 0.39, d_slime: 0.54, d_spider: 0.34, d_thief: 0.3, d_ufo: 0.64, d_windy: 0.49, d_yeti: 0.23, d_zombie: 0.32, r_cake: 0.75, r_cake2: 0.67, r_cake3: 0.67, r_cake4: 0.68, r_dragon: 0.66, r_dragon2: 0.58, r_dragon3: 0.55, r_dragon4: 0.68, r_flora: 0.65, r_flora2: 0.57, r_flora3: 0.56, r_flora4: 0.65, r_frost: 0.68, r_frost2: 0.61, r_frost3: 0.6, r_frost4: 0.67, r_kraken: 0.71, r_kraken2: 0.63, r_kraken3: 0.63, r_kraken4: 0.67, r_mecha: 0.88, r_mecha2: 0.79, r_mecha3: 0.8, r_mecha4: 0.84, r_overlord: 0.79, r_overlord2: 0.7, r_overlord3: 0.69, r_overlord4: 0.77, r_pharaoh: 0.65, r_pharaoh2: 0.57, r_pharaoh3: 0.56, r_pharaoh4: 0.66, r_pking: 0.87, r_pking2: 0.83, r_pking3: 0.9, r_pking4: 0.7, r_roc: 0.76, r_roc2: 0.67, r_roc3: 0.66, r_roc4: 0.76, r_squeen: 0.76, r_squeen2: 0.69, r_squeen3: 0.69, r_squeen4: 0.74, r_zking: 0.69, r_zking2: 0.61, r_zking3: 0.61, r_zking4: 0.69 }); // 量過實際大小後算出來的

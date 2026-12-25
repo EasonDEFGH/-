@@ -47,9 +47,4 @@ function drawFlash(f, k) {
   const s = 19 * Math.min(1, u * 9) * e; if (s > 1) { ppoly(starP(cx, cy, 4, s, s * 0.22, 0.78, 3), '#8fd4ff'); ppoly(starP(cx, cy, 4, s * 1.25, s * 0.2, 0, 3), '#fff'); disc(cx, cy, s * 0.3); }
   if (u < 0.75) { const m = R * 0.5, x = cx + Math.cos(f.a) * m, y = cy + Math.sin(f.a) * m, w = Math.round(R * 0.27 * (1.5 - 0.5 * Math.min(1, u * 6))), h = Math.round(w * 0.74), L = Math.max(3, Math.round(w * 0.34)); for (const [d, c] of [[1, '#2c3a5e'], [0, '#fff']]) { X.fillStyle = c; for (const i of [-1, 1]) for (const j of [-1, 1]) { const a = Math.round(x + i * w) + d, b = Math.round(y + j * h) + d; X.fillRect(i < 0 ? a : a - L + 1, b, L, 2); X.fillRect(a - (i > 0 ? 1 : 0), j < 0 ? b : b - L + 1, 2, L); } } } wBase();
 }
-// 煙火:一條條有顏色的光往外炸開,再彎彎地掉下來
-FX3.fwk = (f, k) => {
-  const u = 1 - k, R = f.r, low = Q === FXL[0], go = v => 1 - (1 - clamp(v, 0, 1)) ** 3.2; if (u < 0.16) { const q = R * ART * (0.5 - u * 1.6); wPix(); ppoly(starP(f.x * ART + WTX, f.y * ART + WTY, 8, q * 1.5, q * 0.5, f.s, 3), f.c[0]); ppoly(starP(f.x * ART + WTX, f.y * ART + WTY, 8, q, q * 0.4, f.s, 3), '#fff'); wBase(); }
-  for (const [n, m, c, d, w0] of low ? [[11, 1, f.c[0], f.c[1], 2]] : [[17, 1.06, f.c[0], f.c[1], 2.1], [10, 0.58, f.c[2], '#fff', 1.7]]) for (let i = 0; i < n; i++) { const h = hash(i, f.s, m * 10 | 0), a = (i + h * 0.45) * TAU / n + f.s, r = R * m * (0.86 + 0.2 * h), a1 = go(u * 1.15), a0 = go(u * 1.15 - 0.2 - 0.12 * h), w = w0 * (1 - u) ** 0.55, P = []; if (a1 - a0 < 0.03 && u > 0.5 && w < 0.7) continue; for (let j = 0; j <= 5; j++) { const v = a0 + (a1 - a0) * j / 5, q = u - (1 - j / 5) * 0.2; P.push(f.x + Math.cos(a) * r * v, f.y + Math.sin(a) * r * v * 0.95 + 62 * Math.max(0, q) ** 2.2); } ribbon(P, q => Math.max(0.35, w * q), c); if (u < 0.6) ribbon(P.slice(-6), q => Math.max(0.3, w * 0.55 * q), d); else if ((h * 7 + u * 11) % 1 > 0.4) { wPix(); twk(P[10] * ART + WTX, P[11] * ART + WTY, h > 0.5 ? 2 : 1, c); wBase(); } }
-};
-Object.assign(VEC2, { fireo: FX3.fireo, net: drawNet, cone: drawFlash, fwk: FX3.fwk });
+Object.assign(VEC2, { fireo: FX3.fireo, net: drawNet, cone: drawFlash });
