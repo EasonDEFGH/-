@@ -1,7 +1,7 @@
 // ---------- 第 13~18 關的場景:障礙物、陷阱、地板和牆壁 ----------
 Object.assign(PROPS, {
   sakt: { solid: 1, r: 22, h: 100, obs: 1 }, lantn: { solid: 1, r: 20, h: 88, obs: 1 }, fern: { solid: 1, r: 20, h: 58, obs: 1 }, dbone: { solid: 1, r: 27, h: 56, obs: 1 }, crysp: { solid: 1, r: 25, h: 92, obs: 1 }, minel: { solid: 1, r: 18, h: 86, obs: 1 },
-  stall: { solid: 1, r: 34, h: 104, obs: 1 }, redl: { solid: 1, r: 17, h: 100, obs: 1 }, blkt: { solid: 1, r: 28, h: 90, obs: 1 }, ballp: { solid: 1, r: 25, h: 60, obs: 1 }, ampp: { solid: 1, r: 28, h: 98, obs: 1 }, neonp: { solid: 1, r: 17, h: 108, obs: 1 },
+  ystal: { solid: 1, r: 34, h: 104, obs: 1 }, redl: { solid: 1, r: 17, h: 100, obs: 1 }, blkt: { solid: 1, r: 28, h: 90, obs: 1 }, ballp: { solid: 1, r: 25, h: 60, obs: 1 }, ampp: { solid: 1, r: 28, h: 98, obs: 1 }, neonp: { solid: 1, r: 17, h: 108, obs: 1 },
   foxtr: { r: 28, flat: 1, h: 30, lab: '狐火陣' }, geyz: { r: 28, flat: 1, h: 30, lab: '熱泉' }, crysk: { r: 28, flat: 1, h: 30, lab: '水晶刺' }, fryer: { r: 28, flat: 1, h: 30, lab: '油鍋' }, jbox: { r: 28, flat: 1, h: 30, lab: '驚喜盒' }, lasfl: { r: 28, flat: 1, h: 30, lab: '雷射燈' },
 });
 Object.assign(TART, {

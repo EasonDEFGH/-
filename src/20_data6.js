@@ -10,7 +10,7 @@ Object.assign(EN, {
   cgolem: { n: '小晶像', d: '用力踩地板,倒下時水晶會往外噴', art: 'cgolem', c: ['#8a6ae8', '#5ff0ff', '#c8b8ff'], hp: 120, dmg: 15, spd: 54, r: 24, xp: 4, ai: 'stomp', heavy: 1, death: 'shard' },
   cart: { n: '礦車怪', d: '衝出去以後會一直撞牆反彈', art: 'cart', c: ['#7a8098', '#a5672b', '#5ff0ff'], hp: 80, dmg: 13, spd: 62, r: 22, xp: 3, ai: 'cart', heavy: 1 },
   tofu: { n: '臭豆腐', d: '會噴出一大團臭氣,別站在裡面', art: 'tofu', c: ['#e8a83c', '#fbe2a0', '#8ec04a'], hp: 70, dmg: 11, spd: 62, r: 20, xp: 2, ai: 'stink' },
-  tako: { n: '章魚燒', d: '滾過來壓人,停下來會留一灘醬', art: 'tako', c: ['#e8a04a', '#7a3a1c', '#fff4d0'], hp: 56, dmg: 12, spd: 78, r: 18, xp: 2, ai: 'roll' },
+  tako: { n: '章魚燒', d: '滾過來壓人,停下來會留一灘醬', art: 'tako', c: ['#e8a04a', '#7a3a1c', '#fff4d0'], hp: 56, dmg: 12, spd: 78, r: 18, xp: 2, ai: 'rolls' },
   tang: { n: '糖葫蘆', d: '一顆一顆射出來,射完就趕快跑', art: 'tang', c: ['#e8323e', '#ff9a9a', '#e0b870'], hp: 48, dmg: 11, spd: 88, r: 16, xp: 2, ai: 'tang' },
   tinsol: { n: '錫兵', d: '瞄準好才開槍,看到紅線就閃', art: 'tinsol', c: ['#e8323e', '#2a2a4a', '#ffd23a'], hp: 58, dmg: 13, spd: 70, r: 17, xp: 3, ai: 'aim' },
   wmouse: { n: '發條鼠', d: '上緊發條後亂衝,衝完會累', art: 'wmouse', c: ['#9aaad0', '#ffb0c8', '#ffd23a'], hp: 50, dmg: 11, spd: 74, r: 17, xp: 2, ai: 'windup' },
@@ -31,7 +31,7 @@ STAGES.push(
   { n: '櫻花神社', boss: 'kyubi', en: ['kasa', 'kasa', 'kappa', 'kitsubi', 'ghost', 'kappa'], obs: ['sakt', 'lantn', 'lantn'], f: ['#d8c8b8', '#c23a3a', '#e8d8c4'], w: ['#8a2a30', '#e86a5a', '#5a1a24'], deco: 'shrine', trap: 'foxtr' },
   { n: '恐龍谷', boss: 'trex', en: ['raptor', 'raptor', 'trice', 'ptero', 'raptor', 'bat'], obs: ['fern', 'dbone', 'fern'], f: ['#a8b464', '#b8844a', '#9aa858'], w: ['#6a4a34', '#b0785a', '#4a3024'], deco: 'dino', trap: 'geyz' },
   { n: '水晶礦坑', boss: 'golem', en: ['mole', 'mole', 'cgolem', 'cart', 'spider', 'mole'], obs: ['crysp', 'minel', 'crysp'], f: ['#4e4a78', '#7a5a48', '#565288'], w: ['#2a2450', '#6a5aa8', '#1a1638'], deco: 'mine', trap: 'crysk' },
-  { n: '熱鬧夜市', boss: 'bobak', en: ['tofu', 'tako', 'tang', 'tako', 'zombie', 'tang'], obs: ['stall', 'redl', 'stall'], f: ['#5a5468', '#8a6a5a', '#625c72'], w: ['#3a2438', '#c0503a', '#24141f'], deco: 'market', trap: 'fryer' },
+  { n: '熱鬧夜市', boss: 'bobak', en: ['tofu', 'tako', 'tang', 'tako', 'zombie', 'tang'], obs: ['ystal', 'redl', 'ystal'], f: ['#5a5468', '#8a6a5a', '#625c72'], w: ['#3a2438', '#c0503a', '#24141f'], deco: 'market', trap: 'fryer' },
   { n: '玩具王國', boss: 'jack', en: ['tinsol', 'wmouse', 'blocky', 'wmouse', 'robot', 'blocky'], obs: ['blkt', 'ballp', 'blkt'], f: ['#ffe0a8', '#8ac8f0', '#ffd48a'], w: ['#3a6ac0', '#ffd23a', '#274a8a'], deco: 'toy', trap: 'jbox' },
   { n: '霓虹音樂城', boss: 'djking', en: ['vinyl', 'note', 'speaker', 'vinyl', 'note', 'fixer'], obs: ['ampp', 'neonp', 'ampp'], f: ['#2e2850', '#4a2a78', '#342e5a'], w: ['#1a1238', '#ff4ab0', '#100a24'], deco: 'neon', trap: 'lasfl' },
 );

@@ -1,6 +1,6 @@
 // ---------- 第四批角色的專屬技能 ----------
 Object.assign(ART_B, {
-  jackh: [70, 130, g => { g.lineWidth = 4; rr(g, -28, -58, 56, 11, 4, '#2c3044'); rr(g, -14, -48, 28, 56, 5, '#e8463a'); rr(g, -14, -24, 28, 8, 0, '#ffcf4a', 0); po(g, [-9, 8, 9, 8, 6, 40, 0, 60, -6, 40], '#d5dae8'); ln(g, [-3, 12, -2, 42], '#fff', 3); for (const s of [-1, 1]) el(g, s * 26, -52, 5, 6, '#ffcf4a'); }],
+  jhamr: [70, 130, g => { g.lineWidth = 4; rr(g, -28, -58, 56, 11, 4, '#2c3044'); rr(g, -14, -48, 28, 56, 5, '#e8463a'); rr(g, -14, -24, 28, 8, 0, '#ffcf4a', 0); po(g, [-9, 8, 9, 8, 6, 40, 0, 60, -6, 40], '#d5dae8'); ln(g, [-3, 12, -2, 42], '#fff', 3); for (const s of [-1, 1]) el(g, s * 26, -52, 5, 6, '#ffcf4a'); }],
   lcbx: [64, 64, g => { g.lineWidth = 3; for (const [x, y] of [[-14, 0], [0, 0], [14, 0]]) { rr(g, x - 6, -14, 12, 28, 3, '#e8322e'); rr(g, x - 6, -14, 12, 5, 0, '#ffcf4a', 0); rr(g, x - 6, 8, 12, 5, 0, '#ffcf4a', 0); } }],
 });
 const two5 = (p, o, R, iv, fn) => { for (let i = 0; i < (o.S ? 2 : 1); i++) { const c = i ? anyFoe(p, R) || drawAt(p, o, R) : drawAt(p, o, R); then(p, i * iv, () => fn(c, i)); } }; // 超級版:再對另一群放一次
@@ -26,7 +26,7 @@ function drillLine(p, a, L, w, d, S) {
   zone({ x: Z.x, y: Z.y + 2, r: 0, T: n * sp + 0.34, k: 'jack', p, tall: 1, big: 260, up(z) { const q = Math.min(1, z.t / (n * sp)) * L; if (!solidPx(x0 + c * (q + 20), y0 + s * (q + 20) * 0.96)) { z.x = x0 + c * (q + 34); z.y = y0 + s * (q + 34) * 0.96 + 2; } else k = Math.max(k, n);
     while (k < n && z.t > k * sp) { const g = 50 + k * 58, u = x0 + c * g, v = y0 + s * g * 0.96, i = k++; if (solidPx(u, v)) { k = n; break; } pfx('espik', u, v + 6, 0.78 + (i % 2) * 0.14, 0.5); if (i % 2 === 0) { sfx('khit', u); slamFx(u, v, w * 0.6, 'gold'); } burst(u, v - 8, 5, ['#8a5c34', '#c2925a', '#ffb52e', '#6b4526'], 330, 10, 0.5, 0, 900); eachNear(u, v - 8, w, e => { if (hit.has(e)) return; hit.add(e); hitEnemy(e, d, p, { np: 1, a: -1.57, kb: 120, stun: 0.55 }); if (!e.boss && !e.heavy) lift(e, 0.42, 46); }); hitProps(u, v, 30, p); }
     if (z.t > n * sp + 0.04 && !z.end) { z.end = 1; sfx('kend', z.x); slamFx(z.x, z.y, w * 1.7, 'gold', { hv: 1 }); blast('brick', z.x, z.y - 6, w * 1.35); hitC(z.x, z.y, w * 1.6, d * (S ? 1.6 : 1.1), p, { kb: 340, stun: 0.5 }); } },
-  dr(z) { const e = clamp((z.t - n * sp - 0.12) / 0.2, 0, 1), j = Math.floor(z.t * 34) & 1 ? 5 : 0; X.globalAlpha = 1 - e; ds(bspr('jackh'), z.x + (j ? 1.5 : -1.5), z.y - 54 - j - e * 30, 0.95, 0.95 * (j ? 0.97 : 1.02), 0.001); X.globalAlpha = 1; } });
+  dr(z) { const e = clamp((z.t - n * sp - 0.12) / 0.2, 0, 1), j = Math.floor(z.t * 34) & 1 ? 5 : 0; X.globalAlpha = 1 - e; ds(bspr('jhamr'), z.x + (j ? 1.5 : -1.5), z.y - 54 - j - e * 30, 0.95, 0.95 * (j ? 0.97 : 1.02), 0.001); X.globalAlpha = 1; } });
 }
 // 圖書館員:書頁捲成龍捲風,割過敵人,最後往四面八方散開
 function pageTwist(p, c, r, d, T, S) {
