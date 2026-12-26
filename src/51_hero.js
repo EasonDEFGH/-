@@ -58,7 +58,7 @@ function drawOwnFx(f, k) { // 畫新的攻擊特效(k:剩下的時間比例)
 }
 
 // ---------- 新職業的大招 ----------
-function dense(p, R = 480) { let b = null, bs = -1; for (const e of G.en) if (!e.dead && dist(e, p) < R) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
+function dense(p, R = 480) { let b = null, bs = -1; for (const e of G.en) if (!e.dead && dist(e, p) < R) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : p.aim == null ? null : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
 const anyFoe = (p, R) => { const l = G.en.filter(e => !e.dead && dist(e, p) < R); return l.length ? pick(l) : null; };
 const spray = (p, n, iv, fn) => { for (let i = 0; i < n; i++) later(i * iv, () => { if (!p.down) fn(i); }); };
 const ULT = {

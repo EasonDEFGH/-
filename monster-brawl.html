@@ -4639,7 +4639,7 @@ function aiStep(e, p, dt) {
   let d = Math.hypot(p.x - e.x, p.y - e.y) || 1; const ai = e.def.ai, k = e.ld && d > 80 ? Math.min(e.ld * 212, (d - 80) * 0.9) : 0, dx = p.x + (k && p.gx || 0) * k - e.x, dy = p.y + (k && p.gy || 0) * k - e.y, D = Math.hypot(dx, dy) || 1, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let ux = dx / D, uy = dy / D; if (navOn && navDir(e, p)) { ux = NV.x; uy = NV.y; d = Math.max(d, NV.d * TILE + 200); } let vx = ux * S, vy = uy * S; e.cd -= dt * hard().act * (1 + tuf() * 0.5);
   if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
   if (e.elite === '召喚' && (e.sm = (e.sm || 3) - dt) <= 0) { e.sm = 6; if (G.en.length < Q.cap) for (let i = 0; i < 3; i++) queueSpawn(e.kind, e.x + rand(-60, 60), e.y + rand(-50, 50)); } if (e.elite === '鐵壁' && (e.sm = (e.sm || 2) - dt) <= 0) { e.sm = 6; e.shieldT = 2.2; }
-  if (ai === 'none') return; if (ai === 'nest') { if (e.cd <= 0) { e.cd = 1.7; if (G.en.length < Q.cap * 0.8) { const a = rand(0, TAU); spawnEnemy(pick(G.map.th.en), e.x + Math.cos(a) * 44, e.y + Math.sin(a) * 34); } } return; }
+  if (ai === 'none') return; if (ai === 'nest') { if (e.cd <= 0) { const ez = clamp(((e.nsT = (e.nsT || 0) + 1.7) - 50) / 70, 0, 1); /* 太久沒打掉:巢穴會自己變弱 */ if (ez && !G.tower) e.hp = Math.min(e.hp, e.mhp * (1 - 0.75 * ez)); e.cd = 1.7 * (1 + ez); if (G.en.length < Q.cap * (0.8 - 0.45 * ez)) { const a = rand(0, TAU); spawnEnemy(pick(G.map.th.en), e.x + Math.cos(a) * 44, e.y + Math.sin(a) * 34); } } return; }
   if (ai === 'fly') { const w = Math.sin(e.t * 5) * S * 0.75; vx += -uy * w; vy += ux * w; }
   else if (ai === 'leap') { if (e.st > 0) { e.st -= dt; vx = vy = 0; if (e.st <= 0) { e.lp = 0.42; e.lx = ux * 430; e.ly = uy * 430; } } else if (e.lp > 0) { e.lp -= dt; vx = e.lx; vy = e.ly; } else if (d < 210 && e.cd <= 0) { e.cd = rand(2.2, 3.4); e.st = 0.4; } }
   else if (ai === 'shoot') { if (d < 230) { vx *= -0.55; vy *= -0.55; } else if (d < 330) { vx = -uy * S * 0.5; vy = ux * S * 0.5; } if (e.st > 0) { e.st -= dt; vx = vy = 0; if (e.st <= 0) enemyShoot(e, p); } else if (e.cd <= 0 && d < 430) { e.cd = rand(2.4, 3.6); e.st = 0.45; } }
@@ -4755,7 +4755,7 @@ function drawOwnFx(f, k) { // 畫新的攻擊特效(k:剩下的時間比例)
 }
 
 // ---------- 新職業的大招 ----------
-function dense(p, R = 480) { let b = null, bs = -1; for (const e of G.en) if (!e.dead && dist(e, p) < R) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
+function dense(p, R = 480) { let b = null, bs = -1; for (const e of G.en) if (!e.dead && dist(e, p) < R) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : p.aim == null ? null : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
 const anyFoe = (p, R) => { const l = G.en.filter(e => !e.dead && dist(e, p) < R); return l.length ? pick(l) : null; };
 const spray = (p, n, iv, fn) => { for (let i = 0; i < n; i++) later(i * iv, () => { if (!p.down) fn(i); }); };
 const ULT = {
@@ -8755,7 +8755,7 @@ function drawLocks(vis) { for (const r of G.map.rooms) if (r.lock) for (const [x
 // ---------- 目標共用的工具 ----------
 const gDmg = v => v * enemyDmgMul(G.run.lv) * hard().dmg * G.run.mk, gAlive = r => G.en.length + G.spawns.length, gFoe = p => p || G.players[0];
 function spots(r, n, m, gap, away = 160) { const L = []; let g = gap; for (let i = 0; i < 200 && L.length < n; i++) { if (i % 30 === 29) g *= 0.82; const q = freeSpot(r, m, away); if (L.every(o => dist(o, q) > g)) L.push(q); } return L; }
-function mob(r, dt, iv, a = 5, b = 8, cap = 0.75) { if (r.sp <= 0 && gAlive(r) < Q.cap * cap) { r.sp = iv; spawnGroup(r, randi(a, b) + G.run.diff); } }
+function mob(r, dt, iv, a = 5, b = 8, cap = 0.75) { r.mbT = (r.mbT || 0) + dt; const ez = clamp((r.mbT - 50) / 70, 0, 1); /* 打太久:怪慢慢變少、要打掉的塔會自己壞掉一些,不會永遠打不完 */ if (ez > 0) for (const e of G.en) if (e.kind === 'ltow' && e.hp > e.mhp * (1 - 0.75 * ez)) e.hp = e.mhp * (1 - 0.75 * ez); if (r.sp <= 0 && gAlive(r) < Q.cap * cap * (1 - 0.65 * ez)) { r.sp = iv * (1 + ez); spawnGroup(r, randi(a, b) + G.run.diff); } }
 function goalPop(x, y, c = '#ffe14d', s = 'item') { ringFx(x, y, 120, c, 0.4, 9); shok(x, y, 130, [c, '#fff', '#fff'], 0.4, 20); burst(x, y - 30, 16, [c, '#fff'], 320, 8, 0.6, 0, 300); sfx(s, x); eachNear(x, y, 150, e => { if (!e.boss) hitEnemy(e, G.players[0].s.atk * 3, G.players[0], { np: 1, a: Math.atan2(e.y - y, e.x - x), kb: 420 }); }); }
 function goalEnd(r) { // 目標完成:剩下的怪物一起消失;表現完美多一個寶箱
   const D = GOAL[r.goal]; for (const e of G.en) if (!e.dead) { const q = e; later(rand(0, 0.5), () => kill(q, G.players[0])); } G.spawns.length = 0; for (const p of G.players) p.car = null; G.tele = G.tele.filter(t => !t.gl); for (const o of G.props) if (o.goal && !o.keep) later(rand(0.2, 0.6), () => { if (!o.gone) { burst(o.x, o.y - 24, 8, ['#fff', '#ffe14d'], 200, 7, 0.4); rmProp(o); } });
@@ -9739,7 +9739,7 @@ function drawTrl(vis) { for (const o of TRL) { const k = o.t / o.T, s = k < 0.15
 // ---------- 今日挑戰 ----------
 const dayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, dayDone = () => SV.day === dayKey();
 function dayPlan() { // 同一天、同一個人的進度,抽到的都一樣
-  let s = dayKey() * 2654435761 % 4294967296 >>> 0; const rnd = n => { s = (Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9) >>> 0; return ((s ^ s >>> 13) >>> 0) % n; }, d = SV.clear[1].every(Boolean) ? 2 : SV.clear[0].every(Boolean) ? 1 : 0, L = STAGES.map((q, i) => i).filter(i => SV.clear[d][i] || d === 0 && stageOpen(i, 0) || d > 0 && stageOpen(i, d)); for (let i = 0; i < 6; i++) rnd(9); const st = L[rnd(L.length)]; return { st, d, mods: [MODB[rnd(MODB.length)], MODG[rnd(MODG.length)]] };
+  let s = dayKey() * 2654435761 % 4294967296 >>> 0; const rnd = n => { s = (Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9) >>> 0; return ((s ^ s >>> 13) >>> 0) % n; }, all = c => c.slice(0, 12).every(Boolean), d = all(SV.clear[1]) ? 2 : all(SV.clear[0]) ? 1 : 0, L = STAGES.map((q, i) => i).filter(i => SV.clear[d][i] || d === 0 && stageOpen(i, 0) || d > 0 && stageOpen(i, d)); for (let i = 0; i < 6; i++) rnd(9); const st = L[rnd(L.length)]; return { st, d, mods: [MODB[rnd(MODB.length)], MODG[rnd(MODG.length)]] };
 }
 function startDay() { const D = dayPlan(); startRun(D.st, D.d); G.run.daily = dayKey(); setMods(G.run, D.mods); for (const p of G.players) p.hp = p.s.hp; banner('今日挑戰', D.mods.map(k => MODS[k].n).join('・'), '#8adcff', 3); }
 function dayWin(R) { if (SV.day === R.daily) return; SV.day = R.daily; SV.dayN++; const it = makeItem(R.lv, { min: 4 }), c = 400 + R.lv * 120, s = 15 + R.lv * 4; if (addItem(it)) R.items.push(it); SV.coins += c; SV.stones += s; R.stones += s; R.bonus = (R.bonus || 0) + c; R.day = 1; }
