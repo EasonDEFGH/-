@@ -1,9 +1,9 @@
 // ---------- 關卡流程 ----------
-function clearWorld() { IRIS = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
+function clearWorld() { IRIS = DIM = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
 function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
 function enterBase() {
-  clearWorld(); G.run = null; G.scene = 'base'; G.map = newMap(38, 29, BASETH); const r = addRoom(G.map, 'base', 19, 14.5), m = G.map; r.state = 'clear'; r.seen = true;
+  clearWorld(); G.run = null; if (G.ui === 'levelup') G.ui = null; G.scene = 'base'; G.map = newMap(38, 29, BASETH); const r = addRoom(G.map, 'base', 19, 14.5), m = G.map; r.state = 'clear'; r.seen = true;
   for (let x = r.tx + 3; x < r.tx + r.w - 3; x++) for (let k = 0; k < 2; k++) m.t[(r.ty + 10 + k) * m.w + x] = 3; for (let y = r.ty + 5; y < r.ty + 18; y++) for (let k = 0; k < 2; k++) m.t[y * m.w + r.tx + 14 + k] = 3;
   const B = (k, x, y, verb, ui, o) => addProp(k, r.x + x, r.y + y, Object.assign({ solid: 1, r: 60, h: 170, verb, bld: 1, use: (p) => ui === 'stage' ? openUI('stage') : openUI(ui, { p: p.i }) }, o));
   B('b_gate', 960, 250, '選關卡出發', 'stage', { r: 66, h: 205 }); B('b_shop', 400, 330, '買裝備', 'shop'); B('b_smith', 1520, 330, '強化裝備', 'smith'); B('b_store', 260, 620, '換裝備', 'bag'); B('b_room', 1660, 620, '換角色', 'heroes'); B('b_gym', 420, 960, '技能樹(永久變強)', 'tree');
@@ -96,7 +96,7 @@ function endlessTick(dt) {
 }
 function endRun(win) {
   const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
-    bagAll(); const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
+    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
     if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeLv('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });
 }

@@ -22,6 +22,7 @@ const TWN = 100, twLv = f => Math.max(1, Math.round(2 + f * 0.25)), twOpen = () 
 Object.assign(PROPS, { stairs: { r: 34, h: 110, noL: 1, touch(p, o) { if (!o.go && !IRIS && G.run && G.run.tower) { o.go = 1; sfx('level'); IRIS = { t: 0, go: () => towerGo(G.run.tower.f + 1) }; } } } });
 ART_P.stairs = [110, 124, g => { po(g, [-46, 0, -46, -78, -30, -104, 0, -114, 30, -104, 46, -78, 46, 0], '#8a82a5'); po(g, [-33, 0, -33, -72, -20, -92, 0, -100, 20, -92, 33, -72, 33, 0], '#fff0a8'); el(g, 0, -70, 17, 20, '#fff', 0); for (let i = 0; i < 5; i++) rr(g, -31 + i * 3, -14 - i * 13, 62 - i * 6, 13, 1, i % 2 ? '#c8a86a' : '#e0c488'); for (const s of [-1, 1]) for (const y of [-20, -46, -70]) rr(g, s * 40 - 5, y, 10, 7, 1, '#6a6288', 0); }];
 ART_I.tower = g => { rr(g, -17, -16, 34, 42, 3, '#a89fc0'); for (const x of [-20, -5, 10]) rr(g, x, -26, 10, 12, 1, '#c8c0dc'); po(g, [0, -26, 0, -40, 15, -34, 0, -29], '#ff5a62'); for (const [x, y] of [[-10, -8], [3, -8], [-10, 5]]) rr(g, x, y, 7, 8, 1, '#ffe14d'); rr(g, -1, 10, 12, 16, 2, '#5a4a7a'); };
+ART_I.heal = g => { g.lineWidth = 4; heart(g, 0, 0, 19, '#ff5a7a'); el(g, -9, -9, 5, 4, '#ffc4d0', 0); };
 ART_I.day = g => { rr(g, -24, -20, 48, 44, 5, '#fff'); rr(g, -24, -20, 48, 15, 5, '#e8453a'); for (const x of [-12, 12]) rr(g, x - 3, -28, 6, 14, 2, '#d5dae3'); star(g, 0, 10, 13, '#ffc42e'); };
 function startTower(from) {
   startRun(0, 0); const R = G.run; R.tower = { from, f: from, old: SV.tw, bag: [] }; R.mods = []; if (from > 1) { R.pend += Math.min(8, Math.floor(from / 10) * 2); R.ask = 1; } towerGo(from);
