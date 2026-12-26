@@ -108,7 +108,7 @@ const ownStart = h => SV.lv[h].l >= 25 ? 2 : SV.lv[h].l >= 10 ? 1 : 0; // 角色
 function ownW(p) { // 算出目前的專屬攻擊
   const l = ownLv(p), ev = l >= OWNMAX; p.wid = ownId(p.h, ev); const W = Object.assign({}, WPN[p.wid]), rg = 1 + p.s.rng / 100; W.d *= ev ? 1.2 : 1 + l * 0.14; W.r *= rg;
   if (W.also) W.also = Object.assign({}, W.also, { r: W.also.r * rg, d: W.also.d * 1.2 });
-  if (!ev && l >= 2) { const g = W.g || (W.k === '近戰' || W.pat === 'cone' ? 'r' : 'n'); if (g === 'n') W.n2 = (W.n2 || 1) + 1; else if (g === 's') W.cd *= 0.8; else { W.r *= 1.14; if (W.arc) W.arc *= 1.12; if (W.w) W.w *= 1.25; } } p.W = W;
+  if (!ev && l >= 2) { const g = W.g || (W.k === '近戰' || W.pat === 'cone' ? 'r' : 'n'); if (g === 'n') W.n2 = (W.n2 || 1) + 1; else if (g === 's') W.cd *= 0.8; else { W.r *= 1.14; if (W.arc) W.arc *= 1.12; if (W.w) W.w *= 1.25; } } p.W = W; p.W2 = p.wid2 ? gearW(p) : null;
 }
 SKILLS.own = { n: '專屬攻擊', i: 'atk', max: OWNMAX, d: l => l >= OWNMAX ? '專屬攻擊進化成最終型態!' : '強化角色的專屬攻擊,強化 ' + OWNMAX + ' 次會進化' };
 // 升級卡片用:專屬攻擊的名稱和圖示要看是誰

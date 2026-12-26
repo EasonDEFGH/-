@@ -88,7 +88,7 @@ const HEROES = {
   priest: { n: '牧師', s: 'shield', like: '魔法', w: 'starwand', st: { regen: 0.8, healb: 15 }, u: '聖光降臨', ud: '全隊回血,聖光劈向敵人', c: '#f2d680', cost: 0 },
   lumber: { n: '伐木工', s: 'trail', like: '近戰', w: 'torch', st: { hp: 25, critD: 15 }, u: '滾木大隊', ud: '兩圈木頭往四面八方滾出去,最後一根巨木砸下來一路輾過去', c: '#c0453a', cost: 0 },
   mage: { n: '魔法師', s: 'meteor', like: '魔法', w: 'starwand', st: { area: 12, thunder: 10 }, u: '雷電風暴', ud: '閃電連續劈向所有敵人', c: '#9a62f0', cost: 800 },
-  chef: { n: '廚師', s: 'peel', like: '遠程', w: 'tomato', st: { hp: 30, regen: 0.5 }, u: '大火快炒', ud: '噴出一圈火焰還會掉出食物,最後巨大平底鍋砸下來', c: '#f0f0f0', cost: 800 },
+  chef: { n: '廚師', s: 'peel', like: '遠程', w: 'tomato', st: { hp: 30, regen: 0.5 }, u: '天降巨鍋', ud: '噴出一圈火焰還會掉出食物,最後巨大平底鍋砸下來', c: '#f0f0f0', cost: 800 },
   boxer: { n: '拳擊手', s: 'zap', like: '近戰', w: 'nunchuck', st: { aspd: 10, hp: 15 }, u: '無敵連打', ud: '無敵狀態下狂打附近所有敵人,最後巨大拳套從天而降', c: '#e8323e', cost: 800 },
   farmer: { n: '農夫', s: 'peel', like: '遠程', w: 'tomato', st: { luck: 10, regen: 0.4 }, u: '雞群暴動', ud: '30 隻雞衝出來到處亂啄,最後雞媽媽從天而降,雞蛋炸滿地', c: '#e8c04a', cost: 800 },
   delivery: { n: '外送員', s: 'boom', like: '遠程', w: 'soccer', st: { mspd: 12, gold: 15 }, u: '披薩派對', ud: '兩圈披薩飛出去再飛回來,自己吃飽回血,最後砸下巨大披薩', c: '#2fc0a0', cost: 1200 },
