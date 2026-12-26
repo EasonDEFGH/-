@@ -3110,8 +3110,15 @@ const inRoom = (r, o, m = 0) => o.x > r.x + m && o.x < r.x + r.pw - m && o.y > r
 function line(g, a, b, c, d, w) { g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
 
 // ---------- 移動與碰撞 ----------
+const roomFor = (x, y) => !solidPx(x - 14, y - 10) && !solidPx(x + 14, y - 10) && !solidPx(x - 14, y + 10) && !solidPx(x + 14, y + 10);
+function openAt(x, y, ok = roomFor) { // 這個位置在牆裡的話,傳回最近的空位(門關著的時候一定在房間裡面)
+  if (ok(x, y)) return null; const R = G.room, lock = R && R.state === 'active' && G.scene === 'run';
+  for (let d = 1; d < 340; d += d < 30 ? 2 : 10) for (let i = 0; i < 16; i++) { const a = i * TAU / 16, u = x + Math.cos(a) * d, v = y + Math.sin(a) * d; if (ok(u, v) && (!lock || inRoom(R, { x: u, y: v }))) return [u, v]; }
+  return null;
+}
 function moveEnt(e, dx, dy, r, noSolid) {
   const b = r * 0.8, ok = (x, y) => !(solidPx(x - b, y - b * 0.6) || solidPx(x + b, y - b * 0.6) || solidPx(x - b, y + b * 0.5) || solidPx(x + b, y + b * 0.5));
+  if (!ok(e.x, e.y)) { const q = openAt(e.x, e.y, ok); if (q) { e.x = q[0]; e.y = q[1]; } } // 身體被擠進牆裡的話先移出來,不然會永遠卡住
   let hitWall = false; const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 24)); dx /= n; dy /= n;
   for (let i = 0; i < n; i++) { if (ok(e.x + dx, e.y)) e.x += dx; else hitWall = true; if (ok(e.x, e.y + dy)) e.y += dy; else hitWall = true; }
   if (!noSolid) for (const s of G.solids) { const rx = e.x - s.x, ry = e.y - s.y, R = r + s.r, q = rx * rx + ry * ry; if (q < R * R && q > 0.01) { const d = Math.sqrt(q), nx = s.x + rx / d * R, ny = s.y + ry / d * R; if (ok(nx, e.y)) e.x = nx; if (ok(e.x, ny)) e.y = ny; hitWall = hitWall || s; } }
@@ -3580,7 +3587,7 @@ function collect(q, p) {
 }
 function updatePicks(dt) {
   for (const q of G.picks) {
-    q.t += dt; if (q.vz || q.z > 0) { q.z += q.vz * dt; q.vz -= 620 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt; if (!solidPx(nx, q.y)) q.x = nx; if (!solidPx(q.x, ny)) q.y = ny; }
+    if (!q.t) { const o = openAt(q.x, q.y); if (o) { q.x = o[0]; q.y = o[1]; } } q.t += dt; if (q.vz || q.z > 0) { q.z += q.vz * dt; q.vz -= 620 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt; if (!solidPx(nx, q.y)) q.x = nx; if (!solidPx(q.x, ny)) q.y = ny; }
     if (q.t < 0.35) continue;
     if (q.k === 'item') continue;
     if (!q.fly) for (const p of G.players) { if (p.down) continue; const R = 74 * (1 + p.s.pick / 100) + (p.gi ? 80 : 0); if ((p.x - q.x) ** 2 + (p.y - q.y) ** 2 < R * R) { q.fly = p; break; } }
@@ -3776,7 +3783,7 @@ function updateEnemies(dt) {
     const p = e.decoy = goalAim(e) || treeLure(e) || nearestPlayer(e.x, e.y); if (!p) continue; if (e.chT > G.t) { CHE = e; aiStep(e, p, dt); CHE = null; } else { aiStep(e, p, dt); contact(e); }
   }
   // 敵人互相推開
-  for (const e of G.en) { if (e.dead || e.still || e.boss || caged(e)) continue; let c = 0; const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096, a = grid.get(k); if (a) for (const q of a) { if (q === e || q.dead || q.fly !== e.fly) continue; const dx = e.x - q.x, dy = e.y - q.y, R = (e.r + q.r) * 0.82, m = dx * dx + dy * dy; if (m < R * R && m > 0.01) { const d = Math.sqrt(m), f = (R - d) * 0.24 * (e.heavy ? 0.4 : 1); const nx = e.x + dx / d * f, ny = e.y + dy / d * f; if (!solidPx(nx, ny)) { e.x = nx; e.y = ny; } if (++c > 5) break; } } }
+  for (const e of G.en) { if (e.dead || e.still || e.boss || caged(e)) continue; let c = 0; const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096, a = grid.get(k); if (a) for (const q of a) { if (q === e || q.dead || q.fly !== e.fly) continue; const dx = e.x - q.x, dy = e.y - q.y, R = (e.r + q.r) * 0.82, m = dx * dx + dy * dy; if (m < R * R && m > 0.01) { const d = Math.sqrt(m), f = (R - d) * 0.24 * (e.heavy ? 0.4 : 1); const nx = e.x + dx / d * f, ny = e.y + dy / d * f, b = Math.min(e.r, 24) * 0.8; if (!solidPx(nx - b, ny - b * 0.6) && !solidPx(nx + b, ny - b * 0.6) && !solidPx(nx - b, ny + b * 0.5) && !solidPx(nx + b, ny + b * 0.5)) { e.x = nx; e.y = ny; } if (++c > 5) break; } } }
   let j = 0; for (const e of G.en) if (!e.dead) G.en[j++] = e; G.en.length = j;
 }
 function dot(e, d) { e.hp -= d; if (e.dotP) e.dotP.dmg += d; if (e.hp <= 0) kill(e, e.dotP || G.players[0]); }
@@ -3794,7 +3801,9 @@ function aiStep(e, p, dt) {
   else if (ai === 'bomb') { if (e.st > 0) { e.st -= dt; vx = vy = 0; e.flash = Math.sin(e.st * 34) > 0 ? 0.05 : 0; if (e.st <= 0) { e.quiet = 0; const x = e.x, y = e.y, D = e.dmg; boomFx(x, y, 96); for (const q of G.players) if (q.air <= 0 && Math.hypot(q.x - x, q.y - y) < 92) hurt(q, D, '炸彈怪'); eachNear(x, y, 92, q => { if (q !== e) hitEnemy(q, 40 * enemyHpMul(G.run.lv), G.players[0], { np: 1, a: Math.atan2(q.y - y, q.x - x), kb: 300 }); }); hitProps(x, y, 80, G.players[0]); kill(e, G.players[0]); return; } } else if (d < 62) { e.st = 0.75; sfx('warn'); } }
   else if (ai === 'charge') { if (e.st > 0) { e.st -= dt; vx = vy = 0; if (e.st <= 0) e.lp = 0.55; } else if (e.lp > 0) { e.lp -= dt; vx = e.lx * 400; vy = e.ly * 400; } else if (d < 280 && e.cd <= 0) { e.cd = rand(3.5, 5); e.st = 0.65; e.lx = ux; e.ly = uy; tele({ s: 'line', x: e.x, y: e.y, a: Math.atan2(dy, dx), len: 230, w: 46, T: 0.65 }); } }
   else if (AI2[ai]) { const v = AI2[ai](e, p, dt, { d, ux, uy, S }); if (!v) return; vx = v[0]; vy = v[1]; }
-  const w = moveEnt(e, vx * dt, vy * dt, Math.min(e.r, 24), e.fly); if (w && !e.fly && !e.lp) { const s = e.sd || (e.sd = chance(0.5) ? 1 : -1); moveEnt(e, -uy * s * S * dt * 0.8, ux * s * S * dt * 0.8, Math.min(e.r, 24)); if (chance(0.01)) e.sd = -s; }
+  if (e.jd > 0 && !(e.lp > 0) && !(e.st > 0)) { e.jd -= dt; vx = Math.cos(e.ja) * S; vy = Math.sin(e.ja) * S; }
+  if ((e.jt = (e.jt || 0) + dt) > 0.7) { if (e.jw > 0.4 && d > 70 && Math.hypot(e.x - e.jx, e.y - e.jy) < S * 0.18) { e.jd = rand(0.4, 0.8); e.ja = rand(0, TAU); } e.jx = e.x; e.jy = e.y; e.jt = e.jw = 0; } // 被牆和東西夾住沒前進:先往別的方向走一下
+  const w = moveEnt(e, vx * dt, vy * dt, Math.min(e.r, 24), e.fly); if (w) e.jw += dt; if (w && !e.fly && !(e.lp > 0)) { const s = e.sd || (e.sd = chance(0.5) ? 1 : -1); moveEnt(e, -uy * s * S * dt * 0.8, ux * s * S * dt * 0.8, Math.min(e.r, 24)); if (chance(0.01)) e.sd = -s; }
 }
 
 // ---------- 頭目 ----------
@@ -3835,7 +3844,7 @@ function bossDead(e, p) {
   const R = G.run; SV.stat.boss++; G.boss = null; G.es.length = 0; G.tele.length = 0; G.zones = G.zones.filter(z => !z.foe); shake(18); later(0.95, () => { boomFx(e.x, e.y, 200); if (BOSSEND[e.kind]) for (const x of BOSSEND[e.kind] === 'emp' ? [0] : [-70, 70]) pfx(BOSSEND[e.kind], e.x + x, e.y + 14, 1, 0, x > 0 ? 1 : 0); }); for (let i = 0; i < 7; i++) later(i * 0.13, () => boomFx(e.x + rand(-70, 70), e.y - rand(0, 110), 80)); banner('打倒' + e.def.n + '!', '', '#ffe14d', 3); roarSnd(e, 4); later(0.7, () => sfx('win'));
   for (const q of G.en) if (!q.dead && !q.boss) { q.quiet = 1; later(rand(0.1, 0.8), () => kill(q, p)); } G.spawns.length = 0;
   for (let i = 0; i < 26; i++) drop('coin', e.x, e.y); for (let i = 0; i < 6; i++) drop('xp3', e.x, e.y, { v: 6 }); for (let i = 0; i < 3; i++) drop('stone', e.x, e.y); drop('heal', e.x, e.y);
-  dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (R.tower) later(1.6, () => { if (G.room && G.room.state === 'active') { clearRoom(G.room); music('base'); } }); else if (!R.endless) { R.won = true; R.pend = 0; later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
+  dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (p.s.sp.has('elite')) dropItem(e.x, e.y - 30, 1); if (R.tower) later(1.6, () => { if (G.room && G.room.state === 'active') { clearRoom(G.room); music('base'); } }); else if (!R.endless) { R.won = true; R.pend = 0; later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
 }
 
 // ===== 51_hero.js =====
@@ -5681,11 +5690,11 @@ Object.assign(VEC2, { jet: drawJet, splat: drawSplat });
 
 // ===== 60_run.js =====
 // ---------- 關卡流程 ----------
-function clearWorld() { IRIS = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
+function clearWorld() { IRIS = DIM = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
 function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
 function enterBase() {
-  clearWorld(); G.run = null; G.scene = 'base'; G.map = newMap(38, 29, BASETH); const r = addRoom(G.map, 'base', 19, 14.5), m = G.map; r.state = 'clear'; r.seen = true;
+  clearWorld(); G.run = null; if (G.ui === 'levelup') G.ui = null; G.scene = 'base'; G.map = newMap(38, 29, BASETH); const r = addRoom(G.map, 'base', 19, 14.5), m = G.map; r.state = 'clear'; r.seen = true;
   for (let x = r.tx + 3; x < r.tx + r.w - 3; x++) for (let k = 0; k < 2; k++) m.t[(r.ty + 10 + k) * m.w + x] = 3; for (let y = r.ty + 5; y < r.ty + 18; y++) for (let k = 0; k < 2; k++) m.t[y * m.w + r.tx + 14 + k] = 3;
   const B = (k, x, y, verb, ui, o) => addProp(k, r.x + x, r.y + y, Object.assign({ solid: 1, r: 60, h: 170, verb, bld: 1, use: (p) => ui === 'stage' ? openUI('stage') : openUI(ui, { p: p.i }) }, o));
   B('b_gate', 960, 250, '選關卡出發', 'stage', { r: 66, h: 205 }); B('b_shop', 400, 330, '買裝備', 'shop'); B('b_smith', 1520, 330, '強化裝備', 'smith'); B('b_store', 260, 620, '換裝備', 'bag'); B('b_room', 1660, 620, '換角色', 'heroes'); B('b_gym', 420, 960, '技能樹(永久變強)', 'tree');
@@ -5778,7 +5787,7 @@ function endlessTick(dt) {
 }
 function endRun(win) {
   const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
-    bagAll(); const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
+    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
     if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeLv('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });
 }
@@ -7135,10 +7144,10 @@ const GOAL = {
     start(r) { const a0 = rand(0, TAU); r.pt = [0, 1, 2, 3, 4].map(i => { const a = a0 + i * TAU / 5; let q = { x: r.cx + Math.cos(a) * r.pw * 0.36, y: r.cy + Math.sin(a) * r.ph * 0.33 }; for (let j = 0; j < 12 && !roomy(q.x, q.y, 34); j++) q = { x: lerp(q.x, r.cx, 0.12), y: lerp(q.y, r.cy, 0.12) }; return gprop('glamp0', q, { lit: 0 }); }); },
     tick(r, dt) { for (const o of r.pt) { const b = o.lit; if (o.lit > 0) { o.lit -= dt; if (o.lit <= 0) { r.bad = 1; o.art = 'glamp0'; sfx('dash', o.x); burst(o.x, o.y - 40, 8, ['#8a82a5', '#5a5276'], 120, 8, 0.6, 0, -120); } } if (near1(o, 58)) { if (b <= 0) { o.art = 'glamp1'; sfx('fire', o.x); goalPop(o.x, o.y, '#ffb53d', 'item'); } o.lit = 17; } } mob(r, dt, 1.0); return r.pt.every(o => o.lit > 0); },
     dr(r) { for (const o of r.pt) { if (o.lit > 0) { const f = o.lit < 4 && Math.sin(G.t * 16) > 0 ? 0.35 : 1; if (Q.glow) { X.globalAlpha = f; ds(glow('#ffb53d'), o.x, o.y - 44, 3); X.globalAlpha = 1; } dashRing(o.x, o.y, 46, '#ffb53d', o.lit / 17); } else dashRing(o.x, o.y, 46, '#fff', 0); } }, pts: r => r.pt.filter(o => !(o.lit > 0)) },
-  eggs: { n: '打破 12 顆怪物蛋!', s: '太慢的話會孵出大怪物', i: 'gegg', hud: r => '打破怪物蛋!還有 ' + (r.left + G.en.filter(e => e.kind === 'egg').length) + ' 顆', perf: '一顆都沒孵出來!',
+  eggs: { n: '打破 12 顆怪物蛋!', s: '太慢的話會孵出大怪物', i: 'gegg', hud: r => { const n = r.left + G.en.filter(e => e.kind === 'egg').length; return n ? '打破怪物蛋!還有 ' + n + ' 顆' : '打倒孵出來的大怪物!還有 ' + G.en.filter(e => e.egg).length + ' 隻'; }, perf: '一顆都沒孵出來!',
     start(r) { r.left = 12; r.et = 0.4; },
     tick(r, dt) { const E = G.en.filter(e => e.kind === 'egg' && !e.dead); if (!E.length && r.left > 0 && (r.et -= dt) <= 0) { r.et = 0.7; for (const q of spots(r, 4, 130, 260, 200)) { const e = spawnEnemy('egg', q.x, q.y); e.hat = rand(11, 14); r.left--; pfx('acid', q.x, q.y); } sfx('splat', r.cx); }
-      for (const e of E) { e.hat -= dt; e.shk = e.hat < 4 ? Math.sin(G.t * 30) * (5 - e.hat) : 0; if (e.hat <= 0) { e.dead = true; r.bad = 1; const b = spawnEnemy(pick(G.map.th.en), e.x, e.y, { elite: 1 }); b.hp = b.mhp *= 0.4; burst(e.x, e.y - 20, 16, ['#f4e8c8', '#c9a4ff', '#fff'], 320, 9, 0.5, 0, 400); sfx('crate', e.x); toast('蛋孵化了!', '#ff8ad5'); } } mob(r, dt, 1.6, 4, 6, 0.6); return r.left <= 0 && !E.length && !G.en.some(e => e.elite); }, pts: r => G.en.filter(e => e.kind === 'egg') },
+      for (const e of E) { e.hat -= dt; e.shk = e.hat < 4 ? Math.sin(G.t * 30) * (5 - e.hat) : 0; if (e.hat <= 0) { e.dead = true; r.bad = 1; const b = spawnEnemy(pick(G.map.th.en), e.x, e.y, { elite: 1 }); b.egg = 1; b.hp = b.mhp *= 0.4; burst(e.x, e.y - 20, 16, ['#f4e8c8', '#c9a4ff', '#fff'], 320, 9, 0.5, 0, 400); sfx('crate', e.x); toast('蛋孵化了!', '#ff8ad5'); } } const on = r.left > 0 || E.length; if (on) mob(r, dt, 1.6, 4, 6, 0.6); return !on && !G.en.some(e => e.egg && !e.dead); }, pts: r => { const E = G.en.filter(e => e.kind === 'egg'); return E.length || r.left > 0 ? E : G.en.filter(e => e.egg); } },
   guard: { n: '守住營火 40 秒!', s: '怪物會來弄熄它,別讓牠們靠近', i: 'gfire', open: 1, hud: r => '守住營火!還有 ' + Math.ceil(r.T) + ' 秒', perf: '營火燒得好旺!',
     start(r) { r.T = 40; r.fire = gprop('camp', { x: r.cx, y: r.cy + 10 }, { solid: 1, r: 28, hv: 100, lab: '' }); G.solids.push(r.fire); for (const o of G.props) if (o !== r.fire && o.solid && Math.hypot(o.x - r.cx, o.y - r.cy) < 90) rmProp(o); },
     tick(r, dt) { const f = r.fire; r.T -= dt; for (const e of G.en) if (!e.dead && e.dmg && Math.hypot(e.x - f.x, e.y - f.y) < e.r + 46 && !((e.gcd || 0) > G.t) && !(e.freezeT > 0 || e.stunT > 0)) { e.gcd = G.t + 0.9; f.hv -= e.elite ? 4 : 1.15; f.hitT = 0.12; burst(f.x, f.y - 20, 4, ['#ffb53d', '#9ce8ff'], 200, 7, 0.3); sfx('hit', f.x); } if (f.hv < 30 && !r.wa) { r.wa = 1; toast('營火快熄了,快回去!', '#ff6472', 4); sfx('warn'); }
@@ -7759,7 +7768,7 @@ function minimap(W, H, duo) {
   X.strokeStyle = OUT; X.lineWidth = 3;
 }
 function hudMsg(W, H) { const b = G.banner; if (b) { const k = Math.min(1, b.t * 2.5, (b.T - b.t) * 6); X.globalAlpha = Math.max(0, k); const x = TOUCH && G.scene === 'run' ? Math.max(W / 2, 424 + measure(b.a, 44) / 2) : W / 2; txt(b.a, x, H * 0.27, 44, b.c); if (b.b) txt(b.b, W / 2, H * 0.27 + 44, 23, '#fff'); X.globalAlpha = 1; } }
-function drawToasts() { const HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS; G.toasts.forEach((t, i) => { const w = measure(t.s, 20) + 36, y = H - (TOUCH && !G.ui ? 282 : !G.ui && G.run && G.run.pend && G.players.length === 1 ? 216 : 104) - (G.toasts.length - 1 - i) * 46; X.globalAlpha = clamp(t.t * 3, 0, 1); box(G.ui ? W / 2 - w / 2 : 14, y - (G.ui ? -48 : 0), w, 41, 'rgba(36,28,52,.95)', 18); txt(t.s, G.ui ? W / 2 : 32, y + 21 - (G.ui ? -48 : 0), 20, t.c, G.ui ? 0.5 : 0); X.globalAlpha = 1; }); }
+function drawToasts() { const HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS; G.toasts.forEach((t, i) => { if (G.ui) { if (i < G.toasts.length - 1) return; const w = measure(t.s, 18) + 30; X.globalAlpha = clamp(t.t * 3, 0, 1); box(W / 2 - w / 2, H - 35, w, 34, 'rgba(36,28,52,.95)', 18); txt(t.s, W / 2, H - 17, 18, t.c); X.globalAlpha = 1; return; } const w = measure(t.s, 20) + 36, y = H - (TOUCH ? 282 : G.run && G.run.pend && G.players.length === 1 ? 216 : 104) - (G.toasts.length - 1 - i) * 46; X.globalAlpha = clamp(t.t * 3, 0, 1); box(14, y, w, 41, 'rgba(36,28,52,.95)', 18); txt(t.s, 32, y + 21, 20, t.c, 0); X.globalAlpha = 1; }); }
 
 // ===== 71_travel.js =====
 'use strict';
@@ -7776,7 +7785,7 @@ function tpSpot(r) { // 傳到哪一點
   const a = m.rooms[r.links.find(i => m.rooms[i].state === 'clear')]; return a.gy === r.gy ? [a.gx < r.gx ? r.x - 96 : r.x + r.pw + 96, a.cy, a] : [a.cx, a.gy < r.gy ? r.y - 84 : r.y + r.ph + 104, a];
 }
 function travelTo(r) {
-  if (!canTp()) return; const [x, y, room] = tpSpot(r), puff = () => { for (const p of alive()) { ringFx(p.x, p.y, 84, '#9fe4ff', 0.35, 6); burst(p.x, p.y - 20, 14, ['#fff', '#9fe4ff', '#c9a4ff'], 240, 8, 0.45, 0, -160); } };
+  if (!canTp() || !tpRooms().includes(r)) return; const [x, y, room] = tpSpot(r), puff = () => { for (const p of alive()) { ringFx(p.x, p.y, 84, '#9fe4ff', 0.35, 6); burst(p.x, p.y - 20, 14, ['#fff', '#9fe4ff', '#c9a4ff'], 240, 8, 0.45, 0, -160); } };
   puff(); sfx('blink'); G.calmT = 0; IRIS = { t: 0, go() { const N = G.players.length > 1; G.players.forEach((p, i) => { p.x = x + (N && a_(room, r) ? (i ? 34 : -34) : 0); p.y = y + (N && !a_(room, r) ? (i ? 34 : -34) : 0); p.tr.length = 0; p.dashT = 0; p.inv = Math.max(p.inv, 0.6); }); for (const a of G.allies) { a.x = x + rand(-40, 40); a.y = y + rand(-30, 30); } G.room = room; G.cam.x = x; G.cam.y = y - 30; puff(); } };
 }
 const a_ = (a, r) => a === r || a.gx === r.gx; // 上下的走道左右並排,左右的走道前後並排
@@ -7795,7 +7804,7 @@ P.map = () => {
   const m = G.map, T = tpRooms(), L = m.rooms.filter(r => r.seen || r.links.some(i => m.rooms[i].seen)), x0 = Math.min(...L.map(r => r.gx)), x1 = Math.max(...L.map(r => r.gx)), y0 = Math.min(...L.map(r => r.gy)), y1 = Math.max(...L.map(r => r.gy)), cw = Math.min(196, 1080 / (x1 - x0 + 1)), ch = Math.min(124, 440 / (y1 - y0 + 1)), W = Math.max(620, (x1 - x0 + 1) * cw + 80), Hh = (y1 - y0 + 1) * ch + 150, X0 = 640 - (x1 - x0 + 1) * cw / 2, Y0 = 360 - Hh / 2 + 48, at = r => [X0 + (r.gx - x0 + 0.5) * cw, Y0 + (r.gy - y0 + 0.5) * ch], bw = cw - 26, bh = ch - 26;
   dim(); panel(640 - W / 2, 360 - Hh / 2, W, Hh, '傳送'); for (const r of L) for (const i of r.links) { const q = m.rooms[i]; if (i > r.id && L.includes(q) && (r.seen || q.seen)) pcross(...at(r), ...at(q), 5, r.seen && q.seen ? '#d9d0f0' : '#8a82a5'); }
   const IC = { boss: 'skull', shop: 'shop', treasure: 'gift', altar: 'star', fun: 'dice', elite: 'crit' }, nx = T.filter(r => r.state === 'new').sort((a, b) => (a.type === 'boss') - (b.type === 'boss') || (b.type === 'fight') - (a.type === 'fight'))[0]; ui.want = nx ? 'r' + nx.id : null;
-  for (const r of L) { const [x, y] = at(r), on = r === G.room, nw = r.state !== 'clear', ic = IC[r.type], gl = nw && GOAL[r.goal0], lk = r.lock; btn('r' + r.id, x - bw / 2, y - bh / 2, bw, bh, on ? '' : gl ? '' : ic || !nw ? ROOMN[r.type] : '?', () => { G.ui = null; resetUI(); if (!on) travelTo(r); }, { size: ic || !nw ? 21 : 32, icon: on ? 0 : ic, sub: !on && nw && !gl && bh > 70 ? lk ? '門鎖著' : '到門口' : 0, c: on ? '#8a6a20' : r.type === 'boss' ? '#a0305a' : nw ? '#5a5276' : '#3f9a56' }); if (gl && !on) { const s = Math.min(bh * 0.62, 54); dsGoal(r.goal0, x - bw / 2 + 34, y, s); txt(GNAME[r.goal0], x + 26, y, fitS(GNAME[r.goal0], 20, bw - 72), '#fff'); } if (on) { const p = G.players[0]; X.save(); X.beginPath(); X.rect(x - bw / 2, y - bh / 2, bw, bh - 7); X.clip(); ds(heroSpr(p.h, 0, 0), x, y + bh * 0.5 + 12, bh / 74); X.restore(); } }
+  for (const r of L) { const [x, y] = at(r), on = r === G.room, nw = r.state !== 'clear', ic = IC[r.type], gl = nw && GOAL[r.goal0], lk = r.lock, far = !on && !T.includes(r); btn('r' + r.id, x - bw / 2, y - bh / 2, bw, bh, on ? '' : gl ? '' : ic || !nw ? ROOMN[r.type] : '?', () => { G.ui = null; resetUI(); if (!on) travelTo(r); }, { size: ic || !nw ? 21 : 32, icon: on ? 0 : ic, dis: far, why: '還太遠了,先打完它隔壁的房間', sub: !on && !far && nw && !gl && bh > 70 ? lk ? '門鎖著' : '到門口' : 0, c: on ? '#8a6a20' : r.type === 'boss' ? '#a0305a' : nw ? '#5a5276' : '#3f9a56' }); if (gl && !on) { const s = Math.min(bh * 0.62, 54); dsGoal(r.goal0, x - bw / 2 + 34, y, s); txt(GNAME[r.goal0], x + 26, y, fitS(GNAME[r.goal0], 20, bw - 72), far ? '#aaa5bb' : '#fff'); } if (on) { const p = G.players[0]; X.save(); X.beginPath(); X.rect(x - bw / 2, y - bh / 2, bw, bh - 7); X.clip(); ds(heroSpr(p.h, 0, 0), x, y + bh * 0.5 + 12, bh / 74); X.restore(); } }
   btn('back', 640 - 110, 360 + Hh / 2 - 74, 220, 54, '關閉', closeUI, { c: '#c0455a' });
 };
 
@@ -7943,7 +7952,7 @@ function giantPage(a, bx, LW, ix, IW) {
   const K = GIANTK[0], Gi = GIANTS[K], own = SV.own[Gi.h], T = '#e0962a', SX = (LW - 150) / 4, SY = 117, pos = N => [bx + 75 + N.x * SX, 204 + N.y * SY], look = gLookOf(K); box(bx, 138, LW, 526, '#241c34', 14);
   gPic(look, bx + 112, 255, 0.225); txt(Gi.n, bx + 212, 170, 24, '#ffe14d', 0); const s0 = own ? HEROES[Gi.h].n + '的大招' : '先解鎖「' + HEROES[Gi.h].n + '」'; txt(s0, bx + 212, 199, fitS(s0, 17, SX * 2 - 190), own ? '#cfc6e6' : '#ffb0b0', 0);
   const X2 = bx + 75 + SX * 2 + 62; para('變成巨人以後,1~4 會換成方形的這四招;圓形的是一直有效的加成', X2, 168, 17, '#cfc6e6', bx + LW - 16 - X2, 0, 1.4);
-  for (const k of GNODEK) { const N = GNODE[k]; if (!N.up) continue; const [x, y] = pos(N), [u, v] = pos(GNODE[N.up]), on = gOpen(k), my = v + 62; for (const [w, c] of [[4, OUT], [2, on ? '#ffc870' : '#4a4168']]) { pcross(u, v, u, my, w, c); pcross(u, my, x, my, w, c); pcross(x, my, x, y, w, c); } } X.lineWidth = 3; X.strokeStyle = OUT;
+  for (const k of GNODEK) { const N = GNODE[k]; if (!N.up) continue; const [x, y] = pos(N), [u, v] = pos(GNODE[N.up]), on = gOpen(k), my = v + 75; for (const [w, c] of [[4, OUT], [2, on ? '#ffc870' : '#4a4168']]) { pcross(u, v, u, my, w, c); pcross(u, my, x, my, w, c); pcross(x, my, x, y, w, c); } } X.lineWidth = 3; X.strokeStyle = OUT;
   for (const k of GNODEK) {
     const N = GNODE[k], [x, y] = pos(N), l = gLv(k), on = gOpen(k), mx = l >= N.max, r = N.act ? 36 : 30, can = own && on && !mx && SV.coins >= gCost(k, l), f = ui.focus === 'n' + k; ui.items.push({ id: 'n' + k, x: x - Math.min(74, SX / 2 - 3), y: y - 38, w: Math.min(148, SX - 6), h: 100, fn: () => { if (ui.sel === k && !ui.hov) gTryBuy(k); ui.sel = k; } });
     const sel = ui.sel === k, p = sel ? 2 + Math.sin(G.t0 * 7) * 1.4 : 0; if (sel) { X.lineWidth = 5; X.strokeStyle = '#fff'; rr(X, x - r - 4 - p, y - r - 4 - p, (r + 4 + p) * 2, (r + 4 + p) * 2, N.act ? 16 : r + 5, OUT); }
@@ -7992,6 +8001,7 @@ const TWN = 100, twLv = f => Math.max(1, Math.round(2 + f * 0.25)), twOpen = () 
 Object.assign(PROPS, { stairs: { r: 34, h: 110, noL: 1, touch(p, o) { if (!o.go && !IRIS && G.run && G.run.tower) { o.go = 1; sfx('level'); IRIS = { t: 0, go: () => towerGo(G.run.tower.f + 1) }; } } } });
 ART_P.stairs = [110, 124, g => { po(g, [-46, 0, -46, -78, -30, -104, 0, -114, 30, -104, 46, -78, 46, 0], '#8a82a5'); po(g, [-33, 0, -33, -72, -20, -92, 0, -100, 20, -92, 33, -72, 33, 0], '#fff0a8'); el(g, 0, -70, 17, 20, '#fff', 0); for (let i = 0; i < 5; i++) rr(g, -31 + i * 3, -14 - i * 13, 62 - i * 6, 13, 1, i % 2 ? '#c8a86a' : '#e0c488'); for (const s of [-1, 1]) for (const y of [-20, -46, -70]) rr(g, s * 40 - 5, y, 10, 7, 1, '#6a6288', 0); }];
 ART_I.tower = g => { rr(g, -17, -16, 34, 42, 3, '#a89fc0'); for (const x of [-20, -5, 10]) rr(g, x, -26, 10, 12, 1, '#c8c0dc'); po(g, [0, -26, 0, -40, 15, -34, 0, -29], '#ff5a62'); for (const [x, y] of [[-10, -8], [3, -8], [-10, 5]]) rr(g, x, y, 7, 8, 1, '#ffe14d'); rr(g, -1, 10, 12, 16, 2, '#5a4a7a'); };
+ART_I.heal = g => { g.lineWidth = 4; heart(g, 0, 0, 19, '#ff5a7a'); el(g, -9, -9, 5, 4, '#ffc4d0', 0); };
 ART_I.day = g => { rr(g, -24, -20, 48, 44, 5, '#fff'); rr(g, -24, -20, 48, 15, 5, '#e8453a'); for (const x of [-12, 12]) rr(g, x - 3, -28, 6, 14, 2, '#d5dae3'); star(g, 0, 10, 13, '#ffc42e'); };
 function startTower(from) {
   startRun(0, 0); const R = G.run; R.tower = { from, f: from, old: SV.tw, bag: [] }; R.mods = []; if (from > 1) { R.pend += Math.min(8, Math.floor(from / 10) * 2); R.ask = 1; } towerGo(from);
