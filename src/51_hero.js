@@ -25,18 +25,18 @@ function netFall(x, y, r, d, p) { fxAdd({ k: 'net', x, y, r, T: 0.95 }); eachNea
 function splashFx(x, y, r, nw) { if (!nw) waterRing(x, y, r * 0.15, r, clamp(r * 0.2, 16, 46), 0.55 + r / 500); burst(x, y - 10, 34, ['#2f8fe0', '#6fd0ff', '#c4f0ff', '#fff'], 520, 12, 0.8); sfx('boom'); }
 function acidBurst(x, y, r, d, p) { gooFx(x, y, r / 118); eachNear(x, y, r, e => { hitEnemy(e, d, p, { np: 1, el: 'poison', a: Math.atan2(e.y - y, e.x - x), kb: 160 }); }); zone({ x, y, r, T: 2.6, k: 'poison', d: d * 0.5, p }); }
 // 裝備的武器:角色永遠只用自己的招式。武器讓普攻每隔一下多打一次「加強的」,威力和效果看武器
-const GPULL = { plunger: 1, blackhole: 1 }, GCLR = { umbrella: 1, racket: 1 }, GMUL = { poison: 2.4, blackhole: 4, seedbag: 1.7, globe: 1.5, lightning: 1.5, lantern: 1.2, bowling: 1.4, meteor: 1.1 }, GEL = { meteor: 'fire', poison: 'poison', banana: 0 };
+const GPULL = { plunger: 1, blackhole: 1 }, GCLR = { umbrella: 1, racket: 1, tessen: 1 }, GMUL = { poison: 2.4, blackhole: 4, seedbag: 1.7, globe: 1.5, lightning: 1.5, lantern: 1.2, bowling: 1.4, meteor: 1.1 }, GEL = { meteor: 'fire', poison: 'poison', banana: 0 };
 function gearOf(k) { // 武器的特色(rep 連打幾下、T 一次的總威力)
   const G = WPN[k]; if (G.gf) return G.gf; const n = G.pat === 'chain' ? 1 : G.n2 || 1, cd = Math.max(0.55, G.cd), rep = clamp(Math.round(cd / G.cd * n), 1, 3), T = clamp(G.d / G.cd * (n > 1 ? n * 0.75 : 1) * (GMUL[k] || 1), 2.4, 4) * cd;
   return G.gf = { cd, rep, T, kb: G.kb || 0, stun: k === 'banana' ? 0.6 : G.stun || 0, el: G.el || GEL[k], boom: G.splash >= 40 && !GPULL[k] ? Math.max(48, G.splash * 0.72) : 0, pull: GPULL[k], clr: GCLR[k], bounce: G.bounce || 0, far: (G.pierce || 0) > 1 || G.bounce || G.pat === 'beam' || G.pat === 'boom' || G.pat === 'chain' || G.r >= 460 || G.k === '近戰' && G.r >= 118 ? 1 : 0 };
 }
 const gearPct = k => { const g = gearOf(k); return Math.round(SIDE / 1.35 * g.T / g.cd / 2.7 * 100); }; // 大約多幾 % 普攻傷害
 const GTX = { fire: '會燒起來', ice: '會變冷', poison: '會中毒', thunder: '會放電', crit: '容易暴擊', critD: '暴擊更痛' };
-function gearText(k) { const g = gearOf(k), L = [], st = (WPN[k].st || [])[0], tx = GTX[g.el] || GTX[st]; if (g.rep > 1) L.push('連打 ' + g.rep + ' 下'); if (g.boom) L.push('打中會炸開'); if (tx) L.push(tx); if (g.stun) L.push('敲暈敵人'); if (g.pull) L.push('把敵人吸過來'); else if (g.kb >= 250) L.push('打飛敵人'); if (g.clr) L.push('打掉子彈'); if (g.far) L.push('打得更遠'); if (!L.length) L.push('又大又痛'); return '每 ' + (g.cd * 1.35).toFixed(1) + ' 秒,普攻多打一次加強的:' + L.join('、'); }
+function gearText(k) { const g = gearOf(k), L = [], st = (WPN[k].st || [])[0], tx = GTX[g.el] || GTX[st]; if (g.rep > 1) L.push('連打 ' + g.rep + ' 下'); if (g.boom) L.push('打中會炸開'); if (tx) L.push(tx); if (g.stun) L.push('敲暈敵人'); if (g.pull) L.push('把敵人吸過來'); else if (g.kb >= 250) L.push('打飛敵人'); if (g.clr) L.push('打掉子彈'); if (WPN[k].at) L.push(WPN[k].at); if (g.far) L.push('打得更遠'); if (!L.length) L.push('又大又痛'); return '每 ' + (g.cd * 1.35).toFixed(1) + ' 秒,普攻多打一次加強的:' + L.join('、'); }
 function gearW(p) { // 用角色自己的招式做出「加強的普攻」
   const g = gearOf(p.wid2), A = OWN[p.h].a, R = WPN[p.wid], O = R.pat === 'stream' || R.pat === 'twin' ? WPN[ownId(p.h, 0)] : R, fly = O.pat === 'shot' || O.pat === 'boom';
   const W = Object.assign({}, O, { also: null, ring: 0, n2: O.pat === 'chain' ? O.n2 : O.pat === 'hook' ? 2 : 1, d: A.d / A.cd * (A.pat !== 'chain' && A.n2 || 1) ** 0.8 * g.T / 2.7 / g.rep, cd: g.cd, rep: g.rep, r: O.r * (1 + p.s.rng / 100) * (g.far ? 1.2 : 1.06), kb: g.pull ? -260 : Math.max(O.kb || 90, g.kb), stun: Math.max(O.stun || 0, g.stun), el: g.el || O.el, sc: (O.sc || 1) * 1.3, sz: (O.sz || 9) * 1.25, clr: g.clr });
-  if (fly) { W.pierce = (O.pierce || 0) + (g.far || WPN[p.wid2].k === '近戰' ? 2 : 0); W.bounce = (O.bounce || 0) + g.bounce; } if (g.boom) { W.gx = GBLAST[p.wid2]; if (O.splash) W.splash = O.splash * 1.25; else if (O.pat === 'shot') W.splash = g.boom; else W.pop = g.boom; } return W;
+  if (fly) { W.pierce = (O.pierce || 0) + (g.far || WPN[p.wid2].k === '近戰' ? 2 : 0); W.bounce = (O.bounce || 0) + g.bounce; } if (g.boom) { W.gx = GBLAST[p.wid2]; if (O.splash) W.splash = O.splash * 1.25; else if (O.pat === 'shot') W.splash = g.boom; else W.pop = g.boom; } W.gaft = WPN[p.wid2].gaft; return W;
 }
 function ownRing(p, d) { // 用角色自己的招式往四周打一圈(十連擊)
   const R = WPN[p.wid], O = R.pat === 'stream' || R.pat === 'twin' ? WPN[ownId(p.h, 0)] : R, k = O.pat, W = Object.assign({}, O, { also: null, d, cd: 0.6, hl: 0, r: O.r * (1 + p.s.rng / 100) }), go = (n, m = 1) => { for (let i = 0; i < n; i++) { const a = p.aim + i * TAU / n; fire(p, m === 1 ? W : Object.assign({}, W, { d: d * m }), p.side, p.x + Math.cos(a) * 125, p.y - 22 + Math.sin(a) * 105, 1); } };
@@ -47,6 +47,7 @@ function gearHit(p, tx, ty, man) { // 接在自己的普攻後面打出來
   for (let i = 0; i < W.rep; i++) later(0.1 + i * 0.08, () => {
     if (p.down || p.air > 0) return; const l = t && !t.dead, x = l ? t.x : tx, y = l ? t.y - t.h * 0.4 : ty; fire(p, W, p.swT > 0 ? p.side : p, x, y, m); if (i) return;
     if (W.pop) explode(x, y, W.pop * Math.sqrt(areaMul(p)), p.s.atk * W.d * W.rep * m * 0.4, p, { kb: W.kb, el: W.el, fx: W.gx });
+    if (W.gaft) gearAft(p, W, x, y, p.s.atk * W.d * W.rep * m * 0.45);
     if (W.clr) for (const b of G.es) if (!b.big && Math.hypot(b.x - p.x, b.y - p.y + 22) < 130) { b.life = 0; burst(b.x, b.y, 3, '#fff', 120, 4, 0.2); }
   });
 }

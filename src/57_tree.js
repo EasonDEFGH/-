@@ -86,7 +86,7 @@ const TACT = {
   clone: { cd: 32, need: 460, d: l => '變出 ' + (l > 3 ? 2 : 1) + ' 個自己一起打 ' + (10 + l) + ' 秒,攻擊力是你的 ' + (45 + l * 5) + '%', sh: { c: 120 }, go(p, l) { const n = l > 3 ? 2 : 1; sfx('ult'); for (let i = 0; i < n; i++) { const x = p.x + (i ? 46 : -46), y = p.y + 8; pfx('poof', x, y) || burst(x, y - 20, 10, ['#d5dae3', '#fff'], 200, 11, 0.5); G.allies.push({ k: 'clone', h: p.h, x, y, p, t: 10 + l, cd: 0.2 + i * 0.2, walk: 0, face: p.face, wid: ownId(p.h, (p.pas.own || 0) >= OWNMAX ? 1 : 0), mul: 0.45 + l * 0.05 }); } } },
 };
 const treeCd = (p, k) => TACT[k].cd * (1 - p.s.cdr / 100) * (1 - treeLv('tcd') * 0.04), tbOn = (p, k) => p.tb && p.tb[k] > 0;
-const treeA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + treeLv('tpow') * 0.06), treeMul = p => (1 + treeLv('power') * 0.02) * (1 + p.tv.m / 100), treeAspd = p => p.tv.a;
+const treeA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + treeLv('tpow') * 0.06), treeMul = p => (1 + treeLv('power') * 0.02) * (1 + p.tv.m / 100), treeAspd = p => p.tv.a + (p.heat || 0);
 // 正在生效的加成(%):m 傷害、a 攻速、s 移速、r 減傷、c 暴擊、d 閃避、h 招式冷卻加快;lk:角色現在的樣子(a 透明度、y 往上移、h 不畫本人、c/q 染色、f 轉身)
 const tv0 = () => ({ m: 0, a: 0, s: 0, r: 0, c: 0, d: 0, h: 0 }), lk0 = () => ({ a: 1, y: 0, h: 0, c: '', q: 0, f: 0 });
 function treeBuffs(p) {

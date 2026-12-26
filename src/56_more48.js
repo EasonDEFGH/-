@@ -101,18 +101,18 @@ function dmg48(e, p, o) {
 // 打中之後發生的事
 function onHit48(e, d, p, o, cr) {
   const s = p.s; if (o.np) { if (cr && s.sp.has('tsu') && !o.ts && chance(0.05)) tsuBoom(e, p); return; }
-  if (s.stn && !e.boss && !e.still && chance(s.stn / 100)) { e.stunT = Math.max(e.stunT || 0, 0.8); tagN(e.x, e.y - e.h - 16, '暈!', '#ffe14d'); }
+  hit5(e, p, o); if (s.stn && !e.boss && !e.still && chance(s.stn / 100)) { e.stunT = Math.max(e.stunT || 0, 0.8); tagN(e.x, e.y - e.h - 16, '暈!', '#ffe14d'); }
   if (pas(p, 'arm')) { e.armT = G.t + 3; e.armV = pas(p, 'arm') * 6; }
   if (cr) { if (s.tr.crith && !(p.chT > G.t)) { p.chT = G.t + 0.25; heal(p, s.hp * 0.004 * s.tr.crith, 1); } if (pas(p, 'critz') && chance(pas(p, 'critz') * 0.1)) skyZap(e, p, s.atk * 1.6, 50); if (s.sp.has('tsu') && chance(0.15)) tsuBoom(e, p); }
 }
 function tsuBoom(e, p) { const x = e.x, y = e.y; later(0.04, () => { boomFx(x, y, 74); hitC(x, y, 74, p.s.atk * 1.5, p, { nc: 1, ts: 1, kb: 120 }); }); }
 function onKill48(e, p) {
-  const s = p.s; if (s.tr.hitrun) p.hrT = 2; if (p.gi || p.tf) gOnKill(p); else if (s.tr.ultk) p.ult = Math.max(0, p.ult - 0.15 * s.tr.ultk); if (s.sp.has('ghost') && chance(0.15)) shoot(p, e.x, e.y - 20, rand(0, TAU), 300, { d: s.atk * 1.5, sp: 'ghostb', r: 13, home: 9, pierce: 1, life: 2.2, up: 1 });
+  const s = p.s; kill5(e, p); if (s.tr.hitrun) p.hrT = 2; if (p.gi || p.tf) gOnKill(p); else if (s.tr.ultk) p.ult = Math.max(0, p.ult - 0.15 * s.tr.ultk); if (s.sp.has('ghost') && chance(0.15)) shoot(p, e.x, e.y - 20, rand(0, TAU), 300, { d: s.atk * 1.5, sp: 'ghostb', r: 13, home: 9, pierce: 1, life: 2.2, up: 1 });
   if (s.sp.has('elite') && e.elite && G.run) dropItem(e.x - 30, e.y, 1);
 }
 const trait48 = p => { const t = p.s.tr; return (t.skst && p.skT > 0 ? 12 * t.skst : 0) + (t.luckd ? Math.min(16, p.s.luck * 0.2) * t.luckd : 0) + (p.coT > 0 ? 12 * pas(p, 'coinp') : 0) + (p.s.sp.has('goldh') ? Math.min(20, Math.floor(SV.coins / 200)) : 0); };
 // 每一幀:計時、光環
-function tick48(p, dt) { for (const k of ['openT', 'hrT', 'coT', 'skT', 'snT']) if (p[k] > 0) p[k] -= dt; const l = pas(p, 'aura'); if (l && (p.auT = (p.auT || 0) - dt) <= 0) { p.auT = 0.3; eachNear(p.x, p.y - 12, 90 + l * 35, e => { e.slowT = Math.max(e.slowT || 0, 0.5); }); } }
+function tick48(p, dt) { if (p.heat && (p.heT -= dt) <= 0) p.heat = 0; for (const k of ['openT', 'hrT', 'coT', 'skT', 'snT']) if (p[k] > 0) p[k] -= dt; const l = pas(p, 'aura'); if (l && (p.auT = (p.auT || 0) - dt) <= 0) { p.auT = 0.3; eachNear(p.x, p.y - 12, 90 + l * 35, e => { e.slowT = Math.max(e.slowT || 0, 0.5); }); } }
 // 普攻前的加成;回傳傷害倍率
 function atk48(p) { let m = 1; const l = pas(p, 'seven'); if (l && (p.svN = (p.svN || 0) + 1) % 7 === 0) { m = 2 + l; num(p.x, p.y - 92, '777!', '#ffe14d', 1); } if (p.s.sp.has('snipe') && !(p.snT > 0)) { p.snT = 5; m *= 4; num(p.x, p.y - 92, '蓄力一擊!', '#ffb53d', 1); } return m; }
 function overHeal(p, v) { if (!p.s.sp.has('over') || !G.run) return; p.ovr = (p.ovr || 0) + v; if (p.ovr >= p.s.hp * 0.2) { p.ovr = 0; if (p.shield < 2) { p.shield++; num(p.x, p.y - 92, '護盾 +1', '#6fd6ff', 0); sfx('ice'); } } }
@@ -122,11 +122,11 @@ function splitShot(b, e) { const a = Math.atan2(b.vy, b.vx); for (const s of [-0
 function room48() { treeRoom(); for (const p of G.players) { if (p.down) continue; p.openT = 12; p.svU = 0; if (p.s.sp.has('army')) { const h = pick(HEROK); G.allies.push({ k: 'army', h, x: p.x + rand(-40, 40), y: p.y + 30, p, t: 15, cd: 0.6, walk: 0, face: 1, wid: 'o_' + h, mul: 0.5 }); pfx('poof', p.x, p.y + 30); num(p.x, p.y - 96, HEROES[h].n + '來幫忙!', '#6fe87a', 0); } } }
 // 特殊能力的計時技能
 function special48(p, T, tgt, am) {
-  const S = p.s.sp; if (S.has('ice2') && T('_i', 7)) { const r = 175 * am; pfx('frost', p.x, p.y, r / 150); ringFx(p.x, p.y, r, '#9ce8ff', 0.45, 12); eachNear(p.x, p.y, r, e => { freeze(e, 1.2); hitEnemy(e, p.s.atk * 1.2, p, { np: 1, el: 'ice' }); }); sfx('ice'); }
+  const S = p.s.sp; spec5(p, T, tgt, am); if (S.has('ice2') && T('_i', 7)) { const r = 175 * am; pfx('frost', p.x, p.y, r / 150); ringFx(p.x, p.y, r, '#9ce8ff', 0.45, 12); eachNear(p.x, p.y, r, e => { freeze(e, 1.2); hitEnemy(e, p.s.atk * 1.2, p, { np: 1, el: 'ice' }); }); sfx('ice'); }
   if (S.has('stormw') && T('_w', 8)) { const e = tgt(); if (e) { const a = angTo(p, e); zone({ x: p.x + Math.cos(a) * 40, y: p.y + Math.sin(a) * 34, vx: Math.cos(a) * 165, vy: Math.sin(a) * 165, r: 74 * am, T: 3.2, k: 'torn', d: p.s.atk * 1.8, p }); } }
   if (S.has('orb')) for (let i = 0; i < 3; i++) { const a = G.t * 2.6 + i * TAU / 3, x = p.x + Math.cos(a) * 74, y = p.y - 22 + Math.sin(a) * 62; eachNear(x, y, 14, e => { if ((e.orT || 0) < G.t) { e.orT = G.t + 0.45; hitEnemy(e, p.s.atk * 0.9, p, { np: 1, a: angTo(p, e), kb: 90 }); } }); }
 }
-const drawOrbs = p => { if (p.s.sp.has('orb')) for (let i = 0; i < 3; i++) { const a = G.t * 2.6 + i * TAU / 3, x = p.x + Math.cos(a) * 74, y = p.y - 22 + Math.sin(a) * 62; pel(x, y, 11, 11, '#ffe27a', '#fff', 1); pel(x - 2, y - 2, 5, 5, '#fff'); } };
+const drawOrbs = p => { draw5(p); if (p.s.sp.has('orb')) for (let i = 0; i < 3; i++) { const a = G.t * 2.6 + i * TAU / 3, x = p.x + Math.cos(a) * 74, y = p.y - 22 + Math.sin(a) * 62; pel(x, y, 11, 11, '#ffe27a', '#fff', 1); pel(x - 2, y - 2, 5, 5, '#fff'); } };
 
 // 傷害平衡:一級、六級的倍率(中間照等級內插)
 const BAL = { dino: [0.45, 0.21], mage: [0.28, 0.4], teacher: [0.6, 0.45], alien: [0.45, 0.45], taoist: [0.45, 0.48], storm: [0.6, 0.38], cat: [0.9, 0.45], firework: [0.45, 0.55], fortune: [0.7, 0.65], magician: [0.55, 0.55], archer: [0.9, 0.6], icicle: [0.9, 0.65], hacker: [1.3, 0.62], scientist: [0.45, 0.65], diabolo: [0.45, 1], engineer: [0.4, 1.1], nurse: [0.6, 1.1], samurai: [0.65, 0.75], miner: [1, 0.75], farmer: [0.65, 0.7], tamer: [0.65, 0.75], fireman: [1.6, 3.2], knight: [1.2, 2.6], barber: [1.7, 2.4], saw: [4, 2.4], orbz: [3, 2.3], dome: [1.3, 1.9], soccer: [3, 2], ninja: [3, 2.1], batter: [1.6, 1.7], lumber: [2, 1.6], florist: [4, 1.1], police: [1.2, 1.5], delivery: [1.2, 1.5], clock: [1, 1.6], sumo: [0.7, 1.4], coins: [2, 1.1] };
