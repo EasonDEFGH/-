@@ -25,7 +25,14 @@ const dotS = c => spr('dot' + c, 20, 20, g => { g.fillStyle = c; g.beginPath(); 
 // k:0 圓點 1 發光 2 方塊紙花
 function part(x, y, vx, vy, life, size, c, k = 0, gr = 0) { if (G.parts.length >= Q.parts) return; if (k === 1 && !Q.glow) k = 0, size *= 0.4; G.parts.push({ x, y, vx, vy, t: life, T: life, s: size, c, k, g: gr, r: rand(0, TAU) }); }
 function burst(x, y, n, c, sp = 200, size = 5, life = 0.4, k = 0, gr = 0) { if (Q === FXL[0]) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(0.3, 1) * sp; part(x, y, Math.cos(a) * v, Math.sin(a) * v, rand(0.5, 1) * life, rand(0.6, 1.2) * size, Array.isArray(c) ? pick(c) : c, k, gr); } }
-function fxAdd(o) { if (G.fx.length < 90) { o.t = o.T = o.T || 0.2; G.fx.push(o); } }
+// 特效最多 90 個。滿了的時候照重要程度讓位:自己的普攻和大招(2)> 技能(1)> 光圈、火花、連環小爆炸(0),先擠掉最不重要、最快要消失的
+const FXMAX = 90, FXLOW = { ring: 1, spike: 1, hitx: 1, dust: 1, tailx: 1, crown: 1 }; let OWNA = 0; // OWNA:正在算玩家自己的普攻
+const ownF = fn => OWNA ? () => { const o = OWNA; OWNA = 1; try { return fn(); } finally { OWNA = o; } } : fn; // 晚一點才發生的也算普攻的一部分
+function fxAdd(o) {
+  const F = G.fx, top = OWNA || UC; o.pr = FXLOW[o.k] ? top ? 1 : 0 : top ? 2 : o.key === 'boomS' ? 0 : 1; if (OWNA && !FXLOW[o.k]) o.ow = 1; // ow:自己的普攻,畫在別的火花上面
+  if (F.length >= FXMAX) { let b = -1, v = o.pr; for (let i = 0; i < F.length; i++) { const f = F[i], w = f.pr + Math.min(0.99, f.t / f.T); if (f.pr < o.pr && w < v) { v = w; b = i; } } if (b < 0) return; F.splice(b, 1); }
+  o.t = o.T = o.T || 0.2; F.push(o);
+}
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
 const shake = v => { if (OPT.shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
 const NUMX = [0, 26, -26, 13, -13, 39, -39], NUMY = [0, -7, -7, -19, -19, -14, -14]; // 同一個地方連續跳數字:往兩旁和上面錯開,不會疊成一團

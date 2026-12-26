@@ -3,7 +3,7 @@ const alive = () => G.players.filter(p => !p.down);
 function nearestEnemy(x, y, r, skip) { let b = null, bd = r * r; for (const e of G.en) { if (e.dead || (skip && skip.includes(e)) || e.under) continue; const q = (e.x - x) ** 2 + (e.y - e.h * 0.35 - y) ** 2 - e.r * e.r; if (q < bd) { bd = q; b = e; } } return b; }
 function nearestPlayer(x, y) { let b = null, bd = 1e12; for (const p of G.players) { if (p.down) continue; const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < bd) { bd = q; b = p; } } return b; }
 const ELC = { fire: '#ff8a2a', ice: '#9ce8ff', thunder: '#ffe14d', poison: '#8ff04a' };
-function hitEnemy(e, d, p, o = {}) { const u = UC; UC = null; hitEnemy1(e, d, p, o); UC = u; } // 打中時觸發的被動不算大招的一部分
+function hitEnemy(e, d, p, o = {}) { const u = UC, w = OWNA; UC = null; OWNA = 0; hitEnemy1(e, d, p, o); UC = u; OWNA = w; } // 打中時觸發的被動不算大招的一部分
 function hitEnemy1(e, d, p, o) {
   if (e.dead || !p) return 0; if (SCX && TREEND.has(SCX) && !o.own) return pushOnly(e, p, o);
   const s = p.s, big = e.boss || e.elite;
@@ -70,7 +70,7 @@ function goDown(p) {
   p.down = true; p.rev = 0; sfx('lose');
   if (!alive().length) endRun(false); else toast(HEROES[p.h].n + ' 倒地了!隊友靠近按住互動鍵救人', '#ff6472', 5);
 }
-const timers = []; const later = (t, fn) => { const p = UC, c = SCX, f = c ? () => inSnd(c, fn) : fn; timers.push(p ? { t, ut: p, fn: () => inUlt(p, f) } : { t, fn: f }); };
+const timers = []; const later = (t, fn0) => { const fn = ownF(fn0), p = UC, c = SCX, f = c ? () => inSnd(c, fn) : fn; timers.push(p ? { t, ut: p, fn: () => inUlt(p, f) } : { t, fn: f }); };
 // 大招還在進行時不能再放:大招丟出來的東西(計時、區域、子彈、夥伴)都記上是誰放的(ut),全部結束才算放完
 let UC = null; function inUlt(p, fn) { const o = UC, a = G.lobs.length, b = G.allies.length; UC = p; fn(); UC = o; for (let i = a; i < G.lobs.length; i++) G.lobs[i].ut = p; for (let i = b; i < G.allies.length; i++) G.allies[i].ut = p; }
 const ulting = p => !!(p.tf || p.gi) || p.ultE > G.t || timers.some(t => t.ut === p) || G.zones.some(z => z.ut === p && z.k !== 'crater' && z.k !== 'crys') || G.shots.some(b => b.ut === p && b.life > 0) || G.lobs.some(l => l.ut === p) || G.allies.some(a => a.ut === p);
@@ -79,7 +79,7 @@ function castUlt(p) { if (!ultOk(p)) return false; if (treeLv('afteru')) p.afT =
 function chainZap(x, y, p, d, n, hit = [], r = 240, C) { let px = x, py = y; const P = [x, y]; for (let i = 0; i < n; i++) { const e = nearestEnemy(px, py, r, hit); if (!e) break; const ty = e.y - e.h * 0.4; P.push(e.x, ty); hit.push(e); hitEnemy(e, d, p, { np: 1, el: 'thunder' }); px = e.x; py = ty; } if (P.length > 2) fxAdd({ k: 'zap', x, y, P, C, T: Math.min(0.42, 0.22 + P.length * 0.012) }); if (n) sfx('zap', x); }
 function skyZap(e, p, d, r = 50) { const y = e.y, B = p && BOLTH[p.h]; boltFx(e.x, y, 1, B); ringFx(e.x, y, r, B ? B.P[2] : '#8fd8ff', 0.25, 5); eachNear(e.x, y - 10, r, q => { hitEnemy(q, d, p, { np: 1, el: 'thunder' }); }); const M = SCX && SCX[0] !== 'w' && SMAP[SCX]; sfx(M && M.zap !== undefined ? 'zap' : 'b_bolt', e.x); }
 const isDrop = l => !l.h && l.y1 - l.y0 > 300; // 從天上掉下來的:越掉越快
-function lob(x0, y0, x1, y1, T, sp, fn, h = 110, sc = 1) { G.lobs.push({ sx: SCX, x: x0, y: y0, x0, y0, x1, y1, t: 0, T, sp, fn, h, sc, z: 0 }); }
+function lob(x0, y0, x1, y1, T, sp, fn, h = 110, sc = 1) { G.lobs.push({ sx: SCX, x: x0, y: y0, x0, y0, x1, y1, t: 0, T, sp, fn: ownF(fn), h, sc, z: 0 }); }
 function zone(o) { o.t = 0; o.tick = 0; o.sx = SCX; if (UC) o.ut = UC; G.zones.push(o); if (G.zones.length > 70) G.zones.shift(); return o; }
 function eshot(x, y, a, spd, d, sp, life = 3, r = 9, o) { if (CHE && CHE.chP) { shoot(CHE.chP, x, y, a, spd * 1.3, { d: CHE.chP.s.atk * (1 + treeLv('charm') * 0.2), sp, r: r + 3, life: life * 0.8, hit: [CHE] }); return; } if (G.es.length < 260) G.es.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, d, sp, life, r, a, rot: a }, o)); }
 function tele(o) { o.t = 0; o.sx = SCX; G.tele.push(o); return o; } // 攻擊預告:s 形狀 circle/line/cone
@@ -165,8 +165,8 @@ function attack(p, dt, K) {
   if (p.cd > 0 || !t || !on || p.air > 0) return;
   p.cd = W.cd / (1 + (p.s.aspd + treeAspd(p)) / 100); const mul = (man ? 1.2 : 1) * (1 + p.s.basic / 100), hot = p.aimT || man; fire(p, W, p, tx, ty, mul * (hot ? atk48(p) * treeAtk(p, tx, ty) : 1)); if (p.W2 && p.cd2 <= 0) gearHit(p, tx, ty, man); if (p.s.dbl && hot && chance(p.s.dbl / 100)) later(0.09, () => { if (!p.down) fire(p, W, p, tx, ty, mul); }); // 手動普攻傷害多 20%
 }
-function shoot(p, x, y, a, spd, o) { const H = SHD[o.sp]; if (H) o = Object.assign({}, H, o); if (UC) o.ut = UC; o.sx = SCX; if (G.shots.length < 320) G.shots.push(Object.assign({ p, x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, rot: a, r: 9, life: 1, pierce: 0, bounce: 0, hit: [], sc: 1, spin: 0, kb: 90 }, o)); }
-function fire(p, W, o, tx, ty, mul) { if (W.also && !(W.also.ev && (p.evN = (p.evN || 0) + 1) % W.also.ev)) fire(p, W.also, o, tx, ty, mul); inSnd(W.sk || null, () => fire1(p, W, o, tx, ty, mul)); } // o:攻擊發出的位置(玩家、分身或夥伴)
+function shoot(p, x, y, a, spd, o) { const H = SHD[o.sp]; if (H) o = Object.assign({}, H, o); if (UC) o.ut = UC; if (OWNA) o.ow = 1; o.sx = SCX; if (G.shots.length < 320) G.shots.push(Object.assign({ p, x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, rot: a, r: 9, life: 1, pierce: 0, bounce: 0, hit: [], sc: 1, spin: 0, kb: 90 }, o)); }
+function fire(p, W, o, tx, ty, mul) { if (W.also && !(W.also.ev && (p.evN = (p.evN || 0) + 1) % W.also.ev)) fire(p, W.also, o, tx, ty, mul); const w = OWNA; OWNA = o === p || o === p.side ? 1 : 0; inSnd(W.sk || null, () => fire1(p, W, o, tx, ty, mul)); OWNA = w; } // o:攻擊發出的位置(玩家、分身或夥伴)
 function fire1(p, W, o, tx, ty, mul) {
   const s = p.s, x = o.x, y = o.y - 22, a = Math.atan2(ty - y, tx - x), am = areaMul(p), d = s.atk * W.d * mul, M = s.multi; o.swT = o.swD = Math.min(0.2, W.cd * 0.6); o.swA = a; o.swS = -(o.swS || 1); o.swH = 2.6; const sl = HUE[p.h] || W.sl;
   const pr = { stun: W.stun, kb: W.kb };
@@ -191,11 +191,11 @@ function fire1(p, W, o, tx, ty, mul) {
   else fireOwn(p, W, o, x, y, a, tx, ty, d, M, am);
 }
 function beam(p, x, y, a, L, w, d, c, el) { const cs = Math.cos(a), sn = Math.sin(a); let q = 20; while (q < L && !solidPx(x + cs * q, y + sn * q)) q += 20; L = q; fxAdd({ k: 'beam', x, y, a, r: L, w, c, T: 0.22 }); for (const e of G.en) { if (e.dead) continue; const dx = e.x - x, dy = e.y - e.h * 0.35 - y, u = dx * cs + dy * sn; if (u > 0 && u < L + e.r && Math.abs(-dx * sn + dy * cs) < w / 2 + e.r) hitEnemy(e, d, p, { a, kb: 60, el }); } for (let i = 40; i < L; i += 60) hitProps(x + cs * i, y + sn * i, 12, p); }
-function meteor(x, y, r, d, p) { tele({ s: 'circle', x, y, r, T: 0.55, own: 1, c: '#ffb53d' }); G.lobs.push({ sx: SCX, x: x + 280, y: y - 720, x0: x + 280, y0: y - 720, x1: x, y1: y, t: 0, T: 0.55, sp: 'rockb', h: 0, sc: 1.4, z: 0, fn: () => explode(x, y, r, d, p, { el: 'fire', kb: 240 }) }); }
+function meteor(x, y, r, d, p) { tele({ s: 'circle', x, y, r, T: 0.55, own: 1, c: '#ffb53d' }); G.lobs.push({ sx: SCX, x: x + 280, y: y - 720, x0: x + 280, y0: y - 720, x1: x, y1: y, t: 0, T: 0.55, sp: 'rockb', h: 0, sc: 1.4, z: 0, fn: ownF(() => explode(x, y, r, d, p, { el: 'fire', kb: 240 })) }); }
 const peel = (x, y, d, p) => zone({ x, y, r: 24, T: 9, k: 'peel', d, p });
 function updateShots(dt) {
   for (const b of G.shots) {
-    SCX = b.sx || null; b.life -= dt; if (b.tk) b.tk(b, dt); if (b.boom) { b.age = (b.age || 0) + dt; const o = b.o; if (b.age > 0.42 && !b.ret) { b.ret = 1; b.hit = []; b.life = 2; } if (b.ret) { b.rs = (b.rs || 0) + dt; const v = Math.hypot(b.vx, b.vy) || 1, q = Math.min(1, dt * 10) * (620 / v - 1) + 1; b.vx *= q; b.vy *= q; steer(b, Math.atan2(o.y - 22 - b.y, o.x - b.x), 10 + b.rs * 34, dt); if (Math.hypot(o.x - b.x, o.y - 22 - b.y) < 22) b.life = 0; } }
+    SCX = b.sx || null; OWNA = b.ow || 0; b.life -= dt; if (b.tk) b.tk(b, dt); if (b.boom) { b.age = (b.age || 0) + dt; const o = b.o; if (b.age > 0.42 && !b.ret) { b.ret = 1; b.hit = []; b.life = 2; } if (b.ret) { b.rs = (b.rs || 0) + dt; const v = Math.hypot(b.vx, b.vy) || 1, q = Math.min(1, dt * 10) * (620 / v - 1) + 1; b.vx *= q; b.vy *= q; steer(b, Math.atan2(o.y - 22 - b.y, o.x - b.x), 10 + b.rs * 34, dt); if (Math.hypot(o.x - b.x, o.y - 22 - b.y) < 22) b.life = 0; } }
     if (b.re && (b.rt = (b.rt || b.re) - dt) <= 0) { b.rt = b.re; b.hit = []; } if (b.ink && chance(0.6)) part(b.x + rand(-20, 20), b.y + rand(-14, 14), 0, 0, 0.45, 13, pick(['#26233a', '#4a4570', '#8fd0ff'])); if (b.home) { if (!(b.ht > 0)) { b.ht = 0.12; b.tg = nearestEnemy(b.x, b.y, 330, b.hit); } b.ht -= dt; if (b.tg && !b.tg.dead) { const a = steer(b, Math.atan2(b.tg.y - b.tg.h * 0.4 - b.y, b.tg.x - b.x), b.home * 1.15, dt); if (!b.spin) b.rot = a; } }
     if (b.drag) { b.vx *= 1 - b.drag * dt; b.vy *= 1 - b.drag * dt; }
     let mx = b.vx * dt, my = b.vy * dt; if (b.wave) { const w = Math.cos(b.life * 18) * 160 * dt; mx += -Math.sin(b.a) * w; my += Math.cos(b.a) * w; }
@@ -213,7 +213,7 @@ function updateShots(dt) {
     if (done) { b.life = 0; continue; }
     for (const o of G.props) if (!o.gone && (o.brk || o.ball || o.k === 'dummy') && Math.hypot(o.x - b.x, o.y - 20 - b.y) < o.r + b.r) { hitProps(b.x, b.y, b.r, b.p); if (!b.boom && b.pierce < 5) { if (b.splash) splash(b); b.life = 0; } break; }
   }
-  SCX = null; G.shots = G.shots.filter(b => b.life > 0 || tailEnd(b));
+  SCX = null; OWNA = 0; G.shots = G.shots.filter(b => b.life > 0 || tailEnd(b));
   const sb = G.es.length ? (1 - 0.12 * Math.max(...G.players.map(p => pas(p, 'slowb')))) * treeSlow() : 1;
   for (const b of G.es) {
     b.life -= dt * sb; b.x += b.vx * dt * sb; b.y += b.vy * dt * sb; if (b.spin) b.rot += b.spin * dt; if (solidPx(b.x, b.y + 10)) { if (b.bn > 0) { b.bn--; const mx = b.vx * dt, my = b.vy * dt; b.x -= mx; b.y -= my; if (solidPx(b.x + mx * 2, b.y + 10)) b.vx *= -1; else b.vy *= -1; sfx('bounce', b.x); continue; } b.life = 0; burst(b.x, b.y, 4, '#fff', 120, 5, 0.25); continue; }
