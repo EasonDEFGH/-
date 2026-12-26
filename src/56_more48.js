@@ -101,7 +101,7 @@ function dmg48(e, p, o) {
 // 打中之後發生的事
 function onHit48(e, d, p, o, cr) {
   const s = p.s; if (o.np) { if (cr && s.sp.has('tsu') && !o.ts && chance(0.05)) tsuBoom(e, p); return; }
-  if (s.stn && !e.boss && !e.still && chance(s.stn / 100)) { e.stunT = Math.max(e.stunT || 0, 0.8); num(e.x, e.y - e.h - 16, '暈!', '#ffe14d', 0); }
+  if (s.stn && !e.boss && !e.still && chance(s.stn / 100)) { e.stunT = Math.max(e.stunT || 0, 0.8); tagN(e.x, e.y - e.h - 16, '暈!', '#ffe14d'); }
   if (pas(p, 'arm')) { e.armT = G.t + 3; e.armV = pas(p, 'arm') * 6; }
   if (cr) { if (s.tr.crith && !(p.chT > G.t)) { p.chT = G.t + 0.25; heal(p, s.hp * 0.004 * s.tr.crith, 1); } if (pas(p, 'critz') && chance(pas(p, 'critz') * 0.1)) skyZap(e, p, s.atk * 1.6, 50); if (s.sp.has('tsu') && chance(0.15)) tsuBoom(e, p); }
 }

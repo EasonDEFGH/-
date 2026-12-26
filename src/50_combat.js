@@ -3,7 +3,7 @@ const alive = () => G.players.filter(p => !p.down);
 function nearestEnemy(x, y, r, skip) { let b = null, bd = r * r; for (const e of G.en) { if (e.dead || (skip && skip.includes(e)) || e.under) continue; const q = (e.x - x) ** 2 + (e.y - e.h * 0.35 - y) ** 2 - e.r * e.r; if (q < bd) { bd = q; b = e; } } return b; }
 function nearestPlayer(x, y) { let b = null, bd = 1e12; for (const p of G.players) { if (p.down) continue; const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < bd) { bd = q; b = p; } } return b; }
 const ELC = { fire: '#ff8a2a', ice: '#9ce8ff', thunder: '#ffe14d', poison: '#8ff04a' };
-function hitEnemy(e, d, p, o = {}) { const u = UC, w = OWNA; UC = null; OWNA = 0; hitEnemy1(e, d, p, o); UC = u; OWNA = w; } // 打中時觸發的被動不算大招的一部分
+function hitEnemy(e, d, p, o = {}) { const u = UC, w = OWNA, v = PAS; UC = null; OWNA = 0; PAS = 1; hitEnemy1(e, d, p, o); UC = u; OWNA = w; PAS = v; } // 打中時觸發的被動不算大招的一部分
 function hitEnemy1(e, d, p, o) {
   if (e.dead || !p) return 0; if (SCX && TREEND.has(SCX) && !o.own) return pushOnly(e, p, o);
   const s = p.s, big = e.boss || e.elite;
@@ -23,11 +23,11 @@ function hitEnemy1(e, d, p, o) {
     if (cr && s.tr.ember) { e.burn = Math.max(e.burn || 0, d * 0.3 * s.tr.ember / 2.5); e.burnT = 2.5; e.dotP = p; } if (cr && s.tr.chill) { e.slowT = 1.6; if (!e.boss && chance(0.1 * s.tr.chill)) freeze(e, 1); }
     if (o.stun && !e.boss && !e.still) e.stunT = Math.max(e.stunT || 0, o.stun * (1 - tuf() * 0.6));
     if (o.kb && !e.still) { const k = o.kb * (1 + s.kbk / 100) * (1 - tuf() * 0.55) / (e.boss ? 14 : e.heavy || e.elite ? 3 : 1); e.kx = Math.cos(o.a || 0) * k; e.ky = Math.sin(o.a || 0) * k; }
-    onHit48(e, d, p, o, cr); treeHit(e, d, p, o, cr); num(e.x, e.y - e.h, fmt(d), cr ? '#ffd02e' : o.el ? ELC[o.el] : '#fff', cr ? 1 : 0); sfx(cr ? 'crit' : 'hit', e.x);
+    onHit48(e, d, p, o, cr); treeHit(e, d, p, o, cr); dnum(e, d, cr ? '#ffd02e' : o.el ? ELC[o.el] : '#fff', cr ? 1 : 0); sfx(cr ? 'crit' : 'hit', e.x);
     if (!o.nc) { hitFx(e, o.a != null ? o.a : rand(0, TAU), cr); } if (cr || chance(0.4)) burst(e.x, e.y - e.h * 0.45, cr ? 6 : 2, cr ? ['#ffe14d', '#fff'] : '#fff', cr ? 260 : 170, cr ? 6 : 4, 0.25);
     if (!o.np && s.sp.has('double') && chance(0.18)) { o = Object.assign({}, o, { np: 1 }); hitEnemy(e, d * 0.8, p, o); }
   }
-  if (e.hp > 0 && !big && s.sp.has('cut') && !e.still && e.hp < e.mhp * 0.12) { e.hp = 0; num(e.x, e.y - e.h - 14, '斬殺', '#ff6472', 0); }
+  if (e.hp > 0 && !big && s.sp.has('cut') && !e.still && e.hp < e.mhp * 0.12) { e.hp = 0; tagN(e.x, e.y - e.h - 14, '斬殺', '#ff6472'); }
   if (e.hp <= 0) kill(e, p); return d;
 }
 // 強化被動加的傷害(%)
@@ -37,7 +37,7 @@ const tuf = () => G.run ? G.run.tf : 0; // 怪物的韌性(0~1),在 60_run.js �
 function freeze(e, t) { if (e.boss || e.still) return; if (!UC) t *= 1 - tuf() * 0.6; e.freezeT = Math.max(e.freezeT || 0, t * (e.elite ? 0.5 : 1)); }
 function kill(e, p) {
   if (e.dead) return; e.dead = true; const R = G.run; if (!R) return;
-  SV.stat.kills++; R.kills++; SV.kill[e.kind] = (SV.kill[e.kind] || 0) + 1; p.kills++; onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e);
+  SV.stat.kills++; R.kills++; SV.kill[e.kind] = (SV.kill[e.kind] || 0) + 1; p.kills++; onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e); if (e.boss || e.elite || e.still) PAS = 0; // 頭目、菁英、機關倒下的特效不限量
   if (e.boss) return bossDead(e, p); if (!e.elite && !e.still) { R.kn++; R.kt += Math.min(12, G.t - e.bt); }
   const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); dieSnd(e);
   if (!e.quiet) {
