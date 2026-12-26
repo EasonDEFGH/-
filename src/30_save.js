@@ -56,8 +56,25 @@ function unpackSave(text) {
   let d; try { d = JSON.parse(o.data); } catch (e) { throw new Error('檔案內容不完整'); }
   return cleanSave(d);
 }
-function saveGame() { if (!SV) return; try { localStorage.setItem(SAVE_KEY, packSave(SV)); saveOK = true; } catch (e) { saveOK = false; } }
-function loadGame() { try { const t = localStorage.getItem(SAVE_KEY); return t ? unpackSave(t) : null; } catch (e) { return null; } }
+// 同時開兩個視窗:只有最後打開的那個能存檔,不然舊視窗會把新進度蓋掉
+const WIN = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), WINK = 'monster-brawl-win', SAVE_LAST = 'monster-brawl-save-last', SAVE_BAD = 'monster-brawl-save-broken';
+let asleep = false, lastS = '', lastP = '', loadMsg = '';
+const lget = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+function takeWin() { asleep = false; try { localStorage.setItem(WINK, WIN); } catch (e) { saveOK = false; } }
+function winMine() { const w = lget(WINK); if (w && w !== WIN) asleep = true; return !asleep; }
+addEventListener('storage', e => { if (e.key === WINK) winMine(); });
+function wakeWin() { // 改回這個視窗玩:別的視窗有新進度就讀新的,沒有就從剛才的地方接著玩
+  const t = lget(SAVE_KEY); takeWin(); clearInput(); if (AC && AC.state === 'suspended') AC.resume();
+  if (t && t !== lastS) { SV = loadGame() || SV; toTitle(); loadSay(); } else { ui.focus = null; onBlur(); }
+}
+function saveGame() { if (!SV || !winMine()) return; const p = packSave(SV); if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }
+function loadGame() { // 讀得出來就另外留一份;壞掉的先收起來不丟掉,改用留著的那份
+  const t = lget(SAVE_KEY); let s = null; loadMsg = '';
+  if (t) try { s = unpackSave(t); lastS = t; try { localStorage.setItem(SAVE_LAST, t); } catch (e) { } } catch (e) { try { localStorage.setItem(SAVE_BAD, t); } catch (_) { } }
+  if (t && !s) { try { s = unpackSave(lget(SAVE_LAST) || ''); } catch (e) { } loadMsg = s ? '這次的存檔壞掉了,已經換成前一次的進度' : '存檔壞掉了,只能從頭開始'; }
+  lastP = s && lastS === t ? packSave(s) : ''; return s;
+}
+const loadSay = () => { if (loadMsg) toast(loadMsg, '#ff8a8a', 9); loadMsg = ''; };
 function downloadSave() {
   const d = new Date(), z = n => String(n).padStart(2, '0');
   const name = 'monster-brawl-save-' +  d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.json';
