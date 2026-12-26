@@ -163,7 +163,10 @@ function breakProp(o, p) {
   const lk = 1 + (p ? p.s.luck : 0) / 150, r = Math.random() / lk;
   if (r < 0.03) dropItem(o.x, o.y); else if (r < 0.14) drop('heal', o.x, o.y); else if (r < 0.18) drop(pick(PKS), o.x, o.y); else if (r < 0.24) drop('stone', o.x, o.y); else for (let i = 0; i < 3; i++) drop('coin', o.x, o.y);
 }
-function hitProps(x, y, r, p) { for (const o of G.props) if (o.brk && !o.gone && Math.hypot(o.x - x, o.y - 18 - y) < r + o.r) breakProp(o, p); else if (o.ball && Math.hypot(o.x - x, o.y - y) < r + o.r) { const a = Math.atan2(o.y - y, o.x - x); o.vx = Math.cos(a) * 600; o.vy = Math.sin(a) * 600; } else if (o.k === 'dummy' && Math.hypot(o.x - x, o.y - 30 - y) < r + o.r + 8 && !(o.hitT > 0)) { o.hitT = 0.12; if (p) { const c = chance(p.s.crit / 100); num(o.x, o.y - 80, fmt(p.s.atk * WPN[p.wid].d * (c ? 1 + p.s.critD / 100 : 1)), c ? '#ffd02e' : '#fff', c); sfx(c ? 'crit' : 'hit'); } } }
+const propHit = o => !o.gone && (o.brk || o.ball || o.k === 'dummy'); // 打得到的東西:木箱、爆炸桶、足球、假人
+const propIn = (o, x, y, r) => Math.hypot(o.x - x, o.y - (o.ball ? 10 : o.k === 'dummy' ? 30 : 18) - y) < r + o.r + (o.k === 'dummy' ? 8 : 0); // 有沒有碰到(子彈和招式都用這一個)
+function nearProp(x, y, r, a) { let b = null, bd = r * r; const m = manAtk(); for (const o of G.props) if (propHit(o) && (m || !o.ball && o.k !== 'barrel')) { const u = o.x - x, v = o.y - 18 - y, d = u * u + v * v; if (d < bd && (a === undefined || d < 2500 || Math.abs(angDiff(a, Math.atan2(v, u))) < 0.6)) { bd = d; b = o; } } return b; }
+function hitProps(x, y, r, p) { for (const o of G.props) if (!propHit(o) || !propIn(o, x, y, r)) continue; else if (o.brk) breakProp(o, p); else if (o.ball) { const a = Math.atan2(o.y - y, o.x - x); o.vx = Math.cos(a) * 600; o.vy = Math.sin(a) * 600; } else if (!(o.hitT > 0)) { o.hitT = 0.12; if (p) { const c = chance(p.s.crit / 100); num(o.x, o.y - 80, fmt(p.s.atk * WPN[p.wid].d * (c ? 1 + p.s.critD / 100 : 1)), c ? '#ffd02e' : '#fff', c); sfx(c ? 'crit' : 'hit'); } } }
 function openChest(p, o) {
   if (o.mimic) { rmProp(o); const e = spawnEnemy('mimic', o.x, o.y); e.st = 0.5; banner('是寶箱怪!', '打倒它會掉好東西', '#ff6472', 1.8); sfx('roar'); return; }
   treeChest(p); o.open = 1; o.art = 'chestopen'; o.lab = ''; SV.stat.chests++; sfx('chest'); pfx('collect', o.x, o.y - 6); burst(o.x, o.y - 30, 18, ['#ffe14d', '#fff', '#ffb53d'], 320, 7, 0.8, 0, 260);

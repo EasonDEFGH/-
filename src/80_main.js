@@ -1,7 +1,7 @@
 // ---------- 主迴圈 ----------
 function fullscreen() { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('這個瀏覽器不能全螢幕,可以試試 F11', '#ff8a8a')); } } catch (e) { toast('這個瀏覽器不能全螢幕,可以試試 F11', '#ff8a8a'); } }
 function toTitle() { clearWorld(); G.run = null; G.scene = 'title'; G.map = null; openUI('title'); music('base'); }
-function onBlur() { if (G.scene === 'run' && !G.ui && !(G.run && G.run.over)) openUI('pause'); }
+function onBlur() { if (G.scene !== 'title') saveGame(); if (G.scene === 'run' && !G.ui && !(G.run && G.run.over)) openUI('pause'); }
 G.t0 = 0; let lastT = 0;
 function hotkeys() {
   if (pressed.KeyM) { OPT.mute = !OPT.mute; saveOpt(); toast(OPT.mute ? '已靜音(按 M 打開)' : '聲音已打開'); } if (pressed.KeyF) fullscreen();
@@ -18,12 +18,17 @@ function crashed(e) {
   if (errN < 1) toast('遇到小錯誤,已自動恢復(' + String(e && e.message).slice(0, 60) + ')', '#ff8a8a'); errN++;
   if (errN > 20) { errN = 0; for (const k in keys) keys[k] = false; G.arg = null; saveGame(); try { if (G.scene === 'run') { G.ui = null; enterBase(); } else toTitle(); toast('剛才出了問題,先帶你回來,進度已存好', '#ffe14d'); } catch (_) { toTitle(); } }
 }
+function sleepPage() { // 遊戲在別的視窗打開了:這裡先停,按一下再換回來
+  ui.items = []; uiSpace(); X.imageSmoothingEnabled = true; X.lineJoin = X.lineCap = 'round'; X.globalAlpha = 1; dim(1); panel(290, 200, 700, 300, '在另一個視窗玩');
+  txt('遊戲已經在另一個視窗打開,這裡先停下來,', 640, 274, 22); txt('這樣兩邊的進度才不會互相蓋掉。', 640, 308, 22); btn('wake', 470, 370, 340, 80, '改在這裡玩', wakeWin, { c: '#4caf50', size: 28 }); uiInput();
+}
 function tick(raw) {
+  if (asleep) { ui.t += Math.min(raw, 0.1); G.t0 += Math.min(raw, 0.1); if (AC && AC.state === 'running') AC.suspend(); sleepPage(); for (const k in pressed) delete pressed[k]; mouse.click = mouse.right = mouse.moved = mouse.down = false; mouse.wheel = 0; return; }
   perfTick(raw); if (fxJobs.length) bakeFx(G.scene === 'run' && !G.ui ? 3 : 9); const dt = Math.min(raw, 0.1); G.t0 += dt; ui.t += dt; G.toasts = G.toasts.filter(t => (t.t -= dt) > 0); if (G.banner && !G.ui && (G.banner.t -= dt) <= 0) G.banner = null;
   hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n && !cmdOn; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
   X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); drawHUD(); } if (G.ui) drawUI(); drawToasts(); musicTick();
   for (const k in pressed) delete pressed[k]; mouse.click = false; mouse.right = false; if (G.ui) { mouse.down = false; for (const p of G.players) p.hold = null; } mouse.moved = false; mouse.wheel = 0;
 }
-addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); onBlur(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
+addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); onBlur(); if (AC) AC.suspend(); } else if (AC && !asleep) AC.resume(); });
 setInterval(() => { if (SV && G.scene !== 'title') saveGame(); }, 20000);
-loadOpt(); SV = loadGame() || newSave(); saveGame(); if ([0, 1, 2].includes(OPT.al)) autoL = OPT.al; if (OPT.ar >= 0.5 && OPT.ar <= 1) autoRes = OPT.ar; applyFx(); resize(); toTitle(); requestAnimationFrame(frame);
+takeWin(); loadOpt(); SV = loadGame() || newSave(); saveGame(); if ([0, 1, 2].includes(OPT.al)) autoL = OPT.al; if (OPT.ar >= 0.5 && OPT.ar <= 1) autoRes = OPT.ar; applyFx(); resize(); toTitle(); loadSay(); requestAnimationFrame(frame);
