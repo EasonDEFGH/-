@@ -14,7 +14,7 @@ function frame(ts) {
 // 萬一出錯:把畫面狀態救回來繼續玩;一直錯就先存檔回基地,不會整個卡死
 const MAINX = X; let errN = 0;
 function crashed(e) {
-  console.error(e); WM = false; X = MAINX; X.setTransform(PX, 0, 0, PX, 0, 0); X.globalAlpha = 1; for (const k in pressed) delete pressed[k]; for (const p of G.players) p.hold = null; mouse.click = mouse.right = false;
+  console.error(e); UC = null; OWNA = PAS = 0; WM = false; X = MAINX; X.setTransform(PX, 0, 0, PX, 0, 0); X.globalAlpha = 1; for (const k in pressed) delete pressed[k]; for (const p of G.players) p.hold = null; mouse.click = mouse.right = false;
   if (errN < 1) toast('遇到小錯誤,已自動恢復(' + String(e && e.message).slice(0, 60) + ')', '#ff8a8a'); errN++;
   if (errN > 20) { errN = 0; for (const k in keys) keys[k] = false; G.arg = null; saveGame(); try { if (G.scene === 'run') { G.ui = null; enterBase(); } else toTitle(); toast('剛才出了問題,先帶你回來,進度已存好', '#ffe14d'); } catch (_) { toTitle(); } }
 }

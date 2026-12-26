@@ -7,7 +7,7 @@ const G = {
 const inUI = () => !!G.ui;
 
 // ---------- 特效等級 ----------
-const FXL = [{ parts: 90, nums: 18, glow: 0, res: 0.7, cap: 60, n: '低' }, { parts: 260, nums: 40, glow: 1, res: 0.9, cap: 85, n: '中' }, { parts: 650, nums: 80, glow: 1, res: 1, cap: 110, n: '高' }];
+const FXL = [{ parts: 90, nums: 10, glow: 0, res: 0.7, cap: 60, n: '低' }, { parts: 260, nums: 14, glow: 1, res: 0.9, cap: 85, n: '中' }, { parts: 650, nums: 18, glow: 1, res: 1, cap: 110, n: '高' }];
 let Q = FXL[2], autoL = 2, autoRes = 1, perfN = 0, perfS = 0, goodT = 0, lastDrop = 0, fpsShow = 60;
 function applyFx() { if (OPT.fx === 'auto') { Q = FXL[autoL]; setRes(autoRes); } else { Q = FXL[+OPT.fx]; setRes(Q.res); } }
 const keepAuto = () => { OPT.al = autoL; OPT.ar = autoRes; saveOpt(); }; // 記住這台電腦適合的畫質,下次一開場就順
@@ -23,13 +23,32 @@ function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降特效,再降
 // ---------- 粒子與特效 ----------
 const dotS = c => spr('dot' + c, 20, 20, g => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); });
 // k:0 圓點 1 發光 2 方塊紙花
-function part(x, y, vx, vy, life, size, c, k = 0, gr = 0) { if (G.parts.length >= Q.parts) return; if (k === 1 && !Q.glow) k = 0, size *= 0.4; G.parts.push({ x, y, vx, vy, t: life, T: life, s: size, c, k, g: gr, r: rand(0, TAU) }); }
+function part(x, y, vx, vy, life, size, c, k = 0, gr = 0) { if (G.parts.length >= (PAS ? Q.parts * 0.3 : Q.parts)) return; if (k === 1 && !Q.glow) k = 0, size *= 0.4; G.parts.push({ x, y, vx, vy, t: life, T: life, s: size, c, k, g: gr, r: rand(0, TAU) }); }
 function burst(x, y, n, c, sp = 200, size = 5, life = 0.4, k = 0, gr = 0) { if (Q === FXL[0]) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(0.3, 1) * sp; part(x, y, Math.cos(a) * v, Math.sin(a) * v, rand(0.5, 1) * life, rand(0.6, 1.2) * size, Array.isArray(c) ? pick(c) : c, k, gr); } }
-function fxAdd(o) { if (G.fx.length < 90) { o.t = o.T = o.T || 0.2; G.fx.push(o); } }
+// 特效最多 90 個。滿了的時候照重要程度讓位:自己的普攻和大招(2)> 技能(1)> 光圈、火花、連環小爆炸(0),先擠掉最不重要、最快要消失的
+const FXMAX = 90, FXLOW = { ring: 1, spike: 1, hitx: 1, dust: 1, tailx: 1, crown: 1 }; let OWNA = 0; // OWNA:正在算玩家自己的普攻
+let PAS = 0; // PAS:打中、打倒之後自己跳出來的東西(被動的小爆炸、火花、光圈)
+const ownF = fn => OWNA || PAS ? (a => () => { const o = OWNA, q = PAS; [OWNA, PAS] = a; try { return fn(); } finally { OWNA = o; PAS = q; } })([OWNA, PAS]) : fn; // 晚一點才發生的,也記得是普攻還是被動
+const PCAP = { ring: 4, spike: 4, hitx: 10, boom: 7, shok: 3, boltp: 5, dust: 2, x: 7 }, PMERGE = { ring: 1, spike: 1, boom: 1, shok: 1 };
+function pasOk(o) { // 被動的特效:每一種有數量上限,同一塊地方剛炸過就合成一個
+  const kd = f => f.k === 'boomx' || f.k === 'pfx' && /^boom/.test(f.key) ? 'boom' : PCAP[f.k] ? f.k : 'x', K = kd(o), m = PMERGE[K], cap = PCAP[K] * (Q === FXL[0] ? 0.6 : 1); let n = 0; o.pk = K;
+  for (const f of G.fx) if (f.pk === K) { n++; if (n >= cap || m && f.T - f.t < 0.2 && Math.hypot(f.x - o.x, f.y - o.y) < 74) return false; } return true;
+}
+function fxAdd(o) {
+  if (PAS && !pasOk(o)) return; const F = G.fx, top = OWNA || UC; o.pr = FXLOW[o.k] ? top ? 1 : 0 : top ? 2 : PAS || o.key === 'boomS' ? 0 : 1; if (OWNA && !FXLOW[o.k]) o.ow = 1; // ow:自己的普攻,畫在別的火花上面
+  if (F.length >= FXMAX) { let b = -1, v = o.pr; for (let i = 0; i < F.length; i++) { const f = F[i], w = f.pr + Math.min(0.99, f.t / f.T); if (f.pr < o.pr && w < v) { v = w; b = i; } } if (b < 0) return; F.splice(b, 1); }
+  o.t = o.T = o.T || 0.2; F.push(o);
+}
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
 const shake = v => { if (OPT.shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
 const NUMX = [0, 26, -26, 13, -13, 39, -39], NUMY = [0, -7, -7, -19, -19, -14, -14]; // 同一個地方連續跳數字:往兩旁和上面錯開,不會疊成一團
-function num(x, y, s, c, big) { const L = G.nums; if (L.length >= Q.nums) L.shift(); let n = 0; for (let i = L.length - 1, e = Math.max(0, i - 14); i >= e; i--) { const o = L[i]; if (o.t > 0.38 && Math.abs(o.ox - x) < 30 && Math.abs(o.oy - y) < 24) { n = o.n + 1; break; } } const i = n % 7; L.push({ x: x + NUMX[i] + rand(-3, 3), y: y + NUMY[i], ox: x, oy: y, n, s: String(s), c, t: 0.7, big: big || 0 }); }
+function num(x, y, s, c, big) { const L = G.nums; if (L.length >= Q.nums) L.splice(Math.max(0, L.findIndex(n => n.v)), 1); let n = 0; for (let i = L.length - 1, e = Math.max(0, i - 14); i >= e; i--) { const o = L[i]; if (o.t > 0.38 && Math.abs(o.ox - x) < 30 && Math.abs(o.oy - y) < 24) { n = o.n + 1; break; } } const i = n % 7; L.push({ x: x + NUMX[i] + rand(-3, 3), y: y + NUMY[i], ox: x, oy: y, n, s: String(s), c, t: 0.7, big: big || 0 }); }
+const tagN = (x, y, s, c) => { let k = 0; for (const n of G.nums) if (n.s === s) k++; if (k < 2) num(x, y, s, c, 0); }; // 「斬殺」「暈!」這種字同時最多兩個
+function dnum(e, d, c, cr) { // 傷害數字:同一隻怪短時間內連續被打,加在同一個數字上
+  const n = e.nm; if (n && n.t > 0.42 && G.t - n.t0 < 0.9 && G.nums.includes(n)) { n.v += d; n.s = fmt(n.v); n.t = Math.max(n.t, 0.62); if (cr) n.c = c; return; }
+  if (cr) { let k = 0; for (const q of G.nums) if (q.big && q.v) k++; if (k >= 3) cr = 0; }
+  num(e.x, e.y - e.h, fmt(d), c, cr); const q = G.nums[G.nums.length - 1]; q.v = d; q.t0 = G.t; e.nm = q;
+}
 function boomFx(x, y, r, c) { if (c && c[0] === '#c8b090') slamFx(x, y, r); else boomX(x, y, r, c); }
 function toast(s, c = '#fff', T = 3.2) { G.toasts.push({ s, c, t: T }); if (G.toasts.length > 5) G.toasts.shift(); }
 function banner(a, b = '', c = '#ffe14d', T = 2.4) { G.banner = { a, b, c, t: T, T }; }
