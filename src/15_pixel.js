@@ -128,7 +128,7 @@ const BOLTK = { strike: 1, strike2: 1, strike_m: 1, strike2_m: 1, strike_y: 1, s
 const PISC = [[52, 46, 78], [98, 106, 150], [160, 172, 206], [236, 242, 252]]; // 蒸汽活塞的鐵:深灰換成亮一點的鋼藍色
 const DUSTK = { piston: 1, frog: 1 }; // 蒸汽活塞、青蛙:本體留著,旁邊灰灰的煙和地上的黑線拿掉
 const BOOMK = { boomS: 1, boomM: 1, boomL: 1 }, TINTK = {}; // 爆炸:火焰照原本的樣子,只把灰煙弄淡;另外換出藍色的版本
-for (const t of ['vio', 'dark', 'soul', 'pink', 'green', 'purple', 'mint', 'ink', 'snow']) for (const s of ['boomS', 'boomM', 'boomL']) { const k = s + '_' + t; PFX.MORE[k] = PFX.LIST[s]; BOOMK[k] = 2; TINTK[k] = t; } // 其他顏色的爆炸:用到的角色、招式才算
+for (const t of ['vio', 'dark', 'soul', 'pink', 'green', 'purple', 'mint', 'ink', 'snow', 'tea', 'moon']) for (const s of ['boomS', 'boomM', 'boomL']) { const k = s + '_' + t; PFX.MORE[k] = PFX.LIST[s]; BOOMK[k] = 2; TINTK[k] = t; } // 其他顏色的爆炸:用到的角色、招式才算
 function fireTint(d, P) { // 火的亮度換成另一組顏色(白 → 最深),形狀和層次都照原本的爆炸;灰煙不動
   const R = P.map(c => c.length < 7 ? [255, 255, 255] : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))), K = R[4].map(v => v * 0.55 | 0), T = [...R, K], S = [1, 0.86, 0.66, 0.47, 0.32, 0.12];
   for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx < 215 && mx - mn < (mx > 62 ? 60 : 30)) continue; const h = r * 0.36 + g * 0.46 + b * 0.18; let q = 0; const v = h / 255; while (q < 4 && v < S[q + 1]) q++; const u = Math.max(0, Math.min(1, (S[q] - v) / (S[q] - S[q + 1]))), z = u < 0.5 ? q : q + 1, c = T[z]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
