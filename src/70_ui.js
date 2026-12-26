@@ -198,7 +198,7 @@ const P = {
   },
 };
 const pwFor = (h, it) => itemPower(it) * (BASE[it.b].k ? (BASE[it.b].k === HEROES[h].like ? 1.25 : 1) : 1);
-const RECP = [250, 650, 780, 900, 1000, 1100, 1200, 1320, 1440, 1560, 1700, 1840, 2000, 2180, 2360, 2550, 2750, 2950, 3150, 3350, 3550], recPower = (i, d) => { const l = lvOf(i, d); return i > 8 && i % 2 ? Math.round((RECP[l - 1] + RECP[l]) / 20) * 10 : RECP[l - 1]; };
+const RECP = [250, 650, 780, 900, 1000, 1100, 1200, 1320, 1440, 1560, 1700, 1840, 2000, 2180, 2360, 2550, 2750, 2950, 3150, 3350, 3550, 3750, 3950, 4150], recPower = (i, d) => { const l = lvOf(i, d); return i > 8 && i % 2 ? Math.round((RECP[l - 1] + RECP[l]) / 20) * 10 : RECP[l - 1]; };
 function statListP(p, h, x, y, w) { // 只列有加到的能力;項目少就用大字三欄,多就用小字四欄
   const s = p ? p.s : heroStats(h), L = STATK.filter((k, i) => i < 4 || v0(s[k])), big = L.length <= 27, n = big ? 3 : 4, g = big ? 22 : 14, cw = (w - g * (n - 1)) / n, rh = Math.min(big ? 34 : 26, 280 / Math.ceil(L.length / n)); L.forEach((k, i) => statRow(k, s[k], x + (i % n) * (cw + g), y + 4 + Math.floor(i / n) * rh, cw, big ? cw > 235 ? 25 : cw > 190 ? 20 : 16 : 16));
 }

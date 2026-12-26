@@ -111,6 +111,80 @@ import * as thornx from 'pixelfx/fx/nature/thorns';
 import * as drainx from 'pixelfx/fx/shadow/soul-drain';
 import * as dslash from 'pixelfx/fx/melee/double-slash';
 import * as respb from 'pixelfx/fx/spawn/respawn-beam';
+// ---- 第五批:新關卡、新角色、新技能用的,也都是之前沒用過的特效 ----
+import * as aorb from 'pixelfx/fx/arcane/arcane-orb';
+import * as schg from 'pixelfx/fx/arcane/spell-charge';
+import * as comx from 'pixelfx/fx/cosmic/comet';
+import * as gwell from 'pixelfx/fx/cosmic/gravity-well';
+import * as nebu from 'pixelfx/fx/cosmic/nebula-swirl';
+import * as sbirth from 'pixelfx/fx/cosmic/star-birth';
+import * as fskul from 'pixelfx/fx/critters/flying-skull';
+import * as slimp from 'pixelfx/fx/critters/slime';
+import * as fishs from 'pixelfx/fx/critters/fish-school';
+import * as circ from 'pixelfx/fx/cyber/circuit-pulse';
+import * as dstr from 'pixelfx/fx/cyber/data-stream';
+import * as nsun from 'pixelfx/fx/cyber/laser-grid';
+import * as nsign from 'pixelfx/fx/cyber/neon-sign-flicker';
+import * as derez from 'pixelfx/fx/cyber/pixel-derez';
+import * as impl from 'pixelfx/fx/explosions/implosion';
+import * as spirit from 'pixelfx/fx/fire/spirit-flame';
+import * as torch from 'pixelfx/fx/fire/torch';
+import * as brazi from 'pixelfx/fx/fire/brazier';
+import * as fthro from 'pixelfx/fx/fire/flamethrower';
+import * as bless from 'pixelfx/fx/holy/blessing';
+import * as smite from 'pixelfx/fx/holy/smite';
+import * as bmoon from 'pixelfx/fx/horror/blood-moon';
+import * as chainx from 'pixelfx/fx/horror/spectral-chains';
+import * as icrys from 'pixelfx/fx/ice/ice-crystal';
+import * as ilanc from 'pixelfx/fx/ice/ice-lance';
+import * as ifall from 'pixelfx/fx/ice/icicle-fall';
+import * as shblk from 'pixelfx/fx/impacts/shield-block';
+import * as blite from 'pixelfx/fx/lightning/ball-lightning';
+import * as plbal from 'pixelfx/fx/lightning/plasma-ball';
+import * as sarc from 'pixelfx/fx/lightning/spark-arc';
+import * as zhit from 'pixelfx/fx/lightning/zap-hit';
+import * as espik from 'pixelfx/fx/nature/earth-spike';
+import * as vwhip from 'pixelfx/fx/nature/vine-whip';
+import * as biolu from 'pixelfx/fx/ocean/bioluminescence';
+import * as caust from 'pixelfx/fx/ocean/caustic-light';
+import * as coral from 'pixelfx/fx/ocean/coral-bubbles';
+import * as dchrg from 'pixelfx/fx/ocean/depth-charge';
+import * as clam from 'pixelfx/fx/ocean/pearl-shine';
+import * as bpop from 'pixelfx/fx/party/balloon-pop';
+import * as poppr from 'pixelfx/fx/party/party-popper';
+import * as sptr from 'pixelfx/fx/party/sparkle-trail';
+import * as coinsp from 'pixelfx/fx/pickups/coin-spin';
+import * as cshrd from 'pixelfx/fx/pickups/crystal-shard';
+import * as gemsp from 'pixelfx/fx/pickups/gem-spin';
+import * as edisc from 'pixelfx/fx/projectiles/energy-disc';
+import * as ecore from 'pixelfx/fx/scifi/energy-core';
+import * as ffiel from 'pixelfx/fx/scifi/force-field';
+import * as holo from 'pixelfx/fx/scifi/hologram';
+import * as jetp from 'pixelfx/fx/scifi/jetpack';
+import * as lgate from 'pixelfx/fx/scifi/laser-grid';
+import * as telep from 'pixelfx/fx/scifi/teleporter-pad';
+import * as warpi from 'pixelfx/fx/scifi/warp-in';
+import * as warpo from 'pixelfx/fx/scifi/warp-out';
+import * as sflam from 'pixelfx/fx/shadow/shadow-flames';
+import * as voidx from 'pixelfx/fx/shadow/void-orb';
+import * as nskul from 'pixelfx/fx/shadow/necro-skulls';
+import * as shatd from 'pixelfx/fx/spawn/shatter-death';
+import * as summr from 'pixelfx/fx/spawn/summon-rise';
+import * as cdrop from 'pixelfx/fx/spawn/coin-drop';
+import * as burnx from 'pixelfx/fx/status/burning';
+import * as stunx from 'pixelfx/fx/status/stunned';
+import * as slowx from 'pixelfx/fx/status/slowed';
+import * as ragex from 'pixelfx/fx/status/rage';
+import * as hastx from 'pixelfx/fx/status/haste';
+import * as gears from 'pixelfx/fx/steampunk/gear-spin';
+import * as svent from 'pixelfx/fx/steampunk/steam-vent';
+import * as weldx from 'pixelfx/fx/steampunk/welding-sparks';
+import * as fount from 'pixelfx/fx/water/fountain';
+import * as rippl from 'pixelfx/fx/water/ripples';
+import * as worb from 'pixelfx/fx/water/water-orb';
+import * as wfall from 'pixelfx/fx/water/waterfall';
+import * as wcras from 'pixelfx/fx/water/wave-crash';
+import * as sakur from 'pixelfx/fx/weather/cherry-blossoms';
 const ramp = (a, b, c, d) => ['#120c1c', a, b, c, d, '#fff4d8', '#ffffff', '#ffffff'];
 export const LIST = {
   boomM: [small, { size: 1 }, 0, 1.35, 15], boomS: [small, { size: 0.65, seed: 3 }, 0, 1.05, 15], crit: [crit, {}, 0, 0.55, 20], strike: [strike, {}, 0.7, 1.8, 15],
@@ -140,5 +214,18 @@ export const MORE = {
   ispk: [ispk, { reach: 34, height: 46 }, 0.1, 2.5, 14], frog: [frog, {}, 0, 2.6, 10, 1], thclap: [thclap, {}, 0.05, 0.75, 20],
   spore: [spore, {}, 0, 2.9, 12], ghosty: [ghosty, { hover: 0 }, 0, 2.4, 10, 1], bfly: [bfly, {}, 0, 3.2, 10, 1], fbreath: [fbreath, {}, 0, 1.5, 14, 1], typhoon: [typhoon, {}, 0, 1.5, 12, 1],
   hack: [hack, {}, 0, 2.4, 10, 1], cshield: [cshield, {}, 0, 2.4, 10, 1], glitch: [glitch, {}, 0, 0.75, 16], neon: [neon, {}, 0, 0.5, 20], tractor: [tractor, {}, 0, 3, 10, 1], chesto: [chesto, {}, 0.7, 3.3, 12], egg: [egg, {}, 1.55, 3, 12], stars: [stars, {}, 0.5, 2.8, 12],
+  aorb: [aorb, {}, 0, 2.4, 12, 1], schg: [schg, {}, 0, 1.6, 12, 1], comx: [comx, {}, 0, 2, 12, 1], gwell: [gwell, {}, 0, 3.8, 13], nebu: [nebu, {}, 0, 6, 7, 1], sbirth: [sbirth, {}, 0.6, 3.8, 12],
+  fskul: [fskul, {}, 0, 2.4, 10, 1], slimp: [slimp, {}, 0, 1.8, 12, 1], fishs: [fishs, {}, 0, 4.8, 8, 1], circ: [circ, {}, 0, 2.4, 10, 1], dstr: [dstr, {}, 0, 2.4, 10, 1], nsun: [nsun, {}, 0, 2, 10, 1],
+  nsign: [nsign, {}, 0, 2.4, 10, 1], derez: [derez, {}, 0, 2, 14], impl: [impl, {}, 0, 1.65, 18], spirit: [spirit, {}, 0, 3, 10, 1], torch: [torch, {}, 0, 2, 10, 1], brazi: [brazi, {}, 0, 3, 9, 1],
+  fthro: [fthro, {}, 0, 1.6, 14, 1], bless: [bless, {}, 0, 3, 10, 1], smite: [smite, {}, 0.25, 2.2, 14], bmoon: [bmoon, {}, 0, 6, 5, 1], chainx: [chainx, {}, 0.1, 2.8, 13], icrys: [icrys, {}, 0, 3, 10, 1],
+  ilanc: [ilanc, {}, 0, 0.8, 14, 1], ifall: [ifall, {}, 0.3, 2.4, 14], shblk: [shblk, {}, 0, 1.1, 16], blite: [blite, {}, 0, 4, 12, 1], plbal: [plbal, {}, 0, 3, 12, 1], sarc: [sarc, {}, 0, 2, 12, 1],
+  zhit: [zhit, {}, 0, 0.9, 18], espik: [espik, {}, 0, 2, 14], vwhip: [vwhip, {}, 0, 1.4, 16], biolu: [biolu, {}, 0, 4, 9, 1], caust: [caust, {}, 0, 4, 8, 1], coral: [coral, {}, 0, 4, 9, 1],
+  dchrg: [dchrg, {}, 0.55, 2.7, 14], clam: [clam, {}, 0, 4, 10, 1], bpop: [bpop, {}, 1, 2.3, 14], poppr: [poppr, {}, 0.1, 2.4, 13], sptr: [sptr, {}, 0, 2.4, 12, 1], coinsp: [coinsp, {}, 0, 1.6, 12, 1],
+  cshrd: [cshrd, {}, 0, 3.2, 10, 1], gemsp: [gemsp, {}, 0, 2.4, 10, 1], edisc: [edisc, {}, 0, 0.5, 16, 1], ecore: [ecore, {}, 0, 2.4, 10, 1], ffiel: [ffiel, {}, 0, 2.4, 10, 1], holo: [holo, {}, 0, 4, 9, 1],
+  jetp: [jetp, {}, 0, 2, 12, 1], lgate: [lgate, {}, 0, 3, 10, 1], telep: [telep, {}, 0, 2.4, 10, 1], warpi: [warpi, {}, 0.2, 2.4, 13], warpo: [warpo, {}, 0.2, 2.3, 13], sflam: [sflam, {}, 0, 2.4, 10, 1],
+  voidx: [voidx, {}, 0, 3.2, 9, 1], nskul: [nskul, {}, 0, 3, 9, 1], shatd: [shatd, {}, 0.7, 2.4, 14], summr: [summr, {}, 0.3, 3.8, 12], cdrop: [cdrop, {}, 0, 2.4, 13], burnx: [burnx, {}, 0, 1.2, 14, 1],
+  stunx: [stunx, {}, 0, 2, 12, 1], slowx: [slowx, {}, 0, 2.4, 10, 1], ragex: [ragex, {}, 0, 1.2, 14, 1], hastx: [hastx, {}, 0, 1.2, 14, 1], gears: [gears, {}, 0, 2, 12, 1], svent: [svent, {}, 0, 3, 11, 1],
+  weldx: [weldx, {}, 0, 2, 12, 1], fount: [fount, {}, 0, 2, 12, 1], rippl: [rippl, {}, 0, 2, 10, 1], worb: [worb, {}, 0, 3, 10, 1], wfall: [wfall, {}, 0, 2, 12, 1], wcras: [wcras, {}, 0.4, 2.6, 13],
+  sakur: [sakur, {}, 0, 6, 8, 1],
 };
 export { createFrame, clearFrame, createFx, composite };
