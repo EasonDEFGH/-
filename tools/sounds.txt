@@ -57,6 +57,15 @@ alc 1.1 | but 0.88
 - 頭目:bear-growls(殭屍王、冰霜巨人)、leech-screech1(蜘蛛女王)、witch_giggles(南瓜王)、crow(大鵬鳥),其餘用上面的 creature 系列疊兩三層;火龍沿用原本的吼聲
 - 機械人、骷髏、幽靈、水母、雲怪、蛋……沿用前面幾批的素材重新疊
 
+## 第 13~18 關、15 個新角色、16 個新通用技能、30 件新裝備(src/06_sndv5.js)
+- 水和料理:ChrisWu132/game-sfx 的 bubbles-1、cooking-2、ocean_wave-1/3/4、rain-3、splash-3、water_flow-1、steam_whistle-1;tiny-naval-battle-sounds-set 的 WaterSurfaceExplosion01;war-on-water-sndfx 的 shipsink;bubble-sound-effects;amb-rain-loop-2
+- 風:ChrisWu132/game-sfx 的 wind-1/2/3、25-sounds-from-avalanche-minigame 的 gust、fantasy-sound-effects-tinysized-sfx 的 compressed-air-spray-02
+- 冰、玻璃、水晶:150-combat-sound-effects 的 Ice Spell Impact 1 和 4、75-cc0-breaking-falling-hit-sfx 的 glass_breaking、ice-breakingshattering、sound-effects-from-monster-rpg-2 的 ice1
+- 動物和怪物:80-cc0-creature-sfx 的 howl、80-cc0-creture-sfx-2 的 slime、t-rex-calls、big-scary-troll-sounds、monster-snarls、mutant-frog、alien-sounds-0、baby-animals-sounds-pack 的 Meow 和 Squeal、ghost-monster-voice-moaning-growling、ghost-breath、5-pillager-sounds、ogazuhl-sound-effects、sound-effects-pack 的 laugh1
+- 金屬、木頭、石頭:fantasy-sound-effects-tinysized-sfx 的 metal-hammer-hit、hammer-on-anvil、blacksmiths-hammer、various-sound-effects 的 clang_metal、35-wooden-crackshitsdestructions、tree-creaking、80-cc0-rpg-sfx 的 stones、bones-rattle、deep-bone-crackbreak-sfx
+- 機器和電:electricity-game-sound-pack 的 charge、150-combat-sound-effects 的 Laser Beam 1、steamboat-engine-sound、teleport(fins)、various-sound-effects-0 的 snd_warp_in、balloon-sounds、sound-effects-mini-pack15 的 Explosion1
+- 太鼓、三味線、八位元音效、重低音、音樂盒、神社鈴鐺等是程式合成的
+
 ## 製作時用到或試過的素材包(都是 CC0)
 - zuujis-cc0/opengameart-sound-effect:150-combat-sound-effects、drawing-with-chalk、gem-collect-sfx
 - zuujis-cc0/opengameart-sound-effect-10:100-cc0-metal-and-wood-sfx、100-cc0-sfx、202-more-sound-effects、30-weird-cc0-sfx、40-cc0-water-splash-slime-sfx、50-cc0-sci-fi-sfx、58-random-sound-effects、60-cc0-sci-fi-sfx、75-cc0-breaking-falling-hit-sfx、80-cc0-creature-sfx、80-cc0-creture-sfx-2、80-cc0-rpg-sfx、baoding-balls、big-scary-troll-sounds、camera、gunshots、haydenwoffle-sfx-dump、misc-sfx-pack、monster-snarls、ogazuhl-sound-effects、sound-effects-for-oh-gully、sound-effects-mini-pack15、sound-effects-pack、sound-effects-pack-2、soundpack-02、soundpack-04、ufo-beam、various-sound-effects-pack-1、water-drops
