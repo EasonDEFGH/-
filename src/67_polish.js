@@ -18,10 +18,11 @@ FX3.fireo = (f, k) => {
   if (q > 30 && t < 0.44) { const E = flE(flN(q), q * 1.02, 0.05, t * 4, f.s), w = 40 * (1 - t / 0.5); flBand(f.x, f.y, E, E.map(v => Math.max(0, v - w)), '#ee5420'); flBand(f.x, f.y, E.map(v => v - w * 0.2), E.map(v => Math.max(0, v - w * 0.75)), '#ffa834'); } tongues(S, FLU.fire);
 };
 // 從天上砸下來的東西:後面拖著會飄的火(冰的是冰光)
-const skyC = {}; function skyTail(l) {
+const skyC = {}, DTC = { strawB: ['#ff8ab4', '#ffd0e0', '#fff'], icecu: ['#6fc8ff', '#c8f2ff', '#fff'], cspk: ['#4ad0f0', '#c8f6ff', '#fff'], hugeC: ['#4ad0f0', '#c8f6ff', '#fff'], drock: ['#b08a5a', '#e0c898', '#fff4dc'], boxB: ['#8a4ae0', '#dcb8ff', '#fff'] }; function skyTail(l) {
+  if (!l.tc && DTC[l.sp]) l.tc = DTC[l.sp];
   const ice = /ic|gsword|lcross/.test(l.sp), w = (ice ? 9 : 19) * l.sc * ART, key = l.tc ? l.tc.join() : ice ? 'i' : 'f', C = skyC[key] || (skyC[key] = l.tc ? [l.tc[0], l.tc[0], l.tc[1], l.tc[2] || '#fff', '#fff'] : ice ? ['#3f93d8', '#6fc8ff', '#c8f2ff', '#fff', '#fff'] : FLU.fire), dx = l.x0 - l.x1, dy = l.y0 - l.y1, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, S = [], n = Q === FXL[0] ? 7 : 12, L = (ice ? 210 : 185) * Math.min(1.4, l.sc) * ART, X0 = l.x * ART + WTX, Y0 = (l.y - l.z - 20 * l.sc) * ART + WTY;
   for (let i = 0; i < n; i++) { const u = i / n, h = hash(i, 5), s = Math.sin(l.t * 34 - i * 1.7 + h * 3), o = (ice ? 0.25 : 0.62) * w * s * (0.25 + u), d = L * u * 0.82, r = w * (1 - u) ** 0.85 * (0.82 + 0.2 * h); S.push(X0 + ux * d - uy * o, Y0 + uy * d + ux * o, r, 1 - u * 0.75, ux * L * 0.3, uy * L * 0.3); }
-  tongues(S, C); if (!ice && chance(0.4)) part(l.x + rand(-14, 14) * l.sc, l.y - l.z - 60 * l.sc, ux * 160 + rand(-50, 50), uy * 160, 0.4, rand(5, 9), pick(['#ffa834', '#ffe88a', '#ee5420']));
+  tongues(S, C); if (!ice && !DTC[l.sp] && chance(0.4)) part(l.x + rand(-14, 14) * l.sc, l.y - l.z - 60 * l.sc, ux * 160 + rand(-50, 50), uy * 160, 0.4, rand(5, 9), pick(['#ffa834', '#ffe88a', '#ee5420']));
 }
 // 大浪:浪頭捲著白色的泡沫往前推,後面是融在一起、會流動的水
 function drawSwell(b) {

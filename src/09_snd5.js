@@ -1,0 +1,5 @@
+// ---------- 第五批聲音(素材在 06_snd5.js):每一段先照原樣可以直接播,怪物、頭目、關卡用的在這裡;角色和技能的在 09_snd6.js ----------
+const SND5 = 'nshk npl npou nfcr ncym njaw nrev nskd nbnc npas nstr nwcl ncrk nbrk njck nwrk nhwl ngrw nrip ndro nflm nwgf nski navl nge1 nge2 nge3 ngsh nmch nmrt nmon ndrA ndrB npgf nbkc nglf nhol nclp ngp1 ngp2 ngpx nhnk nsqk nccn nslw npbl nspr nspt nfox nrap nchg npte nmol ncgo nmct nszl ntof npgu nwnd nblk nbss nscx nstb nbfx nbtr nbgo nbbo nbjk nbdj nplh nlft ndpc nclm nhlg nwfl nfnt nchs norb nskl nlsg nblz nict nsli ndsk nsuz nstm ncnt'.split(' ');
+for (const k of SND5) SFX[k] = () => ply(k, 0.6, 0.97 + Math.random() * 0.06);
+Object.assign(SFX, { npop5() { ply('npl', 0.35, 1.3); }, nbss() { ply('nbss', 0.6); ply('sub', 0.25); }, nstm() { ply('nstm', 0.7); ply('nchg', 0.35, 0.9, 0.1); } });
+Object.assign(GAPS, { nbss: 0.12, nblk: 0.07, nict: 0.08, nge1: 0.09, nge2: 0.09, nge3: 0.09, nfox: 0.14, npgu: 0.07, nstr: 0.07, nszl: 0.12, nwnd: 0.3, nlsg: 0.3, nstm: 0.5, ndro: 0.6, ngsh: 0.1, npou: 0.15, npbl: 0.09, nspr: 0.12, nscx: 0.15, npl: 0.1, ncnt: 0.1 });

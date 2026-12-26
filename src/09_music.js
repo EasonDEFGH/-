@@ -1,5 +1,5 @@
 'use strict';
-// ---------- 音樂:基地一首、12 關各一首,頭目戰是那一關曲子的激烈版。全部由程式合成 ----------
+// ---------- 音樂:基地一首、每一關各一首,頭目戰是那一關曲子的激烈版。全部由程式合成 ----------
 // 旋律一格是半拍:1~7 是音階的音,a~g 高八度,x y z 低一點的 5 6 7,「-」拉長、「.」休息。每段 8 小節,A、B 是每一小節的和聲
 // 一首歌照「前奏 → A → A(加和聲)→ B → A(換樂器)→ 安靜段 → B」走,整輪結束再換調,要好幾分鐘才會完全重複
 const SCL = { maj: [0, 2, 4, 5, 7, 9, 11], min: [0, 2, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10], phr: [0, 1, 3, 5, 7, 8, 10], mix: [0, 2, 4, 5, 7, 9, 10], lyd: [0, 2, 4, 6, 7, 9, 11], har: [0, 2, 3, 5, 7, 8, 11], hij: [0, 1, 4, 5, 7, 8, 10] };
@@ -48,7 +48,7 @@ function mvx(t, n, dur, id, v = 1, bus) { // 彈一個音
   for (const [q, k] of O) { const o = AC.createOscillator(); if (MG.W[w]) o.setPeriodicWave(MG.W[w]); else o.type = w; o.frequency.value = q; if (id === 'flu' && dur > 0.4) { o.frequency.setValueAtTime(q, t + 0.2); for (let i = 1; i < 8 && 0.2 + i * 0.085 < dur; i++) o.frequency.linearRampToValueAtTime(q * (i & 1 ? 1.006 : 0.995), t + 0.2 + i * 0.085); } if (k === 1) o.connect(g); else { const h = AC.createGain(); h.gain.setValueAtTime(k, t); h.gain.exponentialRampToValueAtTime(0.001, t + 0.14 + L * 0.25); o.connect(h); h.connect(g); } o.start(t); o.stop(t + L + 0.08); } g.connect(bus || MG.f);
 }
 function drm(c, t, v) { const dl = Math.max(0, t - AC.currentTime); v *= DVOL; if (c === 'k') tone(150, 46, 0.14, 'sine', 0.36 * v, dl, musGain); else if (c === 's') { noise(0.11, 0.13 * v, 2300, dl, 'bandpass', musGain); tone(210, 120, 0.07, 'triangle', 0.1 * v, dl, musGain); } else if (c === 'h') noise(0.03, 0.06 * v, 7500, dl, 'highpass', musGain); else if (c === 'r') tone(860, 700, 0.035, 'triangle', 0.07 * v, dl, musGain); else tone(c === 't' ? 150 : c, (c === 't' ? 150 : c) * 0.62, 0.16, 'sine', 0.24 * v, dl, musGain); }
-const songId = () => { if (musName === 'base' || !G.run) return 'base'; const R = G.run; return (musName === 'boss' ? 'boss' : 'fight') + (R.endless ? Math.floor(R.t / 100) % 12 : R.stage); };
+const songId = () => { if (musName === 'base' || !G.run) return 'base'; const R = G.run; return (musName === 'boss' ? 'boss' : 'fight') + (R.endless ? Math.floor(R.t / 100) % SONGS.length : R.stage); };
 const DEG = c => c >= '1' && c <= '7' ? +c - 1 : c >= 'a' && c <= 'g' ? c.charCodeAt(0) - 90 : 'xyz'.includes(c) ? 'xyz'.indexOf(c) - 3 : null;
 function musBar() { // 每小節開始:現在是哪一段、什麼和聲
   const f = musKey.replace(/\d+$/, ''), S = f === 'base' ? SONGB : SONGS[+musKey.slice(f.length)], F = FORM[f], tot = F.reduce((a, s) => a + s[6], 0), n = musStep / 16, cyc = Math.floor(n / tot); let b = n % tot, i = 0; while (b >= F[i][6]) b -= F[i++][6]; const s = F[i], B = s[0] === 'b', C = B ? S.B : S.A, calm = f === 'fight' && typeof calmRun === 'function' && calmRun();
