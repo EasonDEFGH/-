@@ -66,12 +66,21 @@ const SLP = { // [白, 淡, 中, 深]
   purple: ['#fff', '#ead2ff', '#b070ff', '#6a35c8'], pink: ['#fff', '#ffd6e8', '#ff8ab8', '#e0457e'], red: ['#fff', '#ffc4b8', '#ff5a5a', '#c01c3a'], mint: ['#fff', '#d0fff0', '#4ae8c0', '#1a9a90'], steel: ['#fff', '#e4eefc', '#9cb8e0', '#5474b0'] };
 const SLW = { bat: 'gold', pan: 'fire', hammer: 'gold', spear: 'steel', pencil: 'gold', chainsaw: 'red', saber: 'mint', popsicle: 'ice', torch: 'fire', nunchuck: 'gold', fish: 'mint', axe: 'red', glove: 'red', trident: 'gold', umbrella: 'purple', candycane: 'pink', mop: 'ice', broom: 'gold', cactus: 'green', flail: 'steel', tclaw: 'fire', racket: 'green', lance: 'steel', pickaxe: 'gold', scythe: 'purple', palm: 'fire', wrench: 'gold', scis: 'pink', dhand: 'green', vclaw: 'red', staff: 'gold' };
 for (const k in WPN) WPN[k].sl = WPN[k].sl || SLW[WPN[k].art || k] || 'blue';
-const PLR = []; function ppoly(P, c) { // 硬邊的多邊形(低解析度像素座標),一列一列填
+const PLS = 64; let PLC = new Uint8Array(400), PLX = new Float64Array(400 * PLS); function ppoly(P, c) { // 硬邊的多邊形(低解析度像素座標),一列一列填
   let a = 1e9, b = -1e9; for (let i = 1; i < P.length; i += 2) { if (P[i] < a) a = P[i]; if (P[i] > b) b = P[i]; } a = Math.max(0, Math.ceil(a - 0.5)); b = Math.min(X.canvas.height - 1, Math.floor(b - 0.5)); if (b < a) return;
   if (P.length === 8) { const v = EQ(P[0], P[2]) && EQ(P[4], P[6]) && EQ(P[3], P[5]) && EQ(P[7], P[1]), h = EQ(P[1], P[3]) && EQ(P[5], P[7]) && EQ(P[2], P[4]) && EQ(P[6], P[0]); if (v || h) { const l = Math.round(Math.min(P[0], P[4])), r = Math.round(Math.max(P[0], P[4])); X.fillStyle = c; X.fillRect(l, a, Math.max(1, r - l), b - a + 1); return; } } // 正的長方形:一次畫完
-  for (let y = a; y <= b; y++) (PLR[y - a] || (PLR[y - a] = [])).length = 0;
-  for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { let x0 = P[j], y0 = P[j + 1], x1 = P[i], y1 = P[i + 1]; if (y0 > y1) { const q = x0, w = y0; x0 = x1; y0 = y1; x1 = q; y1 = w; } const m = (x1 - x0) / (y1 - y0 || 1); for (let y = Math.max(a, Math.ceil(y0 - 0.5)), e = Math.min(b + 1, Math.ceil(y1 - 0.5)); y < e; y++) PLR[y - a].push(x0 + (y + 0.5 - y0) * m); }
-  X.fillStyle = c; for (let y = a; y <= b; y++) { const r = PLR[y - a]; if (r.length > 2) r.sort((p, q) => p - q); else if (r[0] > r[1]) { const q = r[0]; r[0] = r[1]; r[1] = q; } for (let i = 1; i < r.length; i += 2) { const x = Math.round(r[i - 1]); X.fillRect(x, y, Math.max(1, Math.round(r[i]) - x), 1); } }
+  const N = b - a + 1; if (N > PLC.length) { PLC = new Uint8Array(N + 64); PLX = new Float64Array((N + 64) * PLS); } PLC.fill(0, 0, N);
+  for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { let x0 = P[j], y0 = P[j + 1], x1 = P[i], y1 = P[i + 1]; if (y0 > y1) { const q = x0, w = y0; x0 = x1; y0 = y1; x1 = q; y1 = w; } const m = (x1 - x0) / (y1 - y0 || 1); for (let y = Math.max(a, Math.ceil(y0 - 0.5)), e = Math.min(b + 1, Math.ceil(y1 - 0.5)); y < e; y++) { const k = y - a, q = PLC[k]; if (q < PLS) { PLX[k * PLS + q] = x0 + (y + 0.5 - y0) * m; PLC[k] = q + 1; } } }
+  X.fillStyle = c; const wb = X === WB, W = wb ? WB.w : 0, u = WB.u, col = WB.col < 0 ? 0 : WB.col, at = WB.atop; let lo = 1e9, hi = -1, rx = 0, rw = 0, ry = 0, rh = 0; // wb:直接寫進記憶體。畫布:上下一樣寬的幾列合成一次畫
+  for (let y = a; y <= b; y++) {
+    const o = (y - a) * PLS, n = PLC[y - a]; if (n > 2) for (let i = o + 1; i < o + n; i++) { const v = PLX[i]; let q = i - 1; while (q >= o && PLX[q] > v) { PLX[q + 1] = PLX[q]; q--; } PLX[q + 1] = v; } else if (n === 2 && PLX[o] > PLX[o + 1]) { const q = PLX[o]; PLX[o] = PLX[o + 1]; PLX[o + 1] = q; }
+    for (let i = o + 1; i < o + n; i += 2) {
+      const x = Math.round(PLX[i - 1]), w = Math.max(1, Math.round(PLX[i]) - x);
+      if (!wb) { if (rh && x === rx && w === rw && y === ry + rh) { rh++; continue; } if (rh) X.fillRect(rx, ry, rw, rh); rx = x; rw = w; ry = y; rh = 1; continue; }
+      const l = x < 0 ? 0 : x, r = x + w > W ? W : x + w; if (l >= r) continue; if (l < lo) lo = l; if (r > hi) hi = r; const p = y * W; if (at) { for (let q = p + l; q < p + r; q++) if (u[q]) u[q] = col; } else if (r - l > 40) u.fill(col, p + l, p + r); else for (let q = p + l; q < p + r; q++) u[q] = col;
+    }
+  }
+  if (rh) X.fillRect(rx, ry, rw, rh); if (hi >= 0) { if (lo < WB.x0) WB.x0 = lo; if (hi > WB.x1) WB.x1 = hi; if (a < WB.y0) WB.y0 = a; if (b + 1 > WB.y1) WB.y1 = b + 1; }
 }
 // 一條細絲:c 離外緣多深(0~1)、w 多寬、st 從尾巴的哪裡開始;pt=1 兩頭都尖
 function strand(cx, cy, R, Th, h, s, L, st, c, w, col, pt) {
@@ -102,10 +111,13 @@ const WB = { c: null, g: null, im: null, u: null, w: 0, h: 0, x0: 0, y0: 0, x1: 
   fillRect(x, y, w, h) { let a = x, b = y, c = x + w, d = y + h; const W = this.w, u = this.u, q = this.col < 0 ? 0 : this.col; if (a < 0) a = 0; if (b < 0) b = 0; if (c > W) c = W; if (d > this.h) d = this.h; if (a >= c || b >= d) return; if (a < this.x0) this.x0 = a; if (b < this.y0) this.y0 = b; if (c > this.x1) this.x1 = c; if (d > this.y1) this.y1 = d;
     if (this.atop) { for (let j = b; j < d; j++) for (let i = j * W + a, e = j * W + c; i < e; i++) if (u[i]) u[i] = q; } else if (c - a > 12) for (let j = b; j < d; j++) u.fill(q, j * W + a, j * W + c); else for (let j = b; j < d; j++) for (let i = j * W + a, e = j * W + c; i < e; i++) u[i] = q; } };
 const WBC = { clear: -1 }, wbHex = v => { if (v.length === 4) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]; const n = parseInt(v.slice(1), 16); return (0xff000000 | (n & 255) << 16 | n & 0xff00 | n >> 16) >>> 0; };
+// 只把有畫到的那一小塊交給顯示卡:用大小剛好的小畫布輪流貼,不必每次都重傳整張
+const WBP = new Map(), wbUp = v => v <= 32 ? 32 : v <= 64 ? 64 : v <= 96 ? 96 : v <= 128 ? 128 : v <= 192 ? 192 : Math.ceil(v / 128) * 128;
+function wbCan(w, h) { const a = wbUp(w), b = wbUp(h), k = a * 8192 + b; let L = WBP.get(k); if (!L) { if (WBP.size > 40) { for (const o of WBP.values()) for (const q of o) q.c.width = q.c.height = 0; WBP.clear(); } WBP.set(k, L = []); L.i = 0; } L.i = (L.i + 1) % (a * b > 40000 ? 2 : 4); let B = L[L.i] || L[0]; if (L.length < (a * b > 40000 ? 2 : 4)) { const c = document.createElement('canvas'); c.width = a; c.height = b; L.push(B = { c, g: c.getContext('2d', { willReadFrequently: true }) }); } return B; }
 function wbuf(al, fn) { // fn 裡的 pel、pline、ppoly 都會塗在記憶體裡,最後用透明度 al 貼上
-  if (al <= 0.01) return; if (X === WB) { fn(); return; } const sx = X, W = sx.canvas.width, H = sx.canvas.height; if (WB.w !== W || WB.h !== H) { WB.c = WB.c || document.createElement('canvas'); WB.c.width = WB.w = W; WB.c.height = WB.h = H; WB.canvas = { width: W, height: H }; WB.g = WB.c.getContext('2d', { willReadFrequently: true }); WB.im = WB.g.createImageData(W, H); WB.u = new Uint32Array(WB.im.data.buffer); }
+  if (al <= 0.01) return; if (X === WB) { fn(); return; } const sx = X, W = sx.canvas.width, H = sx.canvas.height; if (WB.w !== W || WB.h !== H) { WB.w = W; WB.h = H; WB.canvas = { width: W, height: H }; WB.im = new ImageData(W, H); WB.u = new Uint32Array(WB.im.data.buffer); }
   WB.x0 = W; WB.y0 = H; WB.x1 = WB.y1 = 0; WB.atop = 0; X = WB; try { fn(); } finally { X = sx; } const x = WB.x0, y = WB.y0, w = WB.x1 - x, h = WB.y1 - y; if (w <= 0 || h <= 0) return;
-  WB.g.putImageData(WB.im, 0, 0, x, y, w, h); wPix(); X.globalAlpha = Math.min(1, al); X.drawImage(WB.c, x, y, w, h, x, y, w, h); X.globalAlpha = 1; wBase(); for (let j = y; j < y + h; j++) WB.u.fill(0, j * W + x, j * W + x + w);
+  const B = wbCan(w, h); B.g.putImageData(WB.im, -x, -y, x, y, w, h); wPix(); X.globalAlpha = Math.min(1, al); X.drawImage(B.c, 0, 0, w, h, x, y, w, h); X.globalAlpha = 1; wBase(); for (let j = y; j < y + h; j++) WB.u.fill(0, j * W + x, j * W + x + w);
 }
 function washed(x, y, hole, al, t, fn) { // fn 畫的水中間挖空 hole 那麼大,再淡淡貼上去:水往外流走的樣子
   wbuf(al, () => { fn(); if (hole < 6) return; const E = flE(flN(hole), hole, 0.2, t * 1.8, 3); WB.atop = 1; flBand(x, y, E.map(v => v * 1.12 + 4), null, '#8fdcff'); flBand(x, y, E.map(v => v + 8), null, '#e8faff'); WB.atop = 0; flBand(x, y, E, null, 'clear'); });

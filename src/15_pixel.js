@@ -95,14 +95,15 @@ const arcIn = R => ARCS[R] || (ARCS[R] = Array.from({ length: R }, (_, i) => R -
 // 傷害數字用的像素字
 const DIG = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100110010001000011111', 3: '11110000010000101110000010000111110', 4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '01110100001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010000101110', '+': '00000001000010011111001000010000000', '-': '00000000000000011111000000000000000', '.': '00000000000000000000000000110001100' };
 const digC = new Map();
-function digits(str, c, big) { // 每個字 5×7 點,加一圈黑邊
+function digits(str, c) { // 每個字 5×7 點,加一圈黑邊。一個字一張,不用每個新數字都改到大圖集
   const key = str + c; let s = digC.get(key); if (s) return s; s = SPA.put(str.length * 6 + 1, 9, (g, ax, ay) => {
   for (const o of [1, 0]) { g.fillStyle = o ? OUT : c; for (let i = 0; i < str.length; i++) { const d = DIG[str[i]]; for (let k = 0; k < 35; k++) if (d[k] === '1') { const x = ax + i * 6 + k % 5 + 1, y = ay + (k / 5 | 0) + 1; if (o) g.fillRect(x - 1, y - 1, 3, 3); else g.fillRect(x, y, 1, 1); } } }
   }); digC.set(key, s); return s;
 }
-function drawNum(n) { if (/^[\d+\-.]+$/.test(n.s)) { const c = digits(n.s, n.c), k = n.big && n.t > 0.58 ? 2 : 1; wPix(); X.drawImage(c.c, c.x, c.y, c.w, 9, Math.round(n.x * ART + WTX - c.w * k / 2), Math.round(n.y * ART + WTY - 4.5 * k), c.w * k, 9 * k); wBase(); return true; } return false; }
+function drawNum(n) { if (/^[\d+\-.]+$/.test(n.s)) { const L = n.s.length, k = n.big && n.t > 0.58 ? 2 : 1, x = Math.round(n.x * ART + WTX - (L * 6 + 1) * k / 2), y = Math.round(n.y * ART + WTY - 4.5 * k); wPix(); for (let i = 0; i < L; i++) { const c = digits(n.s[i], n.c); X.drawImage(c.c, c.x, c.y, 7, 9, x + i * 6 * k, y, 7 * k, 9 * k); } wBase(); return true; } return false; }
 
 // ---------- pixelfx 特效:開場時分批算好,之後只要貼圖 ----------
+const PFXM = new Map(); for (const L of [PFX.LIST, PFX.MORE]) for (const k in L) if (!PFXM.has(L[k][0])) PFXM.set(L[k][0], k);
 const FXC = {}, FXOWN = {}; for (const k of ['hole', 'puddle', 'dark', 'potion', 'geyser', 'root', 'inkc', 'nova', 'frost']) delete PFX.LIST[k]; { const m = PFX.LIST.strike[0]; PFX.LIST.strike = [m, {}, 0.73, 1.23, 24]; PFX.LIST.strike2 = [m, { seed: 11 }, 0.73, 1.23, 24]; const L = PFX.LIST; L.slam = [L.slam[0], { reach: 50 }, 0, 0.65, 20]; L.slamL = [L.slamL[0], { reach: 92, seed: 9 }, 0, 0.75, 20]; L.poof = [L.poof[0], {}, 0, 0.5, 20]; L.crit = [L.crit[0], {}, 0, 0.5, 20]; } let fxJobs = Object.keys(PFX.LIST), fxJ = null; // FXOWN:專用特效各自的圖集,換角色時可以整個釋放
 const FXHERO = { magician: ['confetti', 'hearts'], rocker: ['disco', 'notes'], engineer: ['cog'], samurai: ['xslash'], miner: ['gold'], pirate: ['lock'], painter: ['rainbow'], icecream: ['snowf'], tamer: ['leaf'], photo: ['sun', 'emoji'], reaper: ['reap', 'souls'] }, FXBOSS = { zking: ['hand'], pking: ['wail'], frost: ['icecry'], kraken: ['tent', 'whirl', 'inkc'], cake: ['confetti'], mecha: ['lock', 'emp'], pharaoh: ['gold'], flora: ['leaf'], roc: ['feather'], overlord: ['emp'], kyubi: ['spirit', 'bless'], trex: ['stunx'], golem: ['icrys'], bobak: ['confetti'], jack: ['poppr'], djking: ['disco'] }; let fxSt = -1;
 function needFx(stage = fxSt) { fxSt = stage; // 準備這一場會用到的特效,用不到的釋放掉
@@ -111,13 +112,53 @@ function needFx(stage = fxSt) { fxSt = stage; // 準備這一場會用到的特�
   for (const k in FXOWN) if (!want.has(k)) { for (const q of FXOWN[k].pages) q.c.width = q.c.height = 0; delete FXOWN[k]; delete FXC[k]; if (fxJ && fxJ.k === k) fxJ = null; }
   fxJobs = fxJobs.filter(k => PFX.LIST[k] || want.has(k)); for (const k of want) if (!FXC[k] && !fxJobs.includes(k)) fxJobs.push(k); if (G.fx.length) G.fx = G.fx.filter(f => f.k !== 'pfx' || FXC[f.key]);
 }
-function bakeFx(ms) {
+function fxNew(k, m, o, t0, t1, fps, loop, keep) { const [w, h] = m.meta.size, [ox, oy] = m.meta.origin; return { k, w, h, ox, oy, fps, loop, keep: keep || 0, wait: t0, n: Math.round((t1 - t0) * fps), f: PFX.createFrame(w, h), u: new ImageData(w, h), fx: PFX.createFx(m, Object.assign({ x: ox, y: oy }, o)), fr: [] }; }
+function fxPaint(J) { J.fx.update(1 / J.fps); PFX.clearFrame(J.f); J.fx.draw(J.f); PFX.composite(J.f, J.u.data, null); if (TINTK[J.k]) fireTint(J.u.data, BMP[TINTK[J.k]]); }
+function fxSpin(J) { const d = Math.min(0.1, J.wait); J.fx.update(d); J.wait -= d; if (J.wait < 1e-6) J.wait = 0; }
+const fxTwin = k => BOOMK[k] === 1 || k === 'slam'; // 這幾個另外多一組藍色的
+function fxSet(J) { FXC[J.k] = { fr: J.fr, fps: J.fps, loop: J.loop, T: J.n / J.fps }; if (J.tb) { FXC[J.k + '_b'] = Object.assign({}, FXC[J.k], { fr: J.tb }); } fxJobs = fxJobs.filter(k => k !== J.k); }
+function bakeFx(ms) { // 直接在這裡算(背景計算不能用的時候)
   const end = performance.now() + ms;
   while (fxJobs.length && performance.now() < end) {
-    if (!fxJ) { const k = fxJobs[0], [m, o, t0, t1, fps, loop, keep] = PFX.LIST[k] || PFX.MORE[k], [w, h] = m.meta.size, [ox, oy] = m.meta.origin; fxJ = { k, w, h, ox, oy, fps, loop, keep: keep || 0, wait: t0, n: Math.round((t1 - t0) * fps), f: PFX.createFrame(w, h), u: new ImageData(w, h), fx: PFX.createFx(m, Object.assign({ x: ox, y: oy }, o)), fr: [] }; if (PFX.MORE[k]) fxJ.at = FXOWN[k] = atlas(512, 0); }
-    const J = fxJ; if (J.wait > 0) { const d = Math.min(0.1, J.wait); J.fx.update(d); J.wait -= d; if (J.wait < 1e-6) J.wait = 0; continue; }
-    J.fx.update(1 / J.fps); PFX.clearFrame(J.f); J.fx.draw(J.f); PFX.composite(J.f, J.u.data, null); if (TINTK[J.k]) fireTint(J.u.data, BMP[TINTK[J.k]]); J.fr.push(cropFx(J)); if (BOOMK[J.k] === 1 || J.k === 'slam') boomTint(J);
-    if (J.fr.length >= J.n) { FXC[J.k] = { fr: J.fr, fps: J.fps, loop: J.loop, T: J.n / J.fps }; if (J.tb) { FXC[J.k + '_b'] = Object.assign({}, FXC[J.k], { fr: J.tb }); } fxJobs.shift(); fxJ = null; }
+    if (!fxJ || !fxJobs.includes(fxJ.k)) { const k = fxJobs[0]; fxJ = fxNew(k, ...(PFX.LIST[k] || PFX.MORE[k])); if (PFX.MORE[k]) fxJ.at = FXOWN[k] = atlas(512, 0); }
+    const J = fxJ; if (J.wait > 0) { fxSpin(J); continue; }
+    fxPaint(J); J.fr.push(cropFx(J)); if (fxTwin(J.k)) boomTint(J);
+    if (J.fr.length >= J.n) { fxSet(J); fxJ = null; }
+  }
+}
+// 背景計算:特效圖在另一條線上算,完全不佔遊戲的時間。算好一整組才拿來貼
+let fxWk = null, fxOff = 0, fxIdle = 0, fxOdd = 0; const fxFly = new Set(), fxIn = [];
+function fxWorkerMain() { // 這一段在背景跑
+  onmessage = e => {
+    const [k, src, spec] = e.data, J = fxNew(k, (PFX.LIST[src] || PFX.MORE[src])[0], ...spec), out = [], tr = []; while (J.wait > 0) fxSpin(J);
+    for (let i = 0; i < J.n; i++) {
+      fxPaint(J); const b = cleanFx(J); if (!b) { out.push(null); continue; } const [x0, y0, x1, y1] = b, W = x1 - x0 + 1, H = y1 - y0 + 1, D = J.u.data, a = new Uint8ClampedArray(W * H * 4); let z = null;
+      for (let y = 0; y < H; y++) a.set(D.subarray(((y + y0) * J.w + x0) * 4, ((y + y0) * J.w + x1 + 1) * 4), y * W * 4); tr.push(a.buffer);
+      if (fxTwin(k)) { z = a.slice(); for (let i = 0; i < z.length; i += 4) { const r = z[i]; z[i] = z[i + 2]; z[i + 2] = r; } tr.push(z.buffer); for (let i = 0; i < D.length; i += 4) if (D[i + 3]) { const r = D[i]; D[i] = D[i + 2]; D[i + 2] = r; } }
+      out.push([W, H, x0 - J.ox, y0 - J.oy, a, z]);
+    }
+    postMessage([k, out, J.n, J.fps, J.loop], tr);
+  };
+}
+function fxStart() {
+  try {
+    const T = [...document.scripts].map(s => s.textContent).find(t => t.includes('// ===== 05_' + 'pixelfx.js =====')); if (!T || typeof Worker === 'undefined') throw 0;
+    const a = T.indexOf('// ===== 05_' + 'pixelfx.js ====='), b = T.indexOf('// ===== 06_', a), C = { INK, HAZE, GOLDK, PUFC, BOLTK, PISC, DUSTK, BOOMK, TINTK, BMP, CLEAN_OFF };
+    const code = T.slice(a, b) + '\n' + Object.keys(C).map(k => 'const ' + k + '=' + JSON.stringify(C[k]) + ';').join('') + 'const RECOL={' + Object.keys(RECOL).map(k => k + ':' + RECOL[k]).join(',') + '};const fxTwin=' + fxTwin + ';' + [fxNew, fxPaint, fxSpin, cleanFx, fireTint, fxWorkerMain].join('\n') + ';fxWorkerMain();';
+    const u = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); fxWk = new Worker(u); setTimeout(() => URL.revokeObjectURL(u), 9000);
+    fxWk.onmessage = e => { fxIdle = 0; const [k, L, n, fps, loop] = e.data; fxFly.delete(k); if (fxJobs.includes(k)) fxIn.push({ k, L, n, fps, loop, fr: [], tb: fxTwin(k) ? [] : null, at: PFX.MORE[k] ? atlas(512, 0) : null }); }; fxWk.onerror = e => { e.preventDefault && e.preventDefault(); fxStop(); };
+  } catch (e) { fxStop(); }
+}
+function fxStop() { fxOff = 1; if (fxWk) fxWk.terminate(); fxWk = null; fxFly.clear(); }
+function fxTick(raw, play) { // 每一格叫一次
+  if (!fxOff && !fxWk) fxStart(); if (fxOff) { if (!play) bakeFx(9); else if (raw < 0.021 || (fxOdd ^= 1)) bakeFx(raw < 0.021 ? 3 : 1); return; }
+  if (fxFly.size && !fxIn.length && (fxIdle += Math.min(raw, 0.1)) > 12) { fxStop(); return; }
+  for (const k of fxJobs) { if (fxFly.size > 1) break; if (fxFly.has(k) || fxIn.some(q => q.k === k)) continue; const S = PFX.LIST[k] || PFX.MORE[k]; try { fxWk.postMessage([k, PFXM.get(S[0]), S.slice(1)]); fxFly.add(k); } catch (e) { fxStop(); return; } }
+  const end = performance.now() + (play ? 1.5 : 6), pu = (A, a, W, H, x, y) => { const p = A.put(W, H, (g, X, Y) => g.putImageData(new ImageData(a, W, H), X, Y)); return { c: p.c, sx: p.x, sy: p.y, w: W, h: H, x, y }; };
+  while (fxIn.length && performance.now() < end) {
+    const J = fxIn[0]; if (!fxJobs.includes(J.k)) { fxIn.shift(); continue; } const q = J.L[J.fr.length], A = J.at || FXA;
+    if (q) { const [W, H, x, y, a, z] = q; J.fr.push(pu(A, a, W, H, x, y)); if (J.tb) J.tb.push(z && pu(FXA, z, W, H, x, y)); } else { J.fr.push(null); if (J.tb) J.tb.push(null); }
+    if (J.fr.length >= J.n) { if (J.at) FXOWN[J.k] = J.at; fxSet(J); fxIn.shift(); }
   }
 }
 let CLEAN_OFF = 0; const HAZE = { cshield: 40, dshield: 60, tractor: 60, rise: 205, bloom: 215, mana: 210, fring: 215, claw: 205, rune: 210, sfall: 180, beam2: 190, beam3: 190, beam4: 190, beam5: 190, sun: 200, holyp: 120, magic: 170, stars: 190 }; // 半透明的霧、灰灰的煙都清掉,只留下銳利的像素
@@ -137,10 +178,11 @@ function boomTint(J) { // 紅藍對調就是藍色的火
   const d = J.u.data, f = J.fr[J.fr.length - 1]; if (!J.tb) J.tb = []; if (!f) { J.tb.push(null); return; } const x0 = f.x + J.ox, y0 = f.y + J.oy;
   for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const r = d[i]; d[i] = d[i + 2]; d[i + 2] = r; } const p = FXA.put(f.w, f.h, (g, x, y) => g.putImageData(J.u, x - x0, y - y0, x0, y0, f.w, f.h)); J.tb.push(Object.assign({}, f, { c: p.c, sx: p.x, sy: p.y }));
 }
-function cropFx(J) {
+function cleanFx(J) { // 清掉霧和灰煙、換顏色,回傳有圖的範圍
   const { w, h, oy, keep } = J, d = J.u.data; let x0 = w, y0 = h, x1 = -1, y1 = -1; const top = keep ? Math.max(0, oy - keep) : 0;
   for (let y = 0, j = 3; y < h; y++) for (let x = 0; x < w; x++, j += 4) { if (y < top) d[j] = 0; else if (keep && y < top + 30) d[j] *= Math.ceil((y - top + 1) / 6) / 5; if (d[j] < 14 || INK[J.k] && d[j - 3] + d[j - 2] + d[j - 1] < 110) { d[j] = 0; continue; } if (BOOMK[J.k]) { const mx = Math.max(d[j - 3], d[j - 2], d[j - 1]), mn = Math.min(d[j - 3], d[j - 2], d[j - 1]); if (mx < 215 && mx - mn < (mx > 62 ? 60 : 30)) { d[j] *= TINTK[J.k] === 'snow' ? 0 : 0.42; if (d[j] < 14) { d[j] = 0; continue; } for (let q = 1; q < 4; q++) d[j - q] += (238 - d[j - q]) * 0.55; } } else if (GOLDK[J.k]) { const mx = Math.max(d[j - 3], d[j - 2], d[j - 1]); if (d[j] < 116 || d[j - 3] < 150 || d[j - 1] > d[j - 3] + 6 || mx < 240 && mx - Math.min(d[j - 3], d[j - 2], d[j - 1]) < 70) { d[j] = 0; continue; } if (d[j] < 250) { d[j] = (d[j] - 104) * 1.7; if (d[j] < 14) { d[j] = 0; continue; } } } else if (J.k === 'poof') { if (d[j] < 170) { d[j] = 0; continue; } const mx = Math.max(d[j - 3], d[j - 2], d[j - 1]); if (mx - Math.min(d[j - 3], d[j - 2], d[j - 1]) < 60) { const c = PUFC[mx > 232 ? 0 : mx > 200 ? 1 : mx > 165 ? 2 : 3]; d[j - 3] = c[0]; d[j - 2] = c[1]; d[j - 1] = c[2]; } d[j] = 255; } else if (BOLTK[J.k]) { const r = d[j - 3], b = d[j - 1], mx = Math.max(r, d[j - 2], b); if (d[j] < 116 || mx < 120 || r > b + 30 && mx < 215 || mx - Math.min(r, d[j - 2], b) < 60 && mx < 200) { d[j] = 0; continue; } if (d[j] < 250) { d[j] = (d[j] - 104) * 1.7; if (d[j] < 14) { d[j] = 0; continue; } } } else if (DUSTK[J.k]) { const mx = Math.max(d[j - 3], d[j - 2], d[j - 1]), mn = Math.min(d[j - 3], d[j - 2], d[j - 1]); if (d[j] < 200 || (J.k === 'frog' ? mx - mn < 46 && mx > 66 && mx < 215 : Math.abs(x - J.ox) > 22 && y > oy - 46 && (mx < 190 || mx - mn < 60))) { d[j] = 0; continue; } d[j] = 255; if (J.k === 'piston' && mx - mn < 34) { const v = Math.min(1, (d[j - 2] * 1.25 + 26) / 255), c = v < 0.3 ? 0 : v < 0.55 ? 1 : v < 0.78 ? 2 : 3; d[j - 3] = PISC[c][0]; d[j - 2] = PISC[c][1]; d[j - 1] = PISC[c][2]; } } else if (!CLEAN_OFF) { const a = d[j], r = d[j - 3], g = d[j - 2], b = d[j - 1], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (a < (HAZE[J.k] || 140) || (a < 246 ? mx < 175 : J.k === 'pillar' && mx < 130) && mx - mn < 74) { d[j] = 0; continue; } d[j] = Math.min(255, a * 1.4); if (J.k === 'worm' && mx < 130) { d[j - 3] = 34 + r * 0.9; d[j - 2] = 20 + g * 0.8; d[j - 1] = 92 + b * 0.9; } } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return null; const rc = RECOL[J.k]; if (rc) for (let y = y0; y <= y1; y++) for (let x = x0, i = (y * w + x0) * 4; x <= x1; x++, i += 4) if (d[i + 3]) rc(d, i); const W = x1 - x0 + 1, H = y1 - y0 + 1, p = (J.at || FXA).put(W, H, (g, x, y) => g.putImageData(J.u, x - x0, y - y0, x0, y0, W, H)); return { c: p.c, sx: p.x, sy: p.y, w: W, h: H, x: x0 - J.ox, y: y0 - J.oy };
+  if (x1 < 0) return null; const rc = RECOL[J.k]; if (rc) for (let y = y0; y <= y1; y++) for (let x = x0, i = (y * w + x0) * 4; x <= x1; x++, i += 4) if (d[i + 3]) rc(d, i); return [x0, y0, x1, y1];
 }
+function cropFx(J) { const b = cleanFx(J); if (!b) return null; const [x0, y0, x1, y1] = b, W = x1 - x0 + 1, H = y1 - y0 + 1, p = (J.at || FXA).put(W, H, (g, x, y) => g.putImageData(J.u, x - x0, y - y0, x0, y0, W, H)); return { c: p.c, sx: p.x, sy: p.y, w: W, h: H, x: x0 - J.ox, y: y0 - J.oy }; }
 function fxDraw(key, x, y, t, sc = 1, fl = 0) { const F = FXC[key]; if (!F) return false; let i = Math.floor(t * F.fps); if (F.loop) i %= F.fr.length; const f = F.fr[i]; if (f && fl) { X.setTransform(-1, 0, 0, 1, Math.round(x * ART + WTX), 0); X.drawImage(f.c, f.sx, f.sy, f.w, f.h, Math.round(f.x * sc), Math.round(y * ART + WTY + f.y * sc), Math.round(f.w * sc), Math.round(f.h * sc)); wBase(); } else if (f) { wPix(); X.drawImage(f.c, f.sx, f.sy, f.w, f.h, Math.round(x * ART + WTX + f.x * sc), Math.round(y * ART + WTY + f.y * sc), Math.round(f.w * sc), Math.round(f.h * sc)); wBase(); } return true; }
 function pfx(key, x, y, sc = 1, T = 0, fl = 0) { if (PFXN[key]) { PFXN[key](x, y, sc, fl); return true; } const F = FXC[key]; if (!F) return false; if (Q === FXL[0] && !OWNA && !UC && G.fx.length > (key === 'boomS' ? 30 : 55)) return true; fxAdd({ k: 'pfx', key, x, y, sc, fl, T: Math.min(T || F.T, Q === FXL[0] ? F.T * 0.6 : F.T) }); return true; }
