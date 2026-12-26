@@ -8,7 +8,7 @@ function hotkeys() {
   if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB) openUI('bag', { p: ui.hero });
 }
 function frame(ts) {
-  requestAnimationFrame(frame); const raw = Math.min(1, (ts - lastT) / 1000 || 0); lastT = ts;
+  requestAnimationFrame(frame); const raw = clamp((ts - lastT) / 1000 || 0, 0, 1); lastT = ts;
   try { tick(raw); if (errN > 0) errN -= 0.02; } catch (e) { crashed(e); }
 }
 // 萬一出錯:把畫面狀態救回來繼續玩;一直錯就先存檔回基地,不會整個卡死
