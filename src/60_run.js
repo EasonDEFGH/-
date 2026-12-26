@@ -122,23 +122,23 @@ let FRN = 0; // 畫到第幾格:有些特效一格只要貼一次
 function renderWorld() {
   const c = G.cam, m = G.map, z = c.z * (1 + (c.pz || 0)), sx = c.sh ? rand(-c.sh, c.sh) : 0, sy = c.sh ? rand(-c.sh, c.sh) : 0, main = X, aw = VW / z * ART, ah = VH / z * ART, W = Math.ceil(aw) + 2, H = Math.ceil(ah) + 2;
   if (WC.width < W || WC.height < H) { WC.width = Math.max(W, Math.ceil(VW / 0.78 * ART) + 2); WC.height = Math.max(H, Math.ceil(VH / 0.78 * ART) + 2); }
-  const fx = c.x * ART - aw / 2 - sx * ART, fy = c.y * ART - ah / 2 - sy * ART, ox = Math.floor(fx), oy = Math.floor(fy); WTX = -ox; WTY = -oy; X = WX; WM = true; TXQ.length = 0; FRN++;
+  const fx = c.x * ART - aw / 2 - sx * ART, fy = c.y * ART - ah / 2 - sy * ART, ox = Math.floor(fx), oy = Math.floor(fy); WTX = -ox; WTY = -oy; X = WX; WM = true; TXQ.length = 0; FRN++; wbFrame();
   wPix(); X.imageSmoothingEnabled = false; X.globalAlpha = 1; X.fillStyle = TART[m.th.deco].bg; X.fillRect(0, 0, W, H); wBase();
   const L = c.x - VW / 2 / z - 20, R = c.x + VW / 2 / z + 20, T = c.y - VH / 2 / z - 20, B = c.y + VH / 2 / z + 20, S = CH * TILE, vis = (o, p = 90) => o.x > L - p && o.x < R + p && o.y > T - p && o.y < B + p + 60;
   for (let y = Math.floor(T / S); y <= Math.floor(B / S); y++) for (let x = Math.floor(L / S); x <= Math.floor(R / S); x++) { const q = chunk(m, x, y); wPix(); X.drawImage(q, x * S * ART + WTX, y * S * ART + WTY); wBase(); }
   prewarm(m, Math.floor(L / S), Math.floor(R / S), Math.floor(T / S), Math.floor(B / S));
   dramaDark(W, H); X.lineJoin = 'round'; X.lineCap = 'round'; const D = [];
   for (const o of G.props) { if (!vis(o, 160)) continue; if (o.flat || o.k in TRAPS) { const s = prop(o.k === 'spikes' ? (o.up ? 'spikes1' : 'spikes0') : o.up && ART_P[o.k + '1'] ? o.k + '1' : o.k); if (o.k === 'spikes' && !o.up && o.t % 3.2 > 1.6) { prect(o.x - 28, o.y - 32, 56, 34, 'rgba(255,60,60,.28)'); } if (TRAPS[o.k] && !o.up && o.t % 3.2 > 1.6) ds(glow(TRAPS[o.k], 32), o.x, o.y - 16); ds(s, o.x, o.y, 1, o.sq > 0 ? 0.6 + Math.abs(0.3 - o.sq) : 1); } else D.push([o.y, 0, o]); }
-  drawTrl(vis); drawGoalLow(); drawGoo(vis); const wet = G.zones.filter(o => o.k === 'wet' && vis(o, o.big)); if (wet.length) wbuf(1, () => { for (const o of wet) o.dr(o); }); // 地上的水灘一次貼完
-  for (const o of G.zones) if (o.k !== 'wet' && vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else drawZone(o); } drawSlabs(); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
+  drawTrl(vis); drawGoalLow(); wbFor(drawGoo, WGND, vis); const wet = G.zones.filter(o => o.k === 'wet' && vis(o, o.big)); if (wet.length) wbFor(() => wbuf(1, () => { for (const o of wet) o.dr(o); }), WWET); // 地上的水灘一次貼完
+  for (const o of G.zones) if (o.k !== 'wet' && vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else wbFor(drawZone, o); } wbFor(drawSlabs, WSLB); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
   for (const s of G.spawns) if (vis(s)) { const k = 1 - s.t / 0.7; X.globalAlpha = 0.75; pel(s.x, s.y, 20 * k + 6, 11 * k + 3, '#3a1a5a', '#a86dff'); X.globalAlpha = 1; }
   for (const q of G.picks) if (vis(q)) D.push([q.y, 1, q]); for (const e of G.en) if (vis(e, 160)) D.push([e.y, 2, e]); for (const a of G.allies) D.push([a.y, 3, a]); for (const p of G.players) D.push([p.y, 4, p]);
   for (const r of m.rooms) if (r.state === 'active' || r.lock) for (const d of r.doors) { for (let j = 0; j < d[3]; j++) for (let i = 0; i < d[2]; i++) D.push([(d[1] + j + 1) * TILE - 6, 5, { x: (d[0] + i + 0.5) * TILE, y: (d[1] + j + 1) * TILE }]); }
-  for (const f of G.fx) if (LOW[f.key]) drawFx(f);
-  D.sort((a, b) => a[0] - b[0]); const sh = shadowS(); for (const [, k, o] of D) DRAW[k](o, sh); if (GFLY.length) gFlyDraw(); for (const f of G.fx) if (f.k === 'frame' && !f.c) snapPhoto(f);
+  for (const f of G.fx) if (LOW[f.key]) wbFor(drawFx, f);
+  D.sort((a, b) => a[0] - b[0]); const sh = shadowS(); for (const [, k, o] of D) wbFor(DRAW[k], o, sh); if (GFLY.length) gFlyDraw(); for (const f of G.fx) if (f.k === 'frame' && !f.c) snapPhoto(f);
   if (G.air) { const a = G.air; X.globalAlpha = 0.5; ds(sh, a.x, a.y, 1.3); X.globalAlpha = 1; ds(prop('chute'), a.x, a.y - a.z - 52); ds(prop('airdrop'), a.x, a.y - a.z); }
   drawGoalTop(); if (G.map.lockN) drawLocks(vis); drawTails(); const wv = G.shots.filter(b => b.dr === drawWave6 && vis(b)); if (wv.length) wbuf(1, () => wv.forEach(drawWave6));
-  for (const b of G.shots) if (vis(b)) { if (b.dr) { if (b.dr !== drawWave6) b.dr(b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
+  for (const b of G.shots) if (vis(b)) { if (b.dr) { if (b.dr !== drawWave6) wbFor(b.dr, b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
   for (const b of G.es) if (vis(b)) { if (Q.glow) ds(glow(b.sp === 'evilice' || b.sp === 'iceball' ? '#6fd6ff' : b.sp === 'webb' ? '#ffffff' : '#ff3d6e'), b.x, b.y, b.r / 18); ds(bspr(b.sp), b.x, b.y, b.sc || 1, b.sc || 1, b.rot || 0.001); }
   for (const l of G.lobs) { if (isDrop(l)) { const k = Math.min(1, l.t / l.T); X.globalAlpha = 0.25 + 0.5 * k; ds(sh, l.x1, l.y1 + (l.dy === undefined ? DROPY[l.sp] || 0 : l.dy) + 4, l.wd ? l.wd / 24 * (0.4 + 0.6 * k) : (0.5 + 1.5 * k) * Math.max(1, l.sc), l.wd ? 2.6 : undefined); X.globalAlpha = 1; } if (l.h) { X.globalAlpha = 0.5; ds(sh, l.x, l.y + (l.h > 100 ? 14 : 0), 0.6); X.globalAlpha = 1; } ds(bspr(l.sp), l.x, l.y - l.z, l.sc, l.sc, l.h && l.sc < 1.5 ? l.t * 9 : l.h || l.spin ? Math.round(l.t * (l.spin || 9) * 12 / TAU) * TAU / 12 || 0.001 : l.rot || -0.9); }
   drawFxAll(W, H);

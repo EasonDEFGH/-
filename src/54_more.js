@@ -113,11 +113,23 @@ const WB = { c: null, g: null, im: null, u: null, w: 0, h: 0, x0: 0, y0: 0, x1: 
 const WBC = { clear: -1 }, wbHex = v => { if (v.length === 4) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]; const n = parseInt(v.slice(1), 16); return (0xff000000 | (n & 255) << 16 | n & 0xff00 | n >> 16) >>> 0; };
 // 只把有畫到的那一小塊交給顯示卡:用大小剛好的小畫布輪流貼,不必每次都重傳整張
 const WBP = new Map(), wbUp = v => v <= 32 ? 32 : v <= 64 ? 64 : v <= 96 ? 96 : v <= 128 ? 128 : v <= 192 ? 192 : Math.ceil(v / 128) * 128;
-function wbCan(w, h) { const a = wbUp(w), b = wbUp(h), k = a * 8192 + b; let L = WBP.get(k); if (!L) { if (WBP.size > 40) { for (const o of WBP.values()) for (const q of o) q.c.width = q.c.height = 0; WBP.clear(); } WBP.set(k, L = []); L.i = 0; } L.i = (L.i + 1) % (a * b > 40000 ? 2 : 4); let B = L[L.i] || L[0]; if (L.length < (a * b > 40000 ? 2 : 4)) { const c = document.createElement('canvas'); c.width = a; c.height = b; L.push(B = { c, g: c.getContext('2d', { willReadFrequently: true }) }); } return B; }
+let WBE = 0, WBC1 = 0, WOB = null, WOI = 0, WOP = 0; // WBE:畫面很擠(每個流動特效兩格算一次);WOB:現在在畫哪一個東西
+function wbCan(w, h) { // 找一張沒在用的小畫布
+  const a = wbUp(w), b = wbUp(h), k = a * 8192 + b; let L = WBP.get(k); if (!L) { if (WBP.size > 40) { for (const o of WBP.values()) for (const q of o) { q.c.width = q.c.height = 0; q.v++; } WBP.clear(); } WBP.set(k, L = []); L.i = 0; }
+  const mx = a * b > 40000 ? 5 : 12; for (let n = 0; n < L.length; n++) { L.i = (L.i + 1) % L.length; if (L[L.i].f < FRN) { L[L.i].f = FRN; return L[L.i]; } } if (L.length >= mx) { L.i = (L.i + 1) % L.length; L[L.i].f = FRN; L[L.i].v++; return L[L.i]; }
+  const c = document.createElement('canvas'); c.width = a; c.height = b; const B = { c, g: c.getContext('2d', { willReadFrequently: true }), f: FRN, v: 0 }; L.push(B); return B;
+}
+const wbFor = (f, o, a) => { WOB = o; WOI = 0; try { f(o, a); } finally { WOB = null; } }; // 畫 o 的時候,裡面的 wbuf 都記在 o 身上
+function wbFrame() { WOB = null; const n = WBC1; WBC1 = 0; const lag = lock30() ? fpsShow < 27 : Q === FXL[0] || fpsShow < 50; WBE = n > (lag ? 3 : 6) ? 1 : n < (lag ? 2 : 4) ? 0 : WBE; }
 function wbuf(al, fn) { // fn 裡的 pel、pline、ppoly 都會塗在記憶體裡,最後用透明度 al 貼上
-  if (al <= 0.01) return; if (X === WB) { fn(); return; } const sx = X, W = sx.canvas.width, H = sx.canvas.height; if (WB.w !== W || WB.h !== H) { WB.w = W; WB.h = H; WB.canvas = { width: W, height: H }; WB.im = new ImageData(W, H); WB.u = new Uint32Array(WB.im.data.buffer); }
+  if (al <= 0.01) return; if (X === WB) { fn(); return; } const o = WOB, n = WOI++, ec = o && WBE; WBC1++;
+  const ax = ec ? Math.round((o.x || 0) * ART + WTX) : 0, ay = ec ? Math.round((o.y || 0) * ART + WTY) : 0;
+  if (ec) { if (o.wp === undefined) o.wp = WOP++ & 1; const C = o.wbs && o.wbs.o === o && o.wbs[n]; const cx = C ? C.x + ax : 0, cy = C ? C.y + ay : 0, cut = C && (C.e & 1 && cx > 0 || C.e & 2 && cy > 0 || C.e & 4 && cx + C.w < X.canvas.width || C.e & 8 && cy + C.h < X.canvas.height); // cut:上次被畫面邊緣切掉的地方,這次會看得到
+    if (C && !cut && C.f === FRN - 1 && C.B.v === C.v) { C.f = 0; wPix(); X.globalAlpha = Math.min(1, al); X.drawImage(C.B.c, 0, 0, C.w, C.h, cx, cy, C.w, C.h); X.globalAlpha = 1; wBase(); return; } }
+  const sx = X, W = sx.canvas.width, H = sx.canvas.height; if (WB.w !== W || WB.h !== H) { WB.w = W; WB.h = H; WB.canvas = { width: W, height: H }; WB.im = new ImageData(W, H); WB.u = new Uint32Array(WB.im.data.buffer); }
   WB.x0 = W; WB.y0 = H; WB.x1 = WB.y1 = 0; WB.atop = 0; X = WB; try { fn(); } finally { X = sx; } const x = WB.x0, y = WB.y0, w = WB.x1 - x, h = WB.y1 - y; if (w <= 0 || h <= 0) return;
   const B = wbCan(w, h); B.g.putImageData(WB.im, -x, -y, x, y, w, h); wPix(); X.globalAlpha = Math.min(1, al); X.drawImage(B.c, 0, 0, w, h, x, y, w, h); X.globalAlpha = 1; wBase(); for (let j = y; j < y + h; j++) WB.u.fill(0, j * W + x, j * W + x + w);
+  if (ec && (FRN & 1) === o.wp) { B.f = FRN + 1; if (!o.wbs || o.wbs.o !== o) { o.wbs = []; o.wbs.o = o; } o.wbs[n] = { B, v: B.v, f: FRN, x: x - ax, y: y - ay, w, h, e: (x <= 0 ? 1 : 0) | (y <= 0 ? 2 : 0) | (x + w >= W ? 4 : 0) | (y + h >= H ? 8 : 0) }; }
 }
 function washed(x, y, hole, al, t, fn) { // fn 畫的水中間挖空 hole 那麼大,再淡淡貼上去:水往外流走的樣子
   wbuf(al, () => { fn(); if (hole < 6) return; const E = flE(flN(hole), hole, 0.2, t * 1.8, 3); WB.atop = 1; flBand(x, y, E.map(v => v * 1.12 + 4), null, '#8fdcff'); flBand(x, y, E.map(v => v + 8), null, '#e8faff'); WB.atop = 0; flBand(x, y, E, null, 'clear'); });
