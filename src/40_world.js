@@ -153,7 +153,7 @@ const PROPS = {
 };
 function kickBarrel(p, o) { const a = p.aimT ? angTo(p, p.aimT) : p.face > 0 ? 0 : Math.PI; G.solids = G.solids.filter(s => s !== o); o.solid = 0; o.vx = Math.cos(a) * 560; o.vy = Math.sin(a) * 560; o.fuse = 0.75; o.by = p; o.use = null; sfx('bounce'); }
 function explode(x, y, r, d, p, o = {}) { // 對敵人(和太近的玩家)造成爆炸傷害
-  boomFx(x, y, r); eachNear(x, y, r, e => { hitEnemy(e, d, p, { a: Math.atan2(e.y - y, e.x - x), kb: o.kb || 260, el: o.el, np: 1 }); });
+  blast(o.fx, x, y, r); eachNear(x, y, r, e => { hitEnemy(e, d, p, { a: Math.atan2(e.y - y, e.x - x), kb: o.kb || 260, el: o.el, np: 1 }); });
   hitProps(x, y, r, p); if (o.hurt) for (const q of G.players) if (Math.hypot(q.x - x, q.y - y) < r * 0.8) hurt(q, o.hurt, '爆炸');
 }
 function breakProp(o, p) {

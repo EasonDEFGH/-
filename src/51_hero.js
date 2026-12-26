@@ -36,7 +36,7 @@ function gearText(k) { const g = gearOf(k), L = [], st = (WPN[k].st || [])[0], t
 function gearW(p) { // 用角色自己的招式做出「加強的普攻」
   const g = gearOf(p.wid2), A = OWN[p.h].a, R = WPN[p.wid], O = R.pat === 'stream' || R.pat === 'twin' ? WPN[ownId(p.h, 0)] : R, fly = O.pat === 'shot' || O.pat === 'boom';
   const W = Object.assign({}, O, { also: null, ring: 0, n2: O.pat === 'chain' ? O.n2 : O.pat === 'hook' ? 2 : 1, d: A.d / A.cd * (A.pat !== 'chain' && A.n2 || 1) ** 0.8 * g.T / 2.7 / g.rep, cd: g.cd, rep: g.rep, r: O.r * (1 + p.s.rng / 100) * (g.far ? 1.2 : 1.06), kb: g.pull ? -260 : Math.max(O.kb || 90, g.kb), stun: Math.max(O.stun || 0, g.stun), el: g.el || O.el, sc: (O.sc || 1) * 1.3, sz: (O.sz || 9) * 1.25, clr: g.clr });
-  if (fly) { W.pierce = (O.pierce || 0) + (g.far || WPN[p.wid2].k === '近戰' ? 2 : 0); W.bounce = (O.bounce || 0) + g.bounce; } if (g.boom) { if (O.splash) W.splash = O.splash * 1.25; else if (O.pat === 'shot') W.splash = g.boom; else W.pop = g.boom; } return W;
+  if (fly) { W.pierce = (O.pierce || 0) + (g.far || WPN[p.wid2].k === '近戰' ? 2 : 0); W.bounce = (O.bounce || 0) + g.bounce; } if (g.boom) { W.gx = GBLAST[p.wid2]; if (O.splash) W.splash = O.splash * 1.25; else if (O.pat === 'shot') W.splash = g.boom; else W.pop = g.boom; } return W;
 }
 function ownRing(p, d) { // 用角色自己的招式往四周打一圈(十連擊)
   const R = WPN[p.wid], O = R.pat === 'stream' || R.pat === 'twin' ? WPN[ownId(p.h, 0)] : R, k = O.pat, W = Object.assign({}, O, { also: null, d, cd: 0.6, hl: 0, r: O.r * (1 + p.s.rng / 100) }), go = (n, m = 1) => { for (let i = 0; i < n; i++) { const a = p.aim + i * TAU / n; fire(p, m === 1 ? W : Object.assign({}, W, { d: d * m }), p.side, p.x + Math.cos(a) * 125, p.y - 22 + Math.sin(a) * 105, 1); } };
@@ -46,7 +46,7 @@ function gearHit(p, tx, ty, man) { // 接在自己的普攻後面打出來
   const W = p.W2, per = W.cd * 1.35 / (1 + p.s.aspd / 100); p.cd2 = Math.max(p.cd2, -0.7) + per; const t = p.aimT, m = SIDE * (1 + (p.pas && p.pas.sidek || 0) * 0.3 + (p.s.tr.sides || 0) * 0.25 + p.s.sided / 100) * (man ? 1.2 : 1) * (1 + p.s.basic / 100);
   for (let i = 0; i < W.rep; i++) later(0.1 + i * 0.08, () => {
     if (p.down || p.air > 0) return; const l = t && !t.dead, x = l ? t.x : tx, y = l ? t.y - t.h * 0.4 : ty; fire(p, W, p.swT > 0 ? p.side : p, x, y, m); if (i) return;
-    if (W.pop) explode(x, y, W.pop * Math.sqrt(areaMul(p)), p.s.atk * W.d * W.rep * m * 0.4, p, { kb: W.kb, el: W.el });
+    if (W.pop) explode(x, y, W.pop * Math.sqrt(areaMul(p)), p.s.atk * W.d * W.rep * m * 0.4, p, { kb: W.kb, el: W.el, fx: W.gx });
     if (W.clr) for (const b of G.es) if (!b.big && Math.hypot(b.x - p.x, b.y - p.y + 22) < 130) { b.life = 0; burst(b.x, b.y, 3, '#fff', 120, 4, 0.2); }
   });
 }
