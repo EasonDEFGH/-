@@ -1,6 +1,6 @@
 // ---------- 連線:開房間、加入、掃 QR 碼 ----------
 const NU = { st: 'menu', link: null, code: '', qr: null, link2: '', cam: null, vid: null, camErr: '', msg: '', why: '', t: 0, busy: 0, mine: null, his: null };
-const netCan = () => typeof RTCPeerConnection === 'function', netURL = c => /^https?:$/.test(location.protocol) ? location.href.split('#')[0] + '#j=' + c : c;
+const netCan = () => typeof RTCPeerConnection === 'function', netURL = c => /^https?:$/.test(location.protocol) && window.top === window ? location.href.split('#')[0] + '#j=' + c : c;
 function camOn() { // 打開鏡頭。有鏡頭權限時,瀏覽器才肯給真正的區域網路位址,比較容易連上
   if (NU.cam) return Promise.resolve(true); const M = navigator.mediaDevices; if (!M || !M.getUserMedia) { NU.camErr = '這裡不能用鏡頭,請用下面的連線碼'; return Promise.resolve(false); }
   return M.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(s => { if (NU.st === 'menu' || NET) { for (const t of s.getTracks()) t.stop(); return false; } NU.cam = s; NU.camErr = ''; const v = NU.vid = document.createElement('video'); v.muted = v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; v.srcObject = s; document.body.appendChild(v); const q = v.play(); if (q && q.catch) q.catch(() => { }); return true; }, e => { NU.camErr = e && e.name === 'NotAllowedError' ? '沒有鏡頭權限,請改用連線碼' : '打不開鏡頭,請改用連線碼'; return false; });

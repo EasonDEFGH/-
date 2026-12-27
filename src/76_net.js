@@ -54,7 +54,7 @@ function netSolo(fn) {
 }
 function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones.splice(f, 1); } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的
 // ---------- 開始和結束 ----------
-const netOpt = o => ({ atk: o.atk === 'manual' ? 'manual' : 'auto', skill: o.skill === 'auto' ? 'auto' : 'manual', hard: HARD[o.hard] ? o.hard : 'normal', shake: true, labels: true, sm: false });
+const netOpt = o => ({ atk: o.atk === 'manual' ? 'manual' : 'auto', skill: o.skill === 'auto' ? 'auto' : 'manual', hard: hasK(HARD, o.hard) ? o.hard : 'normal', shake: true, labels: true, sm: false });
 const netSave = (s, own) => { const c = cleanSave(JSON.parse(JSON.stringify(s))); c.coop = false; c.shop = own ? s.shop : null; return c; }; // 兩邊都用整理過的存檔算,欄位才會一樣
 function netStart(me, link, my, mate, seed) { // my:我送出去的存檔;mate:{sv, opt} 隊友的存檔和設定
   saveGame(); try { localStorage.setItem('monster-brawl-save-before-net', packSave(SV)); } catch (e) { } const mine = netSave(my, 1), his = netSave(mate.sv), op = OPT, nw = !my.tut.base; mine.tut.base = his.tut.base = 1; netWrap(); netMath(1);

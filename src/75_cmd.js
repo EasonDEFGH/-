@@ -4,7 +4,7 @@ let cmdOn = false, cmdBox = null, cmdIn = null, cmdTaps = [];
 function runCmd(line) {
   const m = /^\W*give[a-z\s]*(?<![\d.-])(\d[\d,]*)(\D*)$/i.exec(line.normalize('NFKC').trim()); if (!m || !/^\W*$|^\W*(m|coin|gold)|[金錢钱]/i.test(m[2])) return ''; // 少空格、多標點、尾巴拼錯都算數
   const n = Math.min(+m[1].replace(/,/g, ''), COINMAX - SV.coins); if (!(n > 0)) return '';
-  SV.coins += n; saveGame(); return '金幣 +' + n.toLocaleString('en-US');
+  if (NET) netWork(); SV.coins += n; saveGame(); return '金幣 +' + n.toLocaleString('en-US');
 }
 function cmdSend(quiet) { // 失敗時框線變紅、輸入框留著,可以直接改;quiet:可能只是在選字,看不懂就當沒按
   if (!cmdOn) return; const s = runCmd(cmdIn.value); if (s) { cmdClose(); toast(s, '#ffe14d', 4); sfx('coin'); } else if (quiet !== 1) { cmdIn.style.borderColor = '#ff4a5a'; sfx('no'); }
@@ -24,5 +24,5 @@ function cmdBuild() { // 不用 <form>:放在有限制的網頁框裡時,表單�
 }
 function cmdOpen(now) { if (cmdOn) return; if (!cmdBox) cmdBuild(); cmdOn = true; clearInput(); for (const p of G.players) p.hold = null; cmdIn.value = '/'; cmdIn.style.borderColor = '#1e1428'; cmdBox.style.display = 'block'; const f = () => { if (cmdOn) { cmdIn.focus(); cmdIn.setSelectionRange(9, 9); } }; if (now) f(); else setTimeout(f, 0); }
 function cmdClose() { if (!cmdOn) return; cmdOn = false; cmdIn.blur(); cmdBox.style.display = 'none'; clearInput(); scrollTo(0, 0); }
-function cmdKey(c) { const p = G.players[0]; if (cmdOn) return true; if (c !== 'Backquote' && (c !== 'Slash' || SV.coop && G.scene !== 'title' || !G.ui && p && (p.near || p.nearItem))) return false; cmdOpen(); return true; }
+function cmdKey(c) { const p = ME(); if (cmdOn) return true; if (c !== 'Backquote' && (c !== 'Slash' || SV.coop && G.scene !== 'title' || !G.ui && p && (p.near || p.nearItem))) return false; cmdOpen(); return true; }
 function cmdTap(o) { if (G.scene !== 'base' || G.ui || o.sx > 286 || o.sy > 62) return; const t = performance.now(); cmdTaps = cmdTaps.filter(q => t - q < 2500); if (cmdTaps.push(t) >= 5) { cmdTaps = []; cmdOpen(1); } }

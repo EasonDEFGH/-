@@ -68,7 +68,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = 'ea5c8b'; // 版本號,打包時填進來
+const BUILD = '001df2'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -10075,7 +10075,7 @@ let cmdOn = false, cmdBox = null, cmdIn = null, cmdTaps = [];
 function runCmd(line) {
   const m = /^\W*give[a-z\s]*(?<![\d.-])(\d[\d,]*)(\D*)$/i.exec(line.normalize('NFKC').trim()); if (!m || !/^\W*$|^\W*(m|coin|gold)|[金錢钱]/i.test(m[2])) return ''; // 少空格、多標點、尾巴拼錯都算數
   const n = Math.min(+m[1].replace(/,/g, ''), COINMAX - SV.coins); if (!(n > 0)) return '';
-  SV.coins += n; saveGame(); return '金幣 +' + n.toLocaleString('en-US');
+  if (NET) netWork(); SV.coins += n; saveGame(); return '金幣 +' + n.toLocaleString('en-US');
 }
 function cmdSend(quiet) { // 失敗時框線變紅、輸入框留著,可以直接改;quiet:可能只是在選字,看不懂就當沒按
   if (!cmdOn) return; const s = runCmd(cmdIn.value); if (s) { cmdClose(); toast(s, '#ffe14d', 4); sfx('coin'); } else if (quiet !== 1) { cmdIn.style.borderColor = '#ff4a5a'; sfx('no'); }
@@ -10095,7 +10095,7 @@ function cmdBuild() { // 不用 <form>:放在有限制的網頁框裡時,表單�
 }
 function cmdOpen(now) { if (cmdOn) return; if (!cmdBox) cmdBuild(); cmdOn = true; clearInput(); for (const p of G.players) p.hold = null; cmdIn.value = '/'; cmdIn.style.borderColor = '#1e1428'; cmdBox.style.display = 'block'; const f = () => { if (cmdOn) { cmdIn.focus(); cmdIn.setSelectionRange(9, 9); } }; if (now) f(); else setTimeout(f, 0); }
 function cmdClose() { if (!cmdOn) return; cmdOn = false; cmdIn.blur(); cmdBox.style.display = 'none'; clearInput(); scrollTo(0, 0); }
-function cmdKey(c) { const p = G.players[0]; if (cmdOn) return true; if (c !== 'Backquote' && (c !== 'Slash' || SV.coop && G.scene !== 'title' || !G.ui && p && (p.near || p.nearItem))) return false; cmdOpen(); return true; }
+function cmdKey(c) { const p = ME(); if (cmdOn) return true; if (c !== 'Backquote' && (c !== 'Slash' || SV.coop && G.scene !== 'title' || !G.ui && p && (p.near || p.nearItem))) return false; cmdOpen(); return true; }
 function cmdTap(o) { if (G.scene !== 'base' || G.ui || o.sx > 286 || o.sy > 62) return; const t = performance.now(); cmdTaps = cmdTaps.filter(q => t - q < 2500); if (cmdTaps.push(t) >= 5) { cmdTaps = []; cmdOpen(1); } }
 
 // ===== 76_net.js =====
@@ -10155,7 +10155,7 @@ function netSolo(fn) {
 }
 function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones.splice(f, 1); } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的
 // ---------- 開始和結束 ----------
-const netOpt = o => ({ atk: o.atk === 'manual' ? 'manual' : 'auto', skill: o.skill === 'auto' ? 'auto' : 'manual', hard: HARD[o.hard] ? o.hard : 'normal', shake: true, labels: true, sm: false });
+const netOpt = o => ({ atk: o.atk === 'manual' ? 'manual' : 'auto', skill: o.skill === 'auto' ? 'auto' : 'manual', hard: hasK(HARD, o.hard) ? o.hard : 'normal', shake: true, labels: true, sm: false });
 const netSave = (s, own) => { const c = cleanSave(JSON.parse(JSON.stringify(s))); c.coop = false; c.shop = own ? s.shop : null; return c; }; // 兩邊都用整理過的存檔算,欄位才會一樣
 function netStart(me, link, my, mate, seed) { // my:我送出去的存檔;mate:{sv, opt} 隊友的存檔和設定
   saveGame(); try { localStorage.setItem('monster-brawl-save-before-net', packSave(SV)); } catch (e) { } const mine = netSave(my, 1), his = netSave(mate.sv), op = OPT, nw = !my.tut.base; mine.tut.base = his.tut.base = 1; netWrap(); netMath(1);
@@ -10261,7 +10261,7 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'buy') { const o = R && nProp(a[0], a[1], 'stall'), g = o && o.goods && o.goods[a[2]]; if (!g || !p) return; g.sb = g.sb || [0, 0]; if (g.sb[i] || SV.coins < g.c || g.it && SV.items.length >= BAGMAX) return; SV.coins -= g.c; g.sb[i] = 1; N.own = 1; g.fn(p); if (mine) saveGame(); }
   else if (f === 'wish') { const o = R && nProp(a[0], a[1], 'altar'), w = o && !o.used && p && ALTAR(o, p)[a[2]]; if (w && (!w[5] || w[5]())) { N.own = 1; altarDo(o, p, a[2]); } }
   else if (f === 'sv') { let s; try { s = cleanSave(a); } catch (e) { return; } s.coop = false; s.shop = mine ? a.shop : null; const old = N.sv[i].p[0]; N.sv[i] = SV = s; if (mine) N.nsv = 1; if (G.scene === 'base' && p) { if (old !== s.p[0]) { const q = makePlayer(i, s.p[0]); q.x = p.x; q.y = p.y; q.face = p.face; G.players[i] = q; pfx('poof', q.x, q.y); sfx('blink', q.x); } else recalc(p); p.hp = p.s.hp; if (G.players[i] !== p) G.players[i].hp = G.players[i].s.hp; } }
-  else if (f === 'eq') { const s = SV; const gone = new Set(a.gone); s.items = s.items.filter(t => !gone.has(t.id)); for (const t of s.items) t.k = a.lock.includes(t.id) ? 1 : 0; for (const h of HEROK) if (a.eq[h]) { s.eq[h] = {}; for (const [sl] of SLOTS) { const v = a.eq[h][sl]; if (v === -1 && sl === 'weapon' || Number.isInteger(v) && s.items.some(t => t.id === v && BASE[t.b].slot === sl)) s.eq[h][sl] = v; } } s.stones = Math.max(0, s.stones + (a.st | 0)); s.coins = Math.max(0, s.coins + (a.co | 0)); N.own = 1; if (mine) N.nsv = 1; if (p) recalc(p); }
+  else if (f === 'eq') { const s = SV; const gone = new Set(a.gone); s.items = s.items.filter(t => !gone.has(t.id)); for (const t of s.items) t.k = a.lock.includes(t.id) ? 1 : 0; for (const h of HEROK) if (a.eq[h]) { s.eq[h] = {}; for (const [sl] of SLOTS) { const v = a.eq[h][sl]; if (v === -1 && sl === 'weapon' || Number.isInteger(v) && s.items.some(t => t.id === v && BASE[t.b].slot === sl)) s.eq[h][sl] = v; } } s.stones = Math.max(0, s.stones + (a.st | 0)); s.coins = Math.max(0, s.coins + (a.co | 0)); if (a.kit) s.kit = cleanSave({ ...s, kit: a.kit }).kit; N.own = 1; if (mine) N.nsv = 1; if (p) recalc(p); }
   else if (hasK(NACT, f)) NACT[f](p, a, mine);
 }
 const hasK = (o, k) => Object.prototype.hasOwnProperty.call(o, k), NACT = {}; // 兩個人之間的互動,在 78_nettogether.js
@@ -10279,7 +10279,7 @@ function netWork() { const N = NET, s = N.sv[N.me]; if (SV === s) { N.w0 = JSON.
 function netSync(off) { // off:連線要結束了,直接套用
   const N = NET, s = N.sv[N.me]; if (SV === s || !N.w0) return; const j = JSON.stringify(SV); if (j === N.w0) { SV = s; N.w0 = ''; return; } if (off) { N.w0 = ''; N.sv[N.me] = SV; return; } const o = JSON.parse(N.w0); N.w0 = ''; N.nsv = 0;
   if (G.scene !== 'run') { netSay('sv', JSON.parse(j)); return; } const ids = new Set(SV.items.map(t => t.id)), eq = {}; for (const h of HEROK) if (JSON.stringify(SV.eq[h]) !== JSON.stringify(o.eq[h])) eq[h] = SV.eq[h];
-  netSay('eq', { gone: o.items.filter(t => !ids.has(t.id)).map(t => t.id), lock: SV.items.filter(t => t.k).map(t => t.id), eq, st: SV.stones - o.stones, co: SV.coins - o.coins });
+  netSay('eq', { gone: o.items.filter(t => !ids.has(t.id)).map(t => t.id), lock: SV.items.filter(t => t.k).map(t => t.id), eq, st: SV.stones - o.stones, co: SV.coins - o.coins, ...JSON.stringify(SV.kit) === JSON.stringify(o.kit) ? {} : { kit: SV.kit } });
 }
 function netUITick(raw) { // 每一幀:選單和場上的事情對上
   const N = NET, p = ME(); if (!p) return; if (N.resv && !G.ui) { N.resv = 0; netSay('sv', JSON.parse(JSON.stringify(N.sv[N.me]))); } if (N.nsv && !G.ui) { N.nsv = 0; SV = N.sv[N.me]; saveGame(); }
@@ -10362,7 +10362,7 @@ class NetLink {
 // ===== 77_netui.js =====
 // ---------- 連線:開房間、加入、掃 QR 碼 ----------
 const NU = { st: 'menu', link: null, code: '', qr: null, link2: '', cam: null, vid: null, camErr: '', msg: '', why: '', t: 0, busy: 0, mine: null, his: null };
-const netCan = () => typeof RTCPeerConnection === 'function', netURL = c => /^https?:$/.test(location.protocol) ? location.href.split('#')[0] + '#j=' + c : c;
+const netCan = () => typeof RTCPeerConnection === 'function', netURL = c => /^https?:$/.test(location.protocol) && window.top === window ? location.href.split('#')[0] + '#j=' + c : c;
 function camOn() { // 打開鏡頭。有鏡頭權限時,瀏覽器才肯給真正的區域網路位址,比較容易連上
   if (NU.cam) return Promise.resolve(true); const M = navigator.mediaDevices; if (!M || !M.getUserMedia) { NU.camErr = '這裡不能用鏡頭,請用下面的連線碼'; return Promise.resolve(false); }
   return M.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(s => { if (NU.st === 'menu' || NET) { for (const t of s.getTracks()) t.stop(); return false; } NU.cam = s; NU.camErr = ''; const v = NU.vid = document.createElement('video'); v.muted = v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; v.srcObject = s; document.body.appendChild(v); const q = v.play(); if (q && q.catch) q.catch(() => { }); return true; }, e => { NU.camErr = e && e.name === 'NotAllowedError' ? '沒有鏡頭權限,請改用連線碼' : '打不開鏡頭,請改用連線碼'; return false; });
