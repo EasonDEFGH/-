@@ -72,7 +72,7 @@ addEventListener('keydown', e => {
   if (!keys[c]) pressed[c] = true;
   keys[c] = true;
 });
-addEventListener('keyup', e => { keys[codeOf(e)] = false; });
+addEventListener('keyup', e => { const c = codeOf(e); keys[c] = false; if (/^(Meta|OS)/.test(c)) for (const k in keys) keys[k] = false; }); // Mac 按著 Command 的時候,別的鍵放開不會通知
 function clearInput() { mouse.down = false; clearTouch(); for (const k in keys) keys[k] = false; for (const k in pressed) delete pressed[k]; }
 addEventListener('blur', () => { clearInput(); if (typeof onBlur === 'function') onBlur(); });
 function mousePos(e) {
