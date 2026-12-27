@@ -67,7 +67,7 @@ function wakeWin() { // 改回這個視窗玩:別的視窗有新進度就讀新�
   const t = lget(SAVE_KEY); takeWin(); clearInput(); if (AC && AC.state === 'suspended') AC.resume();
   if (t && t !== lastS) { SV = loadGame() || SV; toTitle(); loadSay(); } else { ui.focus = null; onBlur(); }
 }
-function saveGame() { if (!SV || !winMine()) return; const p = packSave(SV); if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }
+function saveGame() { const S = NET && (NSIM || G.scene === 'run') ? NET.sv[NET.me] : SV; if (!S || !winMine()) return; const p = packSave(S); /* 連線時只存自己的,不會存到隊友的 */ if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }
 function loadGame() { // 讀得出來就另外留一份;壞掉的先收起來不丟掉,改用留著的那份
   const t = lget(SAVE_KEY); let s = null; loadMsg = '';
   if (t) try { s = unpackSave(t); lastS = t; try { localStorage.setItem(SAVE_LAST, t); } catch (e) { } } catch (e) { try { localStorage.setItem(SAVE_BAD, t); } catch (_) { } }
@@ -100,7 +100,7 @@ function undoImport() { try { const t = localStorage.getItem(SAVE_BAK); if (!t) 
 const hasUndo = () => { try { return !!localStorage.getItem(SAVE_BAK); } catch (e) { return false; } };
 
 // 設定和存檔分開存(每台電腦不同)
-const OPT = { fx: 'auto', sm: false, sfx: 0.6, mus: 0.35, mute: false, shake: true, labels: true, atk: 'auto', skill: 'manual', hard: 'normal', al: 2, ar: 1 };
+let OPT = { fx: 'auto', sm: false, sfx: 0.6, mus: 0.35, mute: false, shake: true, labels: true, atk: 'auto', skill: 'manual', hard: 'normal', al: 2, ar: 1 };
 function loadOpt() { try { const o = JSON.parse(localStorage.getItem('monster-brawl-opt') || '{}'); for (const k in OPT) if (typeof o[k] === typeof OPT[k]) OPT[k] = o[k]; } catch (e) { }
   const ok = (k, L, d) => { if (!L.includes(OPT[k])) OPT[k] = d; }; ok('fx', ['auto', '0', '1', '2'], 'auto'); ok('al', [0, 1, 2], 2); ok('atk', ['auto', 'manual'], 'auto'); ok('skill', ['auto', 'manual'], 'manual'); if (!HARD[OPT.hard]) OPT.hard = 'normal'; OPT.ar = clamp(OPT.ar, 0.5, 1); OPT.sfx = clamp(OPT.sfx, 0, 1); OPT.mus = clamp(OPT.mus, 0, 1); syncOpt(); } // 值不對就用預設的
 function syncOpt() { VOL.sfx = OPT.sfx; VOL.mus = OPT.mus; VOL.mute = OPT.mute; applyVol(); }
@@ -121,7 +121,7 @@ function rollAffix(slot, lv, used) {
   return [k, Math.round(rand(s.af[0], s.af[1]) * (s.lv ? 1 + 0.24 * (lv - 1) : 1 + 0.02 * Math.min(lv, 15)) * 10) / 10];
 }
 function rollRarity(luck = 0, min = 0, lv = 1) {
-  const q = 1 + luck / 60 + lv * 0.05, w = [60, 28 * q, 11 * q * q ** 0.3, 3.6 * q * q ** 0.6, 0.8 * q * q, 0.08 * q * q * (lv > 5 ? 2 : 0.5)];
+  const q = 1 + luck / 60 + lv * 0.05, w = [60, 28 * q, 11 * q * pw(q, 0.3), 3.6 * q * pw(q, 0.6), 0.8 * q * q, 0.08 * q * q * (lv > 5 ? 2 : 0.5)];
   return Math.max(min, weighted([0, 1, 2, 3, 4, 5], i => w[i]));
 }
 function makeItem(lv, o = {}) {

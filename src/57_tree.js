@@ -130,7 +130,7 @@ function swordPose(i, n, t) {
   const k = (t - 0.05 - i * 0.09) / 0.2; if (k <= 0 || t > SWEND) return null;
   const m = i - (n - 1) / 2, a = (t - 0.79) * 6.6 - Math.PI / 2 + m * TAU / n, sn = Math.sin(a), cs = Math.cos(a), q = 1 - ease_((t - SWEND + 0.34) / 0.34), R = 92 * q, f = t < SWIN ? 1 : 1 - ease_((t - SWIN) / 0.26); // f 1:扇形,0:繞圈;q:收進身體時半徑變小
   let x = cs * R, y = -30 + sn * R * 0.54, r = Math.atan2(cs * 0.54, -sn), s = Math.hypot(sn, cs * 0.54) * (0.5 + q * 0.5);
-  if (f > 0) { const b = -Math.PI / 2 + m * (n > 3 ? 0.5 : n > 2 ? 0.62 : 0.8), u = Math.min(1, k), d = 72 * (1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2), e = ((b - r) % TAU + TAU * 1.5) % TAU - Math.PI; x = lerp(x, Math.cos(b) * d, f); y = lerp(y, -36 + Math.sin(b) * d, f); r += e * f; s = lerp(s, Math.max(0.5, u), f); }
+  if (f > 0) { const b = -Math.PI / 2 + m * (n > 3 ? 0.5 : n > 2 ? 0.62 : 0.8), u = Math.min(1, k), d = 72 * (1 + 2.2 * pw(u - 1, 3) + 1.2 * pw(u - 1, 2)), e = ((b - r) % TAU + TAU * 1.5) % TAU - Math.PI; x = lerp(x, Math.cos(b) * d, f); y = lerp(y, -36 + Math.sin(b) * d, f); r += e * f; s = lerp(s, Math.max(0.5, u), f); }
   return { x, y, r, s: (s > 0.88 ? 1 : s > 0.7 ? 0.84 : 0.7) * (n > 3 ? 0.8 : n > 2 ? 0.9 : 1), back: f > 0.5 || sn < 0, k };
 }
 const SWO1 = [[-1, 0], [1, 0], [0, -1], [0, 1]], SWO2 = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]; // 描邊的位置(像素點)

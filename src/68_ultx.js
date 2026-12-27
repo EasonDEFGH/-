@@ -24,16 +24,16 @@ Object.assign(ART_B, {
 });
 Object.assign(FX3, {
   slide(f, k) { // 從旁邊撞過來的大道具:越來越快,撞到停一下再縮掉。f:{sp, sc, a, rot, D 從多遠, hit 幾成的時候撞到, C}
-    const u = 1 - k, q = Math.min(1, u / f.hit) ** 2, e = clamp((1 - u) / 0.22, 0, 1), c = Math.cos(f.a), s = Math.sin(f.a), b = u > f.hit ? Math.sin(Math.min(1, (u - f.hit) / 0.2) * Math.PI) * 14 : 0, x = f.x - c * (f.D * (1 - q) + b), y = f.y - s * (f.D * (1 - q) + b); X.globalAlpha = 1;
+    const u = 1 - k, q = pw(Math.min(1, u / f.hit), 2), e = clamp((1 - u) / 0.22, 0, 1), c = Math.cos(f.a), s = Math.sin(f.a), b = u > f.hit ? Math.sin(Math.min(1, (u - f.hit) / 0.2) * Math.PI) * 14 : 0, x = f.x - c * (f.D * (1 - q) + b), y = f.y - s * (f.D * (1 - q) + b); X.globalAlpha = 1;
     if (u < f.hit + 0.12) { const g = u < f.hit ? Math.min(1, u * 6) : 1 - (u - f.hit) / 0.12, L = Math.min(f.D * q, 330) + 60, w = f.w; wbuf(1, () => { const X0 = x * ART + WTX, Y0 = y * ART + WTY; for (const [m, col] of [[1, f.C[0]], [0.68, f.C[1]], [0.3, '#fff']]) { const W = w * m * g * ART, l = L * (0.55 + 0.45 * m) * ART; ppoly([X0 - s * W, Y0 + c * W, X0 - c * l, Y0 - s * l, X0 + s * W, Y0 - c * W], col); } }); }
     if (e > 0) ds(bspr(f.sp), x, y, f.sc * e, f.sc * e * (f.fl || 1), f.rot || 0.001);
   },
   snip(f, k) { // 巨大剪刀:冒出來 → 張開 → 喀嚓合起來
-    const t = f.T - f.t, g = t < 0.07 ? 0.7 : t < 0.13 ? 1.12 : Math.min(1, f.t / 0.14), o = t < 0.14 ? 0.12 : t < 0.36 ? lerp(0.12, 0.6, 1 - (1 - (t - 0.14) / 0.22) ** 2.4) : t < 0.42 ? lerp(0.6, 0.02, (t - 0.36) / 0.06) : 0.02 + 0.05 * Math.max(0, Math.sin((t - 0.42) * 30)) * Math.max(0, 1 - (t - 0.42) * 6), n = Math.round(o / 0.1) * 0.1 || 0.02, s = f.sc * g; if (g < 0.1) return; X.globalAlpha = 1;
+    const t = f.T - f.t, g = t < 0.07 ? 0.7 : t < 0.13 ? 1.12 : Math.min(1, f.t / 0.14), o = t < 0.14 ? 0.12 : t < 0.36 ? lerp(0.12, 0.6, 1 - pw(1 - (t - 0.14) / 0.22, 2.4)) : t < 0.42 ? lerp(0.6, 0.02, (t - 0.36) / 0.06) : 0.02 + 0.05 * Math.max(0, Math.sin((t - 0.42) * 30)) * Math.max(0, 1 - (t - 0.42) * 6), n = Math.round(o / 0.1) * 0.1 || 0.02, s = f.sc * g; if (g < 0.1) return; X.globalAlpha = 1;
     ds(shadowS(), f.x, f.y + 60, 3.4 * g, 1.4 * g); const m = Math.cos(f.a) < 0 ? -1 : 1, a = m < 0 ? f.a - Math.PI : f.a, B = bspr('bbla'); ds(B, f.x, f.y, s * m, -s, a + n * m || 0.001); ds(B, f.x, f.y, s * m, s, a - n * m || 0.001);
   },
   grevo(f, k) { // 巨大左輪從地上冒出來,瞄準,開槍後座力往後彈
-    const t = f.T - f.t, up = t < 0.16 ? 1 - (1 - t / 0.16) ** 2 : 1, e = Math.min(1, f.t / 0.16), m = Math.cos(f.a) < 0 ? -1 : 1, a = m < 0 ? f.a - Math.PI : f.a, r = t > f.sh ? Math.max(0, 1 - (t - f.sh) / 0.3) ** 2 : 0, j = t > 0.2 && t < f.sh ? Math.sin(t * 90) * 2 : 0, s = f.sc * e, c = Math.cos(f.a), n = Math.sin(f.a); if (e < 0.1) return; X.globalAlpha = 1;
+    const t = f.T - f.t, up = t < 0.16 ? 1 - pw(1 - t / 0.16, 2) : 1, e = Math.min(1, f.t / 0.16), m = Math.cos(f.a) < 0 ? -1 : 1, a = m < 0 ? f.a - Math.PI : f.a, r = t > f.sh ? pw(Math.max(0, 1 - (t - f.sh) / 0.3), 2) : 0, j = t > 0.2 && t < f.sh ? Math.sin(t * 90) * 2 : 0, s = f.sc * e, c = Math.cos(f.a), n = Math.sin(f.a); if (e < 0.1) return; X.globalAlpha = 1;
     ds(shadowS(), f.x, f.y + 6, 3 * e, 1.6 * e); X.save(); X.beginPath(); X.rect(f.x - 500, f.y - 900, 1000, 912); if (up < 1) X.clip(); ds(bspr('grev'), f.x - c * 46 * r + j, f.y - 86 * f.sc + (1 - up) * 190 - n * 46 * r, s * m, s, Math.round((a - 0.42 * r * m) * 16) / 16 || 0.001); X.restore();
   },
 });

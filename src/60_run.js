@@ -1,6 +1,6 @@
 // ---------- 關卡流程 ----------
 function clearWorld() { IRIS = DIM = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
-function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = SV.coop ? [0, 1] : [0]; G.players = list.map(i => makePlayer(i, SV.p[i])); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
+function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = NET || SV.coop ? [0, 1] : [0]; G.players = list.map(i => { if (NET) netCx(i); return makePlayer(i, NET ? SV.p[0] : SV.p[i]); }); if (NET) netCx(0); G.players.forEach((p, i) => { p.x = x + (list.length > 1 ? (i ? 40 : -40) : 0); p.y = y; }); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
 function enterBase() {
   clearWorld(); G.run = null; if (G.ui === 'levelup') G.ui = null; G.scene = 'base'; G.map = newMap(38, 29, BASETH); const r = addRoom(G.map, 'base', 19, 14.5), m = G.map; r.state = 'clear'; r.seen = true;
@@ -19,38 +19,39 @@ function enterBase() {
 // 上一間打得太輕鬆(怪物一下就死、幾乎沒掉血),下一間的怪物就更強;快撐不住就放鬆一點。hk、mk:敵人的生命和傷害再乘幾倍
 // dl:你的戰力可以打再高幾級的關卡。戰力剛好時怪物最多只會再強一點點,戰力超過越多,怪物才可以強越多
 // tf(0~1):碰到很強的玩家時,怪物跑得更快、出手更快、比較不怕被推開和定住。結果記在存檔裡,下次從差不多的強度開始。難度選「弱」就不會這樣
-const ADMAX = [[6, 2.6], [60, 10], [600, 50]], adKey = () => SV.coop ? 'co' : SV.p[0], hurtSum = () => G.players.reduce((s, p) => s + (p.taken || 0) / p.s.hp, 0) / G.players.length;
+const ADMAX = [[6, 2.6], [60, 10], [600, 50]], adKey = () => NET || SV.coop ? 'co' : SV.p[0], teamPow = () => NET ? NET.sv.map((s, i) => asP({ i }, () => heroPower(s.p[0]))) : SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower), hurtSum = () => G.players.reduce((s, p) => s + (p.taken || 0) / p.s.hp, 0) / G.players.length;
 const fitLv = v => { let i = 0; const N = RECP.length - 1; while (i < N && v > RECP[i + 1]) i++; const s = i < N ? RECP[i + 1] - RECP[i] : 200; return 1 + i + Math.max(0, v - RECP[i]) / s; }; // 這個戰力剛好適合第幾級的敵人
-function adSet(R, a, b) { const H = hard(), x = (R.dl + R.dl * R.dl / (R.dl + 4)) * (0.55 + 0.45 * H.up), f = (v, i) => clamp(v, R.k0 * H.low, R.k0 * Math.min(ADMAX[R.diff][i], i ? 1.1 * 1.25 ** x : 1.2 * 1.4 ** x)); R.hk = f(R.hk * a, 0); R.mk = f(R.mk * b, 1); R.tf = clamp(Math.log2(R.mk / R.k0) / 4, 0, 1); SV.ad[adKey()] = [Math.log2(R.hk * enemyHpMul(R.lv)), Math.log2(R.mk * enemyDmgMul(R.lv))].map(v => Math.round(v * 100) / 100); }
+function adSet(R, a, b) { const H = hard(), x = (R.dl + R.dl * R.dl / (R.dl + 4)) * (0.55 + 0.45 * H.up), f = (v, i) => clamp(v, R.k0 * H.low, R.k0 * Math.min(ADMAX[R.diff][i], i ? 1.1 * pw(1.25, x) : 1.2 * pw(1.4, x))); R.hk = f(R.hk * a, 0); R.mk = f(R.mk * b, 1); R.tf = clamp(Math.log2(R.mk / R.k0) / 4, 0, 1); SV.ad[adKey()] = [Math.log2(R.hk * enemyHpMul(R.lv)), Math.log2(R.mk * enemyDmgMul(R.lv))].map(v => Math.round(v * 100) / 100); }
 function adStart(R) {
-  R.hk = R.mk = R.k0 = 1; R.kt = R.kn = R.tk = R.tf = 0; if (!hard().lead) return; R.k0 = DIFF[R.diff].k; const P = SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower), a = SV.ad[adKey()], r = R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); if (a) { const q = hard().st; R.hk = 2 ** a[0] / enemyHpMul(R.lv) * q[0]; R.mk = 2 ** a[1] / enemyDmgMul(R.lv) * q[1]; }
-  else { R.hk = R.k0 * 1.38 ** (r * 0.5); R.mk = R.k0 * 1.215 ** (r * 0.5); } adSet(R, 1, 1); // 第一次先用戰力猜
+  R.hk = R.mk = R.k0 = 1; R.kt = R.kn = R.tk = R.tf = 0; if (!hard().lead) return; R.k0 = DIFF[R.diff].k; const P = teamPow(), a = SV.ad[adKey()], r = R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); if (a) { const q = hard().st; R.hk = pw(2, a[0]) / enemyHpMul(R.lv) * q[0]; R.mk = pw(2, a[1]) / enemyDmgMul(R.lv) * q[1]; }
+  else { R.hk = R.k0 * pw(1.38, r * 0.5); R.mk = R.k0 * pw(1.215, r * 0.5); } adSet(R, 1, 1); // 第一次先用戰力猜
 }
 function adapt() {
   const R = G.run, H = hard(), t = hurtSum(), lost = t - R.tk, n = R.kn, life = R.kt / Math.max(1, n), g = [0.05, 0.15, 0.3, 0.5, 0.8, 1e9].findIndex(v => lost < v); R.tk = t; R.kt = R.kn = 0; if (!H.lead || n < 8) return;
-  let a = clamp((H.life / life) ** 0.8, 0.85, 1 + 2.2 * H.up); if (g > 3) a = Math.min(a, H.adj[g] + 0.1); else if (g < 2) a = Math.max(a, 1); adSet(R, a, H.adj[g]);
+  let a = clamp(pw(H.life / life, 0.8), 0.85, 1 + 2.2 * H.up); if (g > 3) a = Math.min(a, H.adj[g] + 0.1); else if (g < 2) a = Math.max(a, 1); adSet(R, a, H.adj[g]);
 }
 function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟著變
   const R = G.run, A = hard(), h = R ? R.hk : 1, m = R ? R.mk : 1, bm = bossMk(m); OPT.hard = v; const B = hard(); if (!R || R.over || A === B) return; const s = A.spd * (1 + R.tf * 0.35); adStart(R); R.tk = hurtSum();
-  for (const e of G.en) { const b = e.boss, k = b ? B.boss / A.boss * (R.hk / h) ** 0.75 : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
+  for (const e of G.en) { const b = e.boss, k = b ? B.boss / A.boss * pw(R.hk / h, 0.75) : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
 }
 function startRun(stage, diff, endless) {
-  clearWorld(); const th = STAGES[stage], coop = SV.coop; G.scene = 'run'; G.ui = null;
-  G.run = { stage, diff, endless: !!endless, base: lvOf(stage, diff), lv: lvOf(stage, diff), kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeLv('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeLv('reroll'), won: false, next: 0, bossN: 0, pickT: 0, ask: 0, lvf: [] };
+  clearWorld(); const th = STAGES[stage], coop = NET || SV.coop; G.scene = 'run'; G.ui = null;
+  G.run = { stage, diff, endless: !!endless, base: lvOf(stage, diff), lv: lvOf(stage, diff), kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeTm('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeTm('reroll'), won: false, next: 0, bossN: 0, pickT: 0, ask: 0, lvf: [] };
   adStart(G.run); SV.stat.runs++;
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th, stage); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
-  warmQ.length = 0; for (const p of G.players) { p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); if (GHERO[p.h]) gWarmQ(p); } needFx(); treeStart(); if (treeLv('start')) later(0.8, () => { if (G.run) { G.run.pend += treeLv('start'); G.run.ask = 1; } }); // 專屬技能一開場就會
+  warmQ.length = 0; for (const p of G.players) { if (NET) netCx(p.i); p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); if (GHERO[p.h]) gWarmQ(p); } if (NET) netCx(0); needFx(); treeStart(); if (treeTm('start')) later(0.8, () => { if (G.run) { addPend(treeTm('start')); G.run.ask = 1; } }); // 專屬技能一開場就會
   music('fight'); if (!SV.tut.run) { SV.tut.run = 1; G.tutT = 14; }
 }
 // 升級先存起來(R.pend),不打斷戰鬥:整間打完、寶石都飛進來後一次選完;想先選就自己按。UPN:選一次升幾級
-const UPN = 2, PICKK = ['Tab', 'TPick'], xpNeed = l => Math.round((4 + l * 15 + l * l * 1.5) * (1 - treeLv('xpp') * 0.02));
+const UPN = 2, PICKK = ['Tab', 'TPick'], xpNeed = l => Math.round((4 + l * 15 + l * l * 1.5) * (1 - treeTm('xpp') * 0.02));
 function lvFlash(R) {
   for (const p of alive()) { ringFx(p.x, p.y, 90, '#ffe14d', 0.35, 6); burst(p.x, p.y - 34, 12, ['#ffe14d', '#fff', '#ffb53d'], 230, 7, 0.5, 0, -120); if (p.s.tr.lvheal) heal(p, p.s.hp * 0.24 * p.s.tr.lvheal); } sfx('level');
-  if (R.won || !G.players.some(p => skillPool(p).length)) return; const p = alive()[0], how = TOUCH ? '點金色箭頭' : '按 Tab'; R.pend++; G.tutT = 0; if (p) R.lvf.push({ x: p.x, y: p.y - 40, t: 0 });
-  if (R.endless) { if (R.pend % 3 === 1) toast('升級存起來了,' + how + '就能選', '#ffe14d', 4.5); } else if (!SV.tut.pick) { SV.tut.pick = 1; toast('升級先存起來,打完這一間再選(' + how + '可以先選)', '#ffe14d', 6); }
+  if (R.won || !G.players.some(p => skillPool(p).length)) return; const p = NET ? ME() : alive()[0], how = TOUCH ? '點金色箭頭' : '按 Tab'; addPend(1); G.tutT = 0; if (p) R.lvf.push({ x: p.x, y: p.y - 40, t: 0 });
+  if (R.endless) { if ((NET ? ME().pd : R.pend) % 3 === 1) toast('升級存起來了,' + how + '就能選', '#ffe14d', 4.5); } else if (!SV.tut.pick) { SV.tut.pick = 1; toast('升級先存起來,打完這一間再選(' + how + '可以先選)', '#ffe14d', 6); }
 }
 function pickTick(R, dt) { // 傳回 true:打開三選一了
+  if (NET) return netPick(R, dt);
   for (const f of R.lvf) f.t += dt; if (R.lvf.length && R.lvf[0].t > 0.62) R.lvf.shift(); if (!R.pend || G.ui || R.over || R.won || !alive().length || G.players.some(p => p.tf)) return false;
   if (anyPressed(PICKK)) R.ask = 1; const calm = !R.endless && G.room.state !== 'active';
   if (!R.ask && calm) { let n = 0; for (const q of G.picks) if (q.k[0] === 'x') { n++; if (q.t > 0.4 && !q.fly) q.fly = nearestPlayer(q.x, q.y); } R.pickT += dt; if (R.pickT > 1.3 && !n || R.pickT > 3) R.ask = 1; } else if (!calm) R.pickT = 0;
@@ -65,7 +66,7 @@ function beginRoom(r) {
   r.goal = r.goal0 || 'clear'; r.total = Math.round((36 + r.order * 9 + R.diff * 14) * coopMul() * hard().cnt); r.n = 0; r.sp = 0.4; r.T = 32;
   if (r.goal === 'nest') { R.nests = 3; for (let i = 0; i < 3; i++) { const q = freeSpot(r, 150, 250); spawnEnemy('nest', q.x, q.y); } r.total = Math.round(r.total * 0.4); } else R.nests = null;
   if (r.goal === 'elite') { const n = 2 + (R.diff > 0 ? 1 : 0) + (G.players.length > 1 ? 1 : 0); for (let i = 0; i < n; i++) { const q = freeSpot(r, 130, 280); queueSpawn(pick(th.en), q.x, q.y, { elite: 1 }); } r.total = Math.round(r.total * 0.7); }
-  if (r.goal !== 'nest' && chance(0.45 + treeLv('airc') * 0.08)) r.airT = rand(6, 12); if (G.allies.filter(a => a.k === 'comp').length < 1 + treeLv('ally2') && r.order > 1 && chance(0.5 + treeLv('comp') * 0.08)) { const q = freeSpot(r, 120), used = SV.p.slice(0, G.players.length); addProp('cage', q.x, q.y, { hero: pick(HEROK.filter(h => !used.includes(h))) }); }
+  if (r.goal !== 'nest' && chance(0.45 + treeTm('airc') * 0.08)) r.airT = rand(6, 12); if (G.allies.filter(a => a.k === 'comp').length < 1 + treeLv('ally2') && r.order > 1 && chance(0.5 + treeLv('comp') * 0.08)) { const q = freeSpot(r, 120), used = SV.p.slice(0, G.players.length); addProp('cage', q.x, q.y, { hero: pick(HEROK.filter(h => !used.includes(h))) }); }
   r.bad = 0; r.gOn = 0; if (GOAL[r.goal]) { const D = GOAL[r.goal]; r.n = r.total = 0; r.sp = 1.6; banner(D.n, D.s, '#ffe14d', 3.4); later(0.7, () => { if (G.room === r && r.state === 'active') { D.start(r); r.gOn = 1; } }); return; }
   banner({ clear: '打倒所有敵人!', survive: '撐過 32 秒!', nest: '打掉 3 個怪物巢穴!', elite: '菁英出現!' }[r.goal], '', '#ffe14d', 1.8);
 }
@@ -80,7 +81,7 @@ function updateRun(dt) {
   const R = G.run; R.t += dt; G.calmT = calmRun() ? (G.calmT || 0) + dt : 0; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
   const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; levelBoom(); lvFlash(R); } if (pickTick(R, dt)) return;
   if (R.endless) return endlessTick(dt); let r = G.room; if (R.mods) modTick(R, r, dt); if (R.tower) towerTick(R, r, dt);
-  for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) { if (R.pend && !R.won) { R.ask = 1; return; } beginRoom(q); } else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
+  for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) { if (pendAny(R) && !R.won) { R.ask = 1; return; } beginRoom(q); } else { q.state = 'clear'; q.seen = true; G.room = q; toast(ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
   r = G.room; if (r.state !== 'active' || r.type === 'boss') return; const cnt = G.en.length + G.spawns.length; r.sp -= dt; if (r.airT > 0 && (r.airT -= dt) <= 0) callAirdrop(r);
   if (GOAL[r.goal]) { if (r.gOn && GOAL[r.goal].tick(r, dt)) goalEnd(r); return; }
   if (r.goal === 'survive') { r.T -= dt; if (r.sp <= 0 && r.T > 2 && cnt < Q.cap * 0.75) { r.sp = 0.95; spawnGroup(r, randi(5, 8) + R.diff); } if (r.T <= 0) { for (const e of G.en) if (!e.dead) { const q = e; later(rand(0, 0.5), () => kill(q, G.players[0])); } G.spawns.length = 0; clearRoom(r); } return; }
@@ -96,8 +97,8 @@ function endlessTick(dt) {
 }
 function endRun(win) {
   const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
-    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, gainHeroXp(p.h, xp)]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
-    if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeLv('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
+    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, asP(p, () => gainHeroXp(p.h, xp))]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
+    if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; if (NET) for (const s of NET.sv) s.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });
 }
 const stageOpen = (i, d) => (d === 0 || SV.clear[d - 1][4]) && (i === 0 || SV.clear[d][i - 1]);
@@ -107,7 +108,7 @@ function update(dt) {
   if (!IRIS && (!G.ui || G.scene !== 'run')) G.t += dt; // 關卡裡開著選單或傳送時,時鐘要停(加成、大招的時間才不會偷偷用掉)
   if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
-  const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { updatePlayer(p, dt); if (G.ui) return; } leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); trlTick(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
+  const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { if (NET) netTurn(p, dt); else updatePlayer(p, dt); if (G.ui) return; } if (NET) netTurn(); leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); trlTick(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
 function leash() { if (G.players.length < 2) return; const [a, b] = G.players, MX = Math.min(1180, VW / 0.8 - 160), MY = VH / 0.8 - 300, dx = b.x - a.x, dy = b.y - a.y, ox = Math.abs(dx) - MX, oy = Math.abs(dy) - MY; if (ox > 260 || oy > 260) { const [p, q] = a.down || a.i ? [a, b] : [b, a]; p.x = q.x; p.y = q.y; return; } if (ox > 0) { const s = Math.sign(dx) * ox / 2; moveEnt(a, s, 0, a.r); moveEnt(b, -s, 0, b.r); } if (oy > 0) { const s = Math.sign(dy) * oy / 2; moveEnt(a, 0, s, a.r); moveEnt(b, 0, -s, b.r); } }
 function updateCam(dt) {
@@ -130,7 +131,7 @@ function renderWorld() {
   dramaDark(W, H); X.lineJoin = 'round'; X.lineCap = 'round'; const D = [];
   for (const o of G.props) { if (!vis(o, 160)) continue; if (o.flat || o.k in TRAPS) { const s = prop(o.k === 'spikes' ? (o.up ? 'spikes1' : 'spikes0') : o.up && ART_P[o.k + '1'] ? o.k + '1' : o.k); if (o.k === 'spikes' && !o.up && o.t % 3.2 > 1.6) { prect(o.x - 28, o.y - 32, 56, 34, 'rgba(255,60,60,.28)'); } if (TRAPS[o.k] && !o.up && o.t % 3.2 > 1.6) ds(glow(TRAPS[o.k], 32), o.x, o.y - 16); ds(s, o.x, o.y, 1, o.sq > 0 ? 0.6 + Math.abs(0.3 - o.sq) : 1); } else D.push([o.y, 0, o]); }
   drawTrl(vis); drawGoalLow(); wbFor(drawGoo, WGND, vis); const wet = G.zones.filter(o => o.k === 'wet' && vis(o, o.big)); if (wet.length) wbFor(() => wbuf(1, () => { for (const o of wet) o.dr(o); }), WWET); // 地上的水灘一次貼完
-  for (const o of G.zones) if (o.k !== 'wet' && vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else wbFor(drawZone, o); } wbFor(drawSlabs, WSLB); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) drawRange(p);
+  for (const o of G.zones) if (o.k !== 'wet' && vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else wbFor(drawZone, o); } wbFor(drawSlabs, WSLB); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) if (!NET || p.i === NET.me) drawRange(p);
   for (const s of G.spawns) if (vis(s)) { const k = 1 - s.t / 0.7; X.globalAlpha = 0.75; pel(s.x, s.y, 20 * k + 6, 11 * k + 3, '#3a1a5a', '#a86dff'); X.globalAlpha = 1; }
   for (const q of G.picks) if (vis(q)) D.push([q.y, 1, q]); for (const e of G.en) if (vis(e, 160)) D.push([e.y, 2, e]); for (const a of G.allies) D.push([a.y, 3, a]); for (const p of G.players) D.push([p.y, 4, p]);
   for (const r of m.rooms) if (r.state === 'active' || r.lock) for (const d of r.doors) { for (let j = 0; j < d[3]; j++) for (let i = 0; i < d[2]; i++) D.push([(d[1] + j + 1) * TILE - 6, 5, { x: (d[0] + i + 0.5) * TILE, y: (d[1] + j + 1) * TILE }]); }

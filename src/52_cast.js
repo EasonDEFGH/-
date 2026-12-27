@@ -33,7 +33,7 @@ function castInput(p, K, dt) {
   if (solo && mouse.down) G.mUse = G.t;
   A.forEach((k, i) => { if (!(k in p.scd)) p.scd[k] = 0; begin(k, K.sk[i]); if (p.botSk && p.scd[k] <= 0) { p.aimS[k] = null; castSkill(p, k); } }); begin('ult', K.ult); treeSlots(p).forEach((k, i) => { if (k) begin('t_' + k, K.tk[i]); });
   const H = p.hold; if (!H) return; if (solo && Math.hypot(mouse.fx - H.x, mouse.fy - H.y) > 0.012) H.m = true;
-  if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
+  if (NET) H.v = NET.av[p.i]; if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
   if (anyKey(H.ks)) return; p.hold = null;
   if (H.k === 'ult') { if (!castUlt(p)) sfx('no'); return; }
   if (H.k.startsWith('t_')) { const k = H.k.slice(2), S = TACT[k].sh; castTree(p, k, H.m || holdVec(H) ? aimAt(p, H, S.R || 200) : null); return; }

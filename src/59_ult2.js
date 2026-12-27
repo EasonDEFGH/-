@@ -43,11 +43,11 @@ function slabDrop(p, sp, sc, c, L, w, d, o = {}) {
 }
 Object.assign(FX3, {
   up(f, k) { // 往天上飛的東西:越飛越快,後面一條尖尾巴
-    const u = 1 - k, y = f.y - 40 * u - u ** 1.6 * 760, x = f.x + f.L * u * 300, a = x * ART + WTX, b = y * ART + WTY, w = f.w * ART; wPix(); X.globalAlpha = 1; for (const [m, c] of [[1, f.C[1]], [0.55, f.C[0]]]) ppoly([a - w * m, b, a - f.L * 34 * m, b + 130 * m * ART, a + w * m, b], c); wBase(); ds(bspr(f.sp), x, y, f.sc, f.sc, f.rot || 0.001);
+    const u = 1 - k, y = f.y - 40 * u - pw(u, 1.6) * 760, x = f.x + f.L * u * 300, a = x * ART + WTX, b = y * ART + WTY, w = f.w * ART; wPix(); X.globalAlpha = 1; for (const [m, c] of [[1, f.C[1]], [0.55, f.C[0]]]) ppoly([a - w * m, b, a - f.L * 34 * m, b + 130 * m * ART, a + w * m, b], c); wBase(); ds(bspr(f.sp), x, y, f.sc, f.sc, f.rot || 0.001);
   },
   hoopx(f, k) { const u = (1 - k) * f.T, g = u < 0.05 ? 0.6 : u < 0.13 ? 1.1 : 1; X.globalAlpha = 1; ds(prop('hoop'), f.x, f.y, 1.7, 1.7 * g, 0.001); },
   heartx(f, k) { // 心跳波:一顆愛心往外擴
-    const r = f.r * (0.2 + 0.8 * (1 - k ** 2.2)), P = []; for (let i = 0; i <= 44; i++) { const t = i / 44 * TAU, s = Math.sin(t); P.push(f.x + r * s * s * s, f.y - r * 0.88 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16); } wbuf(1, () => { for (const [m, c] of [[6.5, '#e0457e'], [4.4, '#ff8ab8'], [1.7, '#fff']]) ribbon(P, () => Math.max(0.4, m * k ** 0.6), c); });
+    const r = f.r * (0.2 + 0.8 * (1 - pw(k, 2.2))), P = []; for (let i = 0; i <= 44; i++) { const t = i / 44 * TAU, s = Math.sin(t); P.push(f.x + r * s * s * s, f.y - r * 0.88 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16); } wbuf(1, () => { for (const [m, c] of [[6.5, '#e0457e'], [4.4, '#ff8ab8'], [1.7, '#fff']]) ribbon(P, () => Math.max(0.4, m * pw(k, 0.6)), c); });
   },
   bigcut(f, k) { // 橫貫畫面的一刀:一瞬間拉長,再收成一條線
     const u = 1 - k, g = Math.min(1, u * 8) * 2 - 1, w = u < 0.3 ? 1 : 1 - ease_((u - 0.3) / 0.7), c = Math.cos(f.a), s = Math.sin(f.a), L = f.r * ART, x = f.x * ART + WTX, y = f.y * ART + WTY; if (w < 0.03) return; wbuf(1, () => { for (const [m, col] of [[1, f.C[0]], [0.7, f.C[1]], [0.32, '#fff']]) { const W = f.w * ART * m * w; ppoly([x - c * L, y - s * L, x - s * W, y + c * W, x + c * L * g, y + s * L * g, x + s * W, y - c * W], col); } });
@@ -56,7 +56,7 @@ Object.assign(FX3, {
     const t = f.T - f.t, u = clamp((t - 0.3) / 0.14, 0, 1), g = Math.min(1, t / 0.12, f.t / 0.14), a = lerp(0.12, 1.38, u * u) - (t < 0.3 ? Math.sin(t / 0.3 * Math.PI) * 0.3 : 0), s = f.sc, c = Math.cos(a), n = Math.sin(a), m = f.s; if (g < 0.1) return; X.globalAlpha = g; ds(bspr('gscy'), f.x - m * (181 * f.sc + (57 * c - 105 * n) * s), f.y - 27 * f.sc - (57 * n + 105 * c) * s, s * m, s, a * m || 0.001);
   },
   pdrop(f, k) { // 洗出來的大照片從天上砸下來
-    const im = f.im.c; if (!im) return; const t = f.T - f.t, u = Math.min(1, t / 0.34), q = t < 0.34 ? 1 : t < 0.44 ? 1 - Math.sin((t - 0.34) / 0.1 * Math.PI) * 0.18 : 1, e = Math.min(1, f.t / 0.18), w = im.width * 2 * e, h = im.height * 2 * q * e, x = Math.round(f.x * ART + WTX), y = Math.round((f.y - 720 * (1 - u ** 1.7)) * ART + WTY); if (e <= 0) return; wPix(); X.globalAlpha = 1; if (u < 1) for (const [m, c] of [[1, '#ffb62e'], [0.6, '#fff3a0'], [0.26, '#fff']]) ppoly([x - w * 0.42 * m, y - h * 0.8, x, y - h * 0.8 - 110 * m, x + w * 0.42 * m, y - h * 0.8], c); X.imageSmoothingEnabled = false; X.drawImage(im, x - (w >> 1), Math.round(y - h + 8), Math.round(w), Math.round(h)); wBase();
+    const im = f.im.c; if (!im) return; const t = f.T - f.t, u = Math.min(1, t / 0.34), q = t < 0.34 ? 1 : t < 0.44 ? 1 - Math.sin((t - 0.34) / 0.1 * Math.PI) * 0.18 : 1, e = Math.min(1, f.t / 0.18), w = im.width * 2 * e, h = im.height * 2 * q * e, x = Math.round(f.x * ART + WTX), y = Math.round((f.y - 720 * (1 - pw(u, 1.7))) * ART + WTY); if (e <= 0) return; wPix(); X.globalAlpha = 1; if (u < 1) for (const [m, c] of [[1, '#ffb62e'], [0.6, '#fff3a0'], [0.26, '#fff']]) ppoly([x - w * 0.42 * m, y - h * 0.8, x, y - h * 0.8 - 110 * m, x + w * 0.42 * m, y - h * 0.8], c); X.imageSmoothingEnabled = false; X.drawImage(im, x - (w >> 1), Math.round(y - h + 8), Math.round(w), Math.round(h)); wBase();
   },
 });
 const SKYC = { green: ['#5ee06a', '#d8ffc0', '#fff'], blue: ['#3f93e8', '#a8e4ff', '#fff'], pink: ['#ff5aa0', '#ffd0e6', '#fff'], purple: ['#8a4ae0', '#dcb8ff', '#fff'], red: ['#e0243e', '#ff9a90', '#fff'] };

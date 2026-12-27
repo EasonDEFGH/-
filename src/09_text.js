@@ -63,7 +63,7 @@ function niceLines(s, F, mw, K, mid) {
   const T = s.match(/[「((]?(?:[\w.+%×-]+(?: [^\w\s])?|\S)[,。、!?:;)」%,!?:;)]*| /g) || [], n = T.length, W = [0], pen = [0], B = SEG && new Set([...SEG.segment(s)].map(g => g.index)); let at = 0;
   for (let i = 0; i < n; i++) { W.push(W[i] + strW(F, T[i])); at += T[i].length; pen.push(/[,。、!?:;)」,!?:;)]$/.test(T[i]) ? 0 : T[i] === ' ' || T[i + 1] === ' ' ? 0.1 : !B ? 0.2 : B.has(at) ? 0.15 : 0.6); }
   const avg = W[n] / K, sp = strW(F, ' '); let C = [0], from = []; for (let i = 1; i <= n; i++) C[i] = 1e9;
-  for (let k = 1; k <= K; k++) { const N = new Array(n + 1).fill(1e9), f = []; for (let i = k; i <= n; i++) for (let j = i - 1; j >= k - 1; j--) { const w = W[i] - W[j] - (T[i - 1] === ' ' ? sp : 0) - (T[j] === ' ' ? sp : 0); if (w > mw) break; if (C[j] > 1e8) continue; const c = C[j] + (mid ? ((w - avg) / mw) ** 2 * 2 : i === n ? w < F.px * 2.2 ? 0.5 : 0 : ((mw - w) / mw) ** 2 * 0.6) + (i < n ? pen[i] : 0); if (c < N[i]) { N[i] = c; f[i] = j; } } C = N; from.push(f); }
+  for (let k = 1; k <= K; k++) { const N = new Array(n + 1).fill(1e9), f = []; for (let i = k; i <= n; i++) for (let j = i - 1; j >= k - 1; j--) { const w = W[i] - W[j] - (T[i - 1] === ' ' ? sp : 0) - (T[j] === ' ' ? sp : 0); if (w > mw) break; if (C[j] > 1e8) continue; const c = C[j] + (mid ? pw((w - avg) / mw, 2) * 2 : i === n ? w < F.px * 2.2 ? 0.5 : 0 : pw((mw - w) / mw, 2) * 0.6) + (i < n ? pen[i] : 0); if (c < N[i]) { N[i] = c; f[i] = j; } } C = N; from.push(f); }
   if (C[n] > 1e8) return null; const r = []; for (let k = K - 1, i = n; k >= 0; k--) { const j = from[k][i]; r.unshift(T.slice(j, i).join('').trim()); i = j; } return r;
 }
 function wrapNice(str, size, maxw, mid) {

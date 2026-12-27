@@ -23,7 +23,7 @@ const GNODE = {}, GNODEK = [];
   N('gn_fall', 3, 3, '落石告別', 3, 800, 'gn_roar', l => '變回人的時候,掉下來的石頭會砸傷敵人,傷害 ' + gPc(l * 5));
 }
 // 存檔裡 gtr 記每一格的等級,glook 記選了哪一款外觀
-const gLv = k => Math.max(GNODE[k].free || 0, SV.gtr[k] || 0), gCost = (k, l) => Math.round(GNODE[k].c * (GNODE[k].act ? 1.7 : 1.55) ** l / 10) * 10, gNeed = N => N.up ? GNODE[N.up].act ? 1 : 2 : 0;
+const gLv = k => Math.max(GNODE[k].free || 0, SV.gtr[k] || 0), gCost = (k, l) => Math.round(GNODE[k].c * pw(GNODE[k].act ? 1.7 : 1.55, l) / 10) * 10, gNeed = N => N.up ? GNODE[N.up].act ? 1 : 2 : 0;
 const gOpen = k => { const N = GNODE[k]; return gLv(k) > 0 || !N.up || gLv(N.up) >= gNeed(N); };
 const gSpent = () => GNODEK.reduce((s, k) => { for (let i = GNODE[k].free || 0; i < gLv(k); i++) s += gCost(k, i); return s; }, 0), gSum = () => GNODEK.reduce((s, k) => s + gLv(k), 0), gLookOf = k => SV.glook[k] || 'base';
 function gBuy(k) { // 花金幣練一級;不行的話說明原因

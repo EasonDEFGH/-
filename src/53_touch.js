@@ -4,7 +4,7 @@ let JOY = null, TBTN = [];      // JOY:搖桿 {bx,by,x,y};TBTN:畫面上的按�
 const hudScale = () => US * (TOUCH ? 1.25 : 1), CANCEL = (W, H) => [W - 76, H - 376, 40];
 KM[0].dash.push('TDash'); KM[0].act.push('TAct'); KM[0].ult.push('TUlt'); KM[0].atk.push('TAtk'); KM[0].sk.forEach((a, i) => a.push('TSk' + i)); KM[0].tk.forEach((a, i) => a.push('TTk' + i));
 for (const k in KM[0]) KMSOLO[k] = k === 'sk' || k === 'tk' ? KM[0][k].map((a, i) => a.concat(KM[1][k][i])) : KM[0][k].concat(KM[1][k]); KMSOLO.atk.push('KeyJ');
-const holdVec = H => { const k = H.ks.find(k => TV[k]); return k ? TV[k] : null; };
+const holdVec = H => { if (NET) return H.v || null; const k = H.ks.find(k => TV[k]); return k ? TV[k] : null; };
 const isAimKey = k => k === 'TUlt' || k.startsWith('TSk') || k.startsWith('TTk');
 const touchAiming = () => { for (const t of TCH.values()) if (t.k && isAimKey(t.k) && G.players[0] && G.players[0].hold) return true; return false; };
 function clearTouch() { TCH.clear(); JOY = null; }
@@ -38,7 +38,7 @@ function touchEnd(e) {
     const o = TCH.get(t.identifier); if (!o) continue; TCH.delete(t.identifier);
     if (o.ui) { if (G.ui && !o.drag && !off) { mousePos(t); mouse.moved = true; mouse.click = true; } }
     else if (o.joy) { JOY = null; if (!off) cmdTap(o); }
-    else if (o.k) { if ((o.cancel || off) && G.players[0]) { G.players[0].hold = null; delete pressed[o.k]; } keys[o.k] = false; }
+    else if (o.k) { if ((o.cancel || off) && G.players[0]) { if (NET) NET.can = 1; else G.players[0].hold = null; delete pressed[o.k]; } keys[o.k] = false; }
   }
 }
 for (const [n, f] of [['touchstart', touchStart], ['touchmove', touchMove], ['touchend', touchEnd], ['touchcancel', touchEnd]]) cv.addEventListener(n, f, { passive: false });
