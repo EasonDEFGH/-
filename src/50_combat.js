@@ -156,6 +156,7 @@ function reviveTick(p, dt) { let on = false; for (const q of G.players) if (q !=
 function reviveP(p, f) { startRevive(p, f, 1); }
 
 // ---------- 武器攻擊 ----------
+const MLR = { swing: 1, spin: 1, thrust: 1, claw3: 1, lbite: 1 };
 function attack(p, dt, K) {
   const man = manAtk(), ms = man && mouse.down && !G.ui && G.players.length === 1, on = !man || ms || p.botAtk || anyKey(K.atk);
   p.cd -= dt; const W = p.W, am = areaMul(p), melee = W.k === '近戰', R = W.r * am + (melee ? 24 : 0);
@@ -167,7 +168,7 @@ function attack(p, dt, K) {
   if (man && on && (ms || !t)) { const m = mouseW(); if (ms) { p.aim = Math.atan2(m.y - (p.y - 22), m.x - p.x); p.face = Math.cos(p.aim) >= 0 ? 1 : -1; } const f = ms ? clamp(Math.hypot(m.x - p.x, m.y - p.y + 22), 30, Math.max(60, R)) : Math.max(60, Math.min(R, 200)); t = p; tx = p.x + Math.cos(p.aim) * f; ty = p.y - 22 + Math.sin(p.aim) * f; }
   if (p.gun > 0) { p.gt = (p.gt || 0) - dt; if (t && on && p.gt <= 0) { p.gt = 0.06; const a = p.aim + rand(-0.12, 0.12); shoot(p, p.x, p.y - 22, a, 950, { d: p.s.atk * 0.8, sp: 'bullet', r: 7, life: 0.7, pierce: 1 }); sfx('shoot'); } }
   p.cd2 = (p.cd2 == null ? 0.8 : p.cd2) - dt;
-  if (p.cd > 0 || !t || !on || p.air > 0) return;
+  if (p.cd > 0 || !t || !on || p.air > 0 || p.aimT && !ms && MLR[W.pat] && melee && Math.hypot(t.x - p.x, t.y - t.h * 0.35 - p.y + 22) > Math.max(W.r, W.also ? W.also.r : 0) * am + t.r - 2) return; // 近戰:真的打得到才揮,不對空揮
   p.cd = Math.max(p.cd, -dt) + W.cd / (1 + (p.s.aspd + treeAspd(p)) / 100); const mul = (man ? 1.2 : 1) * (1 + p.s.basic / 100), hot = p.aimT || man; fire(p, W, p, tx, ty, mul * (hot ? atk48(p) * treeAtk(p, tx, ty) : 1)); if (p.W2 && p.cd2 <= 0) gearHit(p, tx, ty, man); if (p.s.dbl && hot && chance(p.s.dbl / 100)) later(0.09, () => { if (!p.down) fire(p, W, p, tx, ty, mul); }); // 手動普攻傷害多 20%
 }
 function shoot(p, x, y, a, spd, o) { const H = SHD[o.sp]; if (H) o = Object.assign({}, H, o); if (UC) o.ut = UC; if (OWNA) o.ow = OWNA; o.sx = SCX; if (G.shots.length < 320) G.shots.push(Object.assign({ p, x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, rot: a, r: 9, life: 1, L0: o.life || 1, pierce: 0, bounce: 0, hit: [], sc: 1, spin: 0, kb: 90 }, o)); }
@@ -201,7 +202,7 @@ const peel = (x, y, d, p) => zone({ x, y, r: 24, T: 9, k: 'peel', d, p });
 function updateShots(dt) {
   for (const b of G.shots) {
     if (NET) netCx(b.p.i); SCX = b.sx || null; OWNA = b.ow || 0; b.life -= dt; if (b.tk) b.tk(b, dt); if (b.boom) { b.age = (b.age || 0) + dt; const o = b.o; if (b.cv && b.ct > 0 && !b.ret) { const w = Math.min(b.ct, Math.abs(b.cv) * dt) * Math.sign(b.cv), cs = Math.cos(w), sn = Math.sin(w), vx = b.vx; b.vx = vx * cs - b.vy * sn; b.vy = vx * sn + b.vy * cs; b.ct -= Math.abs(w); } if (b.age > (b.ba || 0.42) && !b.ret) { b.ret = 1; b.hit = []; b.life = 2; } if (b.ret) { b.rs = (b.rs || 0) + dt; const v = Math.hypot(b.vx, b.vy) || 1, q = Math.min(1, dt * 10) * (620 / v - 1) + 1; b.vx *= q; b.vy *= q; steer(b, Math.atan2(o.y - 22 - b.y, o.x - b.x), 10 + b.rs * 34, dt); if (Math.hypot(o.x - b.x, o.y - 22 - b.y) < 22) b.life = 0; } }
-    if (b.re && (b.rt = (b.rt || b.re) - dt) <= 0) { b.rt = b.re; b.hit = []; } if (b.ink && chance(0.6)) part(b.x + rand(-20, 20), b.y + rand(-14, 14), 0, 0, 0.45, 13, pick(['#26233a', '#4a4570', '#8fd0ff'])); if (b.home) { if (!(b.ht > 0)) { b.ht = 0.12; b.tg = nearestEnemy(b.x, b.y, 330, b.hit) || b.main && !b.p.aimT && nearProp(b.x, b.y, 170); } b.ht -= dt; if (b.tg && !b.tg.dead && !b.tg.gone) { const a = steer(b, Math.atan2(b.tg.y - b.tg.h * 0.4 - b.y, b.tg.x - b.x), b.home * 1.15, dt); if (!b.spin) b.rot = a; } }
+    if (b.re && (b.rt = (b.rt || b.re) - dt) <= 0) { b.rt = b.re; b.hit = []; } if (b.ink && chance(0.6)) part(b.x + rand(-20, 20), b.y + rand(-14, 14), 0, 0, 0.45, 13, pick(['#26233a', '#4a4570', '#8fd0ff'])); if (b.home) { if (!(b.ht > 0)) { b.ht = 0.12; b.tg = nearestEnemy(b.x, b.y, b.hr || 330, b.hit) || b.main && !b.p.aimT && nearProp(b.x, b.y, 170); } b.ht -= dt; if (b.tg && !b.tg.dead && !b.tg.gone) { const a = steer(b, Math.atan2(b.tg.y - b.tg.h * 0.4 - b.y, b.tg.x - b.x), b.home * 1.15, dt); if (!b.spin) b.rot = a; } }
     if (b.drag) { b.vx *= 1 - b.drag * dt; b.vy *= 1 - b.drag * dt; }
     let mx = b.vx * dt, my = b.vy * dt; if (b.wave) { const w = Math.cos(b.life * 18) * 160 * dt; mx += -Math.sin(b.a) * w; my += Math.cos(b.a) * w; }
     b.x += mx; b.y += my; trk(b); if (b.spin) b.rot += b.spin * dt;
@@ -248,6 +249,7 @@ function updateZones(dt) {
 }
 
 // ---------- 升級技能 ----------
+const aimA = (p, e) => Math.atan2(e.y - (e.h || 0) * 0.35 - p.y + 22, e.x - p.x); // 從手的高度瞄準身體中間
 function updateSkills(p, dt) {
   const am = areaMul(p), cy = p.y - 22; let man = false; const near = (r, P) => P || nearestEnemy(p.x, cy, r) || (man ? { x: p.x + Math.cos(p.aim) * 200, y: p.y + Math.sin(p.aim) * 200, h: 0 } : null), T = (k, cd) => { if (man && CAST[k].n) { if (!(p.vol[k] > 0) || (p.tm[k] -= dt) > 0) return false; p.vol[k]--; p.tm[k] = CAST[k].iv; return true; } p.tm[k] = (p.tm[k] || 0.6) - dt; if (p.tm[k] <= 0) { p.tm[k] = cd / (1 + p.s.aspd / 250) * (1 - p.s.cdr / 150); if (cd >= 1.3 && k[0] !== '_') onCast(p, cd / 9); if (pas(p, 'skx') && k[0] !== '_' && cd >= 1.3 && chance(pas(p, 'skx') * 0.1)) p.tm[k] = 0.35; return true; } return false; };
   const tgt = (r = 460, P) => { if (P) { const l = foeL(e => Math.hypot(e.x - P.x, e.y - P.y) < 130); return l.length && chance(0.7) ? pick(l) : { x: P.x + rand(-70, 70), y: P.y + rand(-55, 55), h: 0 }; } const l = foeL(e => dist(e, p) < r); return l.length ? pick(l) : null; };
@@ -258,7 +260,7 @@ function updateSkills(p, dt) {
     else if (k === 'zap') { if (T(k, S ? 1.3 : 2.4)) for (let i = 0; i < l + 1 + (S ? 3 : 0); i++) later(i * 0.07, () => { const e = tgt(460, P); if (e) skyZap(e, p, A * (1.3 + l * 0.25), 52 * am); }); }
     else if (k === 'bomb') { if (T(k, 3)) for (let i = 0; i < Math.ceil(l / 2) + (S ? 1 : 0); i++) { const e = tgt(400, P); if (e) { const x = e.x, y = e.y; lob(p.x, cy, x, y, 0.55, 'bomb', () => explode(x, y, (S ? 150 : 95) * am, A * (1.8 + l * 0.35), p), 130, 0.7); } } }
     else if (k === 'peel') { if (T(k, S ? 1.5 : 2.6)) for (let i = 0, n = S ? 4 : Math.ceil(l / 2); i < n; i++) { const a = rand(0, TAU), x = p.x + Math.cos(a) * 80, y = p.y + Math.sin(a) * 70; if (!solidPx(x, y)) lob(p.x, cy, x, y, 0.3, 'banana', () => peel(x, y, A * (1.5 + l * 0.35), p), 50, 0.8); } }
-    else if (k === 'star') { if (T(k, S ? 1.4 : 2.6) && near(420, P)) { const n = 4 + l * 2; for (let i = 0; i < n; i++) shoot(p, p.x, cy, i * TAU / n + p.orb, 560, { d: A * (0.7 + l * 0.1), sp: 'shuriken', sc: 0.6, spin: 20, life: 0.75, pierce: S ? 3 : 1 }); sfx('swing'); } }
+    else if (k === 'star') { const e = T(k, S ? 1.4 : 2.6) && near(420, P); if (e) { const n = 4 + l * 2, a = aimA(p, e); for (let i = 0; i < n; i++) shoot(p, p.x, cy, a + i * TAU / n, 560, { d: A * (0.7 + l * 0.1), sp: 'shuriken', sc: 0.6, spin: 20, life: 0.75, pierce: S ? 3 : 1 }); sfx('swing'); } }
     else if (k === 'trail') { if ((man || p.mx || p.my) && T(k, 0.24)) zone({ x: p.x, y: p.y, r: (S ? 40 : 27) * am, T: S ? 3 : 2, k: 'fire', d: A * (1 + l * 0.4), p }); }
     else if (k === 'frost') { if (T(k, S ? 3 : 4.6)) { const r = (120 + l * 16) * am; pfx('frost', p.x, p.y, r / 150); ringFx(p.x, p.y - 10, r, '#9ce8ff', 0.45, 10); burst(p.x, cy, 10, ['#9ce8ff', '#fff'], r * 3, 7, 0.45); eachNear(p.x, p.y - 10, r, e => { freeze(e, 0.8 + l * 0.2); hitEnemy(e, A * (0.9 + l * 0.2), p, { np: 1, el: 'ice' }); }); sfx('ice'); } }
     else if (k === 'cloud') { if (T(k, 0.5)) eachNear(p.x, p.y - 10, (80 + l * 14) * am, e => { hitEnemy(e, A * (0.2 + l * 0.06) * (S ? 1.7 : 1), p, { np: 1, el: 'poison', nc: 1 }); }); }
