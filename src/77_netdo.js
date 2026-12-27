@@ -24,7 +24,7 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
     if (N.fxT && N.T - N.fxT < 240) return; N.fxT = N.T; const go = a[1] && R && !R.over && !R.won; if (go) bagAll(); /* 掉在地上還沒撿的裝備先收起來 */ N.snap = go && netBoss() ? netSnap() : null; N.seed = a[0] | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; N.fs = []; for (const m of N.hs) m.clear(); if (R && !go) { if (!R.over) endRun(false); runFin(); } netReset(); enterBase(); toast(go ? '有一點對不起來,正在重新對齊……' : R && R.win ? '過關了!獎勵都收好了' : '有一點對不起來,重新對齊好了', '#ffe14d', 3); N.resv = 1;
   }
   else if (f === 'back') netResume(a);
-  else if (f === 'tp') { const r = G.map && G.map.rooms[a], o = G.room; if (r && R && o) { if (p && o.state !== 'active') G.room = G.map.rooms.find(q => q.seen && inRoom(q, p)) || o; travelTo(r); G.room = o; } } // 從按的人自己的房間算,才能傳到隊友那一間
+  else if (f === 'tp') { const r = G.map && G.map.rooms[a], o = G.room; if (r && R && o) { if (p && o.state !== 'active') G.room = netRoom(p) || o; travelTo(r); G.room = o; } } // 從按的人自己的房間算,才能傳到隊友那一間
   else if (f === 'hard') { if (hasK(HARD, a)) { const o = N.opt.map(q => q.hard); setHard(a); for (const q of N.opt) q.hard = a; if (o[0] !== a) toast('敵人強度變成「' + { easy: '弱', normal: '標準', hard: '強' }[a] + '」', '#ffe14d'); } }
   else if (f === 'opt') { const o = netOpt(a); N.opt[i].atk = o.atk; N.opt[i].skill = o.skill; if (p) p.hold = null; }
   else if (f === 'take') { if (!p || !R || !p.pd || !SKILLS[a] || !skillPool(p).includes(a)) return; for (let j = 0; j < UPN; j++) if (((SKILLS[a].act ? p.sk[a] : p.pas && p.pas[a]) || 0) < SKILLS[a].max) takeSkill(p, a); p.pd--; if (!p.pd) { p.sel = 0; p.inv = Math.max(p.inv, 0.6); } }

@@ -50,9 +50,10 @@ function netUnwrap() { for (const k in NWRAP) { netPut(k, NWRAP[k]); delete NWRA
 // 畫自己的畫面時,暫時當成只有自己一個人(狀態列、按鈕、選單、鏡頭都用單人的樣子)
 let MATES = []; // 其他人
 const netFol = p => { let q = MATES.find(q => q === NET.fol && !q.down); if (!q) for (const o of MATES) if (!o.down && (!q || dist(p, o) < dist(p, q))) q = o; NET.fol = q; return q; }; // 我倒下的時候,鏡頭跟著最近的隊友
+const netRoom = p => { let b = null, d = 1e9; for (const q of G.map.rooms) if (q.seen) { const D = Math.max(q.x - p.x, p.x - q.x - q.pw, 0) + Math.max(q.y - p.y, p.y - q.y - q.ph, 0); if (D < d) { d = D; b = q; } } return b; }; // 這個人在哪一間;走道上就算最近的那一間
 function netSolo(fn) {
   const P = G.players, p = ME(), R = G.run; MATES = P.filter(q => q !== p); const r = G.room; if (!p) return fn(); const i = p.i, pd = R && R.pend; G.players = [p]; if (R) R.pend = p.pd || 0;
-  if (G.scene === 'run' && r && r.state !== 'active' && G.map) { const q = G.map.rooms.find(q => q.seen && inRoom(q, p)); if (q) G.room = q; }
+  if (G.scene === 'run' && r && r.state !== 'active' && G.map) { const q = netRoom(p); if (q) G.room = q; }
   try { return fn(); } finally { if (G.players.length === 1 && G.players[0] === p) G.players = P; if (R) R.pend = pd; if (G.room !== r && G.run === R) G.room = r; p.i = i; }
 }
 function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && !G.zones[i].cut && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones[f].cut = 1; } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的。只做記號,這一格算完才拿掉:算到一半抽走會害後面那個少算一次
