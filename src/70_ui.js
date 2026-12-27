@@ -1,7 +1,7 @@
 // ---------- 介面系統(滑鼠、1P 鍵、2P 鍵都能操作) ----------
 const ui = { items: [], focus: null, queue: [], stack: [], t: 0, page: 0, tab: 0, sel: null, hero: 0, scroll: 0 };
 const UIK = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], ok: ['Space', 'Enter', 'NumpadEnter', 'KeyE', 'Slash'], back: ['Escape', 'KeyQ', 'Backspace', 'Period'] };
-function resetUI() { ui.focus = null; ui.ini = 1; ui.t = 0; ui.page = 0; ui.tab = 0; ui.sel = null; ui.eqs = null; ui.af = 0; mouse.click = false; for (const k in pressed) delete pressed[k]; }
+function resetUI() { ui.focus = null; ui.ini = 1; ui.t = 0; ui.page = 0; ui.tab = 0; ui.sel = null; ui.eqs = null; ui.af = 0; ui.dx = mouse.click ? mouse.x : -999; ui.dy = mouse.y; mouse.click = false; for (const k in pressed) delete pressed[k]; }
 function openUI(n, a = {}) { G.ui = n; G.arg = a; ui.stack = []; resetUI(); if (a.p != null && typeof a.p === 'number') ui.hero = a.p; if (n === 'levelup') G.arg.sel = G.players.map(p => ({ p, ch: skillChoices(p), i: 1, done: false })); if (n === 'merchant') stockMerchant(a.o); sfx('ui'); }
 function pushUI(n, a = {}) { ui.stack.push([G.ui, G.arg, ui.tab, ui.page, ui.sel]); G.ui = n; G.arg = a; resetUI(); }
 function closeUI() { const s = ui.stack.pop(); if (s) { G.ui = s[0]; G.arg = s[1]; } else G.ui = null; resetUI(); if (s && s[4] != null) { [ui.tab, ui.page, ui.sel] = s.slice(2); ui.ini = 0; } sfx('ui'); }
@@ -24,7 +24,8 @@ function nearBtn(I) { let b = null, bd = 16; for (const i of I) { if (i.c0 > mou
 function uiInput() {
   const I = ui.items; if (!I.length) return; let f = I.find(i => i.id === ui.focus); if (!f) { f = I.find(i => i.id === ui.want) || I[0]; ui.focus = f.id; }
   if (mouse.moved && !mouse.drag) { const h = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h && !(i.c0 > mouse.y || i.c1 < mouse.y || i.c2 > mouse.x || i.c3 < mouse.x)).pop(); if (h && h.id !== ui.focus) { ui.focus = h.id; ui.hov = 1; f = h; sfx('ui'); } }
-  if (ui.t < 0.12) return; const D = anyPressed(UIK.left) ? [-1, 0] : anyPressed(UIK.right) ? [1, 0] : anyPressed(UIK.up) ? [0, -1] : anyPressed(UIK.down) ? [0, 1] : null;
+  if (ui.t < (G.ui === 'result' ? 0.6 : 0.12)) return; /* 結算會自己跳出來,正在連按衝刺的人才不會馬上按掉 */ if (mouse.click && ui.t < 0.5 && Math.hypot(mouse.x - ui.dx, mouse.y - ui.dy) < 14) { mouse.click = false; return; } // 連點兩下:第二下不能點到新畫面上同一個位置的按鈕(例如「重新開始」→「刪掉重來」)
+  const D = anyPressed(UIK.left) ? [-1, 0] : anyPressed(UIK.right) ? [1, 0] : anyPressed(UIK.up) ? [0, -1] : anyPressed(UIK.down) ? [0, 1] : null;
   if (D) { let b = null, bs = 1e9; const cx = f.x + f.w / 2, cy = f.y + f.h / 2; for (const i of I) { if (i === f) continue; const gx = D[0] > 0 ? i.x - (f.x + f.w) : D[0] < 0 ? f.x - (i.x + i.w) : Math.max(0, i.x - (f.x + f.w), f.x - (i.x + i.w)), gy = D[1] > 0 ? i.y - (f.y + f.h) : D[1] < 0 ? f.y - (i.y + i.h) : Math.max(0, i.y - (f.y + f.h), f.y - (i.y + i.h)); const m = D[0] ? gx : gy, s = D[0] ? gy : gx; if (m < -6) continue; const q = m + s * 3 + Math.abs(D[0] ? i.y + i.h / 2 - cy : i.x + i.w / 2 - cx) * 0.25; if (q < bs) { bs = q; b = i; } } if (b) { ui.focus = b.id; ui.hov = 0; sfx('ui'); } }
   let go = null; if (anyPressed(UIK.ok)) go = I.find(i => i.id === ui.focus); if (mouse.click) go = I.filter(i => mouse.x >= i.x && mouse.x <= i.x + i.w && mouse.y >= i.y && mouse.y <= i.y + i.h && !(i.c0 > mouse.y || i.c1 < mouse.y || i.c2 > mouse.x || i.c3 < mouse.x)).pop() || TOUCH && nearBtn(I) || go;
   if (go) { sfx('ok'); go.fn(); return; } if (anyPressed(UIK.back)) { const b = I.find(i => i.id === 'back'); if (b) b.fn(); }

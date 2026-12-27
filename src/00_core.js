@@ -79,9 +79,9 @@ function mousePos(e) {
   mouse.x = (mouse.fx * VW - UX) / US;
   mouse.y = (mouse.fy * VH - UY) / US;
 }
-addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; if (!(e.buttons & 1)) mouse.held = mouse.drag = false; });
+addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; if (!(e.buttons & 1)) mouse.down = mouse.held = mouse.drag = false; });
 addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; mouse.held = true; initAudio(); } });
-addEventListener('mouseup', e => { if (e.button === 0) mouse.down = mouse.held = mouse.drag = false; });
+addEventListener('mouseup', e => { if (e.button === 0 || !(e.buttons & 1)) mouse.down = mouse.held = mouse.drag = false; });
 addEventListener('wheel', e => { if (e.ctrlKey && G.ui === 'tree') { e.preventDefault(); mousePos(e); mouse.zoom = (mouse.zoom || 0) - Math.sign(e.deltaY); return; } mouse.wheel += Math.sign(e.deltaY); }, { passive: false });
 addEventListener('contextmenu', e => { e.preventDefault(); mouse.right = true; });
 addEventListener('resize', resize);

@@ -7,7 +7,7 @@ for (const k in KM[0]) KMSOLO[k] = k === 'sk' || k === 'tk' ? KM[0][k].map((a, i
 const holdVec = H => { if (NET) return H.v || null; const k = H.ks.find(k => TV[k]); return k ? TV[k] : null; };
 const isAimKey = k => k === 'TUlt' || k.startsWith('TSk') || k.startsWith('TTk');
 const touchAiming = () => { for (const t of TCH.values()) if (t.k && isAimKey(t.k) && G.players[0] && G.players[0].hold) return true; return false; };
-function clearTouch() { TCH.clear(); JOY = null; }
+function clearTouch() { for (const o of TCH.values()) if (o.k) keys[o.k] = false; TCH.clear(); JOY = null; }
 function touchHud(t) { const [fx, fy] = scrPos(t.clientX, t.clientY), s = hudScale(); return { x: fx * VW / s, y: fy * VH / s }; }
 function onCancelBtn(q) { const [x, y, r] = CANCEL(VW / hudScale(), VH / hudScale()); return Math.hypot(q.x - x, q.y - y) < r + 14; }
 function touchStart(e) {
