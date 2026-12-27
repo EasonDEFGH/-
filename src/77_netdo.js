@@ -3,6 +3,7 @@ const nProp = (x, y, k) => G.props.find(o => o.k === k && Math.abs(o.x - x) < 1 
 const ALTAR = (o, p) => [['atk', '力量', '最大生命 -20%', '攻擊 +30%', () => { p.run['hp%'] = (p.run['hp%'] || 0) - 20; p.run['atk%'] = (p.run['atk%'] || 0) + 30; recalc(p); p.hp = Math.min(p.hp, p.s.hp); }], ['star', '智慧', '花 ' + 60 * G.run.lv + ' 金幣', '再選一次升級技能', () => { SV.coins -= 60 * G.run.lv; addPend(1, p); G.run.ask = 1; }, () => SV.coins >= 60 * G.run.lv], ['luck', '貪心', '敵人生命 +15%', '掉寶機率變兩倍', () => { G.run.lootMul *= 2; G.run.luck += 20; G.run.hpA = (G.run.hpA || 1) * 1.15; }]];
 function altarDo(o, p, i) { const w = ALTAR(o, p)[i]; w[4](); o.used = 1; o.lab = '祭壇(用過了)'; sfx('ult'); burst(o.x, o.y - 60, 30, ['#b04dff', '#fff', '#ffe14d'], 320, 8, 0.8); toast('願望實現了:' + w[3], '#d9a8ff'); }
 const addPend = (n, p) => { if (!NET) { G.run.pend += n; return; } for (const q of p ? [p] : G.players) q.pd = (q.pd || 0) + n; }; // 存起來的升級:連線時每個人各有自己的
+const canLv = () => { const ok = (NET ? [ME()] : G.players).some(p => p && asP(p, () => skillPool(p).length)); if (!ok) { sfx('no'); toast('技能都練滿了,不用再選了', '#ff8a8a'); } return ok; }; // 花錢多選一次之前:還有東西可以選才收錢
 const pendAny = R => NET ? G.players.some(p => p.pd) : R.pend;
 function netPick(R, dt) { // 連線時選技能不會讓遊戲停下來:各選各的,選的時候有保護
   for (const f of R.lvf) f.t += dt; if (R.lvf.length && R.lvf[0].t > 0.62) R.lvf.shift(); if (R.over || R.won || !alive().length) return false;

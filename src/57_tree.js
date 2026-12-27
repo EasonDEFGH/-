@@ -165,7 +165,7 @@ function drawTreeFx(p, front) {
 Object.assign(FX3, {
   cut(f, k) { const u = 1 - k, c = Math.cos(f.a), s = Math.sin(f.a), r = f.r * Math.min(1, u * 5), w = Math.max(1, 5 * k); X.globalAlpha = 1; pline([f.x - c * r, f.y - s * r, f.x + c * r, f.y + s * r], '#ff3a5a', w + 3); pline([f.x - c * r * 0.9, f.y - s * r * 0.9, f.x + c * r * 0.9, f.y + s * r * 0.9], '#fff', w); },
 });
-const FXTREE = {}, FXPAS = { birdk: ['tbird'], guardsp: ['twisp'], luckst: ['pstar'], secondw: ['hearts'] };
+const FXTREE = {}, FXPAS = { birdk: ['tbird'], guardsp: ['twisp'], luckst: ['pstar'], secondw: ['hearts'], venom: ['boomS_green'] };
 
 // ---------- 圖案 ----------
 const crescent_ = (g, c1, c2) => { g.beginPath(); g.arc(-18, 0, 50, -1.15, 1.15); g.arc(-44, 0, 60, 0.86, -0.86, true); g.closePath(); g.fillStyle = c1; g.fill(); g.stroke(); g.beginPath(); g.arc(-18, 0, 44, -0.9, 0.9); g.arc(-34, 0, 54, 0.66, -0.66, true); g.closePath(); g.fillStyle = c2; g.fill(); };
