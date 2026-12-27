@@ -49,12 +49,12 @@ const ta_ = (b, id, x, y, n, c, up) => { TNODE[id] = { id, b, x, y, n, i: 't_' +
   t('wash', -1, 3, '重抽省錢', 'n_wash', '*', 0, 5, 240, 'salv', pc('重抽裝備被動的花費 -', 6)); t('coinp', 0, 3, '有錢任性', 'coinp', '&', 1, 2, 1200, 'bonus', pc('撿到金幣後 4 秒內傷害 +', 12)); t('luckd', 1, 3, '傻人有傻福', 'clover', '#luckd', 1, 1, 2400, 'frate', () => '每 10 點幸運傷害 +2%,最多 16%'); t('skx', 2, 3, '技能回音', 'skx', '&', 1, 1, 3000, 'killcd', () => '放技能時 10% 機率多放一次'); t('dodged', 3, 3, '看穿', 'n_dodged', '#dodged', 1, 1, 2400, 'tdur', () => '閃避或擋住攻擊後,3 秒內傷害 +25%'); t('xph', 4, 3, '吃經驗', 'xph', '&', 1, 1, 2400, 'xpp', () => '每撿 10 顆經驗回復 1% 生命'); t('orbg', 5, 3, '守護光球', 'n_orb', '!orb', 1, 1, 5000, 'comp', () => '三顆光球一直繞著你轉,碰到敵人就傷害');
   t('elite', -1, 4, '賞金獵人', 'n_elite', '!elite', 1, 1, 7000, 'wash', () => '菁英和頭目會多掉一件裝備'); t('goldh', 0, 4, '黃金之手', 'n_goldh', '!goldh', 1, 1, 6000, 'coinp', () => '身上每 200 金幣,傷害 +1%,最多 20%'); t('choice', 1, 4, '多一個選擇', 'n_choice', '*', 0, 1, 9000, 'luckd', () => '關卡裡升級時,有 4 個技能可以選'); t('reset', 2, 4, '連發', 'n_reset', '!reset', 1, 1, 6000, 'skx', () => '自己放技能時,25% 機率馬上可以再放'); t('echo', 3, 4, '迴響', 'n_echo', '!echo', 1, 1, 7000, 'dodged', () => '放大招時,所有技能立刻準備好'); t('ghost', 4, 4, '亡魂', 'n_ghost', '!ghost', 1, 1, 6000, 'xph', () => '打倒敵人有 15% 機率放出追人的鬼魂'); t('army', 5, 4, '援軍', 'n_army', '!army', 1, 1, 9000, 'orbg', () => '每進一個戰鬥房間,叫來一位夥伴幫忙 15 秒');
 }
-const TREEK = Object.keys(TNODE), TACTK = TREEK.filter(k => TNODE[k].act), treeLv = k => SV.tree[k] || 0;
+const TREEK = Object.keys(TNODE), TACTK = TREEK.filter(k => TNODE[k].act), treeLv = k => SV.tree[k] || 0, tLv = (p, k) => NET && NET.sv[p.i] ? NET.sv[p.i].tree[k] || 0 : treeLv(k); // tLv:連線時看那個人自己的技能樹
 const treeCost = (k, l) => { const N = TNODE[k]; return N.c === 60 ? gymCost(l) : Math.round(N.c * Math.pow(N.act ? 1.7 : 1.55, l) / 10) * 10; };
 const treeSum = b => TREEL[b].reduce((s, k) => s + treeLv(k), 0);
 const treeSpent = () => TREEK.reduce((s, k) => { for (let i = 0; i < treeLv(k); i++) s += treeCost(k, i); return s; }, 0);
 const treeDesc = (k, l) => { const N = TNODE[k]; return N.act ? TACT[k].d(l) : N.d ? N.d(l) : N.st.endsWith('%') ? STAT[N.st.slice(0, -1)].n + ' +' + N.v * l + '%' : statStr(N.st, N.v * l) + (STAT[N.st].d ? '(' + STAT[N.st].d + ')' : ''); };
-const treeSlots = p => (SV.tsl[p.i] || []).map(k => treeLv(k) ? k : '');
+const treeSlots = p => (SV.tsl[NET ? 0 : p.i] || []).map(k => treeLv(k) ? k : '');
 const TSTAT = {}; // 一格同時加好幾種能力的
 function treeStats(add, s, tr, sp) { // 加到角色能力上
   for (const k of TREEK) { const l = treeLv(k), N = TNODE[k]; if (!l || N.act) continue; const c = N.st[0], q = N.st.slice(1); if (c === '#') tr[q] = Math.min(4, (tr[q] || 0) + l); else if (c === '!') sp.add(q); else if (c === '&') continue; else if (c !== '*') { add(N.st, N.v * l); if (k === 'def') s.def -= N.v * l / 4; } else if (k === 'elem') for (const e of ['fire', 'ice', 'thunder', 'poison']) s[e] += 3 * l; else if (TSTAT[k]) for (const e in TSTAT[k]) add(e, TSTAT[k][e] * l); else if (k === 'room' || k === 'saver') tr[k] = Math.min(3, (tr[k] || 0) + 1); else if (k === 'last') sp.add('last'); }
@@ -83,7 +83,7 @@ const TACT = {
   swd: { cd: 24, T: l => 12 + l, need: 0, b(v, l) { v.m += 8 + l * 2; }, d: l => '紅劍繞身一圈後融入身體,' + (12 + l) + ' 秒內攻擊 +' + (8 + l * 2) + '%,身上會發紅光', sh: { c: 70 }, go(p) { const at = (t, fn) => later(t, () => { if (tbOn(p, 'swd')) fn(); }); sfx('legend'); G.flash = 0.06; at(SWIN, () => { sfx('swing'); ringFx(p.x, p.y - 12, 120, '#ff4a5a', 0.32, 9); }); at(SWEND, () => { sfx('crit'); ringFx(p.x, p.y - 20, 90, '#ff4a5a', 0.3, 12); burst(p.x, p.y - 34, 18, ['#ff3a4a', '#ffb0a0', '#ffe14d'], 380, 7, 0.45); }); } },
   slow: { cd: 28, T: l => 4 + l * 0.5, need: 520, d: l => (4 + l * 0.5) + ' 秒內,所有敵人和子彈都慢一半', sh: { c: 420 }, go(p) { sfx('ice'); pfx('tstop', p.x, p.y + 10, 1.2); ringFx(p.x, p.y, 460, '#c9a8ff', 0.7, 14); } },
   wind: { cd: 20, T: l => 5 + l * 0.6, need: 0, b(v, l) { v.s += 26 + l * 4; v.d += 20; }, d: l => (5 + l * 0.6).toFixed(1) + ' 秒內移速 +' + (26 + l * 4) + '%、閃避 +20%,衝刺快一倍', sh: { c: 70 }, go(p) { sfx('dash'); p.dashCd = 0; ringFx(p.x, p.y, 90, '#8ff0c8', 0.35, 10); burst(p.x, p.y - 14, 16, ['#8ff0c8', '#fff'], 340, 8, 0.4); } },
-  clone: { cd: 32, need: 460, d: l => '變出 ' + (l > 3 ? 2 : 1) + ' 個自己一起打 ' + (10 + l) + ' 秒,攻擊力是你的 ' + (45 + l * 5) + '%', sh: { c: 120 }, go(p, l) { const n = l > 3 ? 2 : 1; sfx('ult'); for (let i = 0; i < n; i++) { const x = p.x + (i ? 46 : -46), y = p.y + 8; pfx('poof', x, y) || burst(x, y - 20, 10, ['#d5dae3', '#fff'], 200, 11, 0.5); G.allies.push({ k: 'clone', h: p.h, x, y, p, t: 10 + l, cd: 0.2 + i * 0.2, walk: 0, face: p.face, wid: ownId(p.h, (p.pas.own || 0) >= OWNMAX ? 1 : 0), mul: 0.45 + l * 0.05 }); } } },
+  clone: { cd: 32, need: 460, d: l => '變出 ' + (l > 3 ? 2 : 1) + ' 個自己一起打 ' + (10 + l) + ' 秒,攻擊力是你的 ' + (45 + l * 5) + '%', sh: { c: 120 }, go(p, l) { const n = l > 3 ? 2 : 1; sfx('ult'); for (let i = 0; i < n; i++) { const x = p.x + (i ? 46 : -46), y = p.y + 8; pfx('poof', x, y) || burst(x, y - 20, 10, ['#d5dae3', '#fff'], 200, 11, 0.5); G.allies.push({ k: 'clone', h: p.h, x, y, p, t: 10 + l, cd: 0.2 + i * 0.2, walk: 0, face: p.face, wid: ownId(p.h, ownLv(p) >= OWNMAX ? 1 : 0), mul: 0.45 + l * 0.05 }); } } },
 };
 const treeCd = (p, k) => TACT[k].cd * (1 - p.s.cdr / 100) * (1 - treeLv('tcd') * 0.04), tbOn = (p, k) => p.tb && p.tb[k] > 0;
 const treeA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + treeLv('tpow') * 0.06), treeMul = p => (1 + treeLv('power') * 0.02) * (1 + p.tv.m / 100) * (p.hfT > 0 ? 1.15 : 1), treeAspd = p => p.tv.a + (p.heat || 0);
@@ -91,7 +91,7 @@ const treeA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + treeLv('tpow') * 0.06), 
 const tv0 = () => ({ m: 0, a: 0, s: 0, r: 0, c: 0, d: 0, h: 0 }), lk0 = () => ({ a: 1, y: 0, h: 0, c: '', q: 0, f: 0 });
 function treeBuffs(p) {
   const v = p.tv, L = p.lk; v.m = v.a = v.s = v.r = v.c = v.d = v.h = 0; L.a = 1; L.y = L.h = L.q = L.f = 0; L.c = ''; let any = 0;
-  for (const k in p.tb) if (p.tb[k] > 0) { const C = TACT[k]; if (C.b) { C.b(v, treeLv(k), p); any = 1; } if (C.look) C.look(L, p, p.tt[k] - p.tb[k], p.tb[k]); }
+  for (const k in p.tb) if (p.tb[k] > 0) { const C = TACT[k]; if (C.b) { C.b(v, treeTm(k), p); any = 1; } if (C.look) C.look(L, p, p.tt[k] - p.tb[k], p.tb[k]); }
   for (const k in p.zb) if (p.zb[k] > G.t) { TACT[k].zb(v, treeLv(k), p); any = 1; }
   const l = treeLv('tbuff'); if (any && l) for (const k in v) v[k] *= 1 + l * 0.04; treePas(v, p);
 }
@@ -106,7 +106,7 @@ const treeDur = k => (1 + treeLv('tdur') * 0.06) * (TNODE[k].b === 'def' ? 1 + t
 // 每一幀:冷卻、持續效果、自動施放
 function tickTree(p, dt) {
   for (const k in p.tb) if (p.tb[k] > 0) p.tb[k] -= dt; { const q = dt * (1 + p.tv.h / 100); for (const k in p.tcd) if (p.tcd[k] > 0) p.tcd[k] -= q; } if (p.down) { if (Object.keys(p.tb).length) { p.tb = {}; p.zb = {}; p.ton = {}; treeBuffs(p); } return; } treeRegen(p, dt);
-  { const o = SCX; for (const k in p.tb) { const C = TACT[k]; if (!C.tick && !C.end) continue; SCX = 't_' + k; if (p.tb[k] > 0) { p.ton[k] = 1; if (C.tick) C.tick(p, dt, treeLv(k), p.tt[k] - p.tb[k], p.tb[k]); } else if (p.ton[k]) { p.ton[k] = 0; if (C.end) C.end(p, treeLv(k)); } } SCX = o; treeBuffs(p); treeTick(p, dt); }
+  { const o = SCX; for (const k in p.tb) { const C = TACT[k]; if (!C.tick && !C.end) continue; SCX = 't_' + k; if (p.tb[k] > 0) { p.ton[k] = 1; if (C.tick) C.tick(p, dt, treeTm(k), p.tt[k] - p.tb[k], p.tb[k]); } else if (p.ton[k]) { p.ton[k] = 0; if (C.end) C.end(p, treeTm(k)); } } SCX = o; treeBuffs(p); treeTick(p, dt); }
   if ((!manSkill() || p.botSk) && G.scene === 'run' && G.room && G.room.state === 'active' && (p.tauto = (p.tauto || 1) - dt) <= 0) { p.tauto = 0.8; const k = treeSlots(p).find(k => k && !(p.tcd[k] > 0) && (!TACT[k].hp || p.hp < p.s.hp * TACT[k].hp) && (!TACT[k].no || !TACT[k].no(p)) && nearestEnemy(p.x, p.y - 22, Math.min(330, TACT[k].need || 330))); if (k) castTree(p, k, null); }
   if (p.swOn && !tbOn(p, 'swd')) { ringFx(p.x, p.y, 56, '#ff8a8a', 0.25, 4); burst(p.x, p.y - 30, 8, ['#ff3a4a', '#ffb0a0'], 200, 6, 0.35); } p.swOn = tbOn(p, 'swd');
   if (tbOn(p, 'mirror')) { const l = treeLv('mirror'), A = treeA(p) * (1 + l * 0.3); for (const b of G.es) if (b.life > 0 && Math.hypot(b.x - p.x, b.y - p.y + 22) < 84) { b.life = 0; ringFx(b.x, b.y, 26, '#bfeaff', 0.2, 5); const e = nearestEnemy(p.x, p.y - 20, 560), a = e ? Math.atan2(e.y - e.h * 0.4 - b.y, e.x - b.x) : Math.atan2(-b.vy, -b.vx); shoot(p, b.x, b.y, a, 620, { d: A * 1.6, sp: b.sp, r: 13, pierce: 1, home: 4, life: 1.2 }); sfx('ice'); } eachNear(p.x, p.y - 20, 74, e => { if ((e.mirT || 0) < G.t) { e.mirT = G.t + 0.5; hitEnemy(e, A * 0.6, p, { np: 1, a: angTo(p, e), kb: 260 }); } }); }
@@ -154,7 +154,7 @@ function drawSwords(p, front) {
   }
 }
 function drawTreeFx(p, front) {
-  if (!p.tb) return; drawTreePets(p, front); const end = k => Math.min(1, p.tb[k] * 3); for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].draw) TACT[k].draw(p, front, p.tt[k] - p.tb[k], p.tb[k], treeLv(k));
+  if (!p.tb) return; drawTreePets(p, front); const end = k => Math.min(1, p.tb[k] * 3); for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].draw) TACT[k].draw(p, front, p.tt[k] - p.tb[k], p.tb[k], treeTm(k));
   if (front) { let i = 0; for (const k in p.zb) if (p.zb[k] > G.t && TACT[k].zd) TACT[k].zd(p, G.t + i++ * 0.21); } if (tbOn(p, 'swd')) drawSwords(p, front);
   if (tbOn(p, 'mirror')) { const t = p.tt.mirror - p.tb.mirror, R = 70 * Math.min(1, t * 5), q = end('mirror'); for (let i = 0; i < 3; i++) { const a = t * 3 + i * TAU / 3; if (Math.sin(a) < 0 === !!front) continue; X.globalAlpha = q; ds(bspr('mirr'), p.x + Math.cos(a) * R, p.y - 26 + Math.sin(a) * R * 0.72, 0.6 + Math.abs(Math.sin(a)) * 0.4, 1, 0.001); } X.globalAlpha = 1; }
   if (tbOn(p, 'bell') && front) { const t = p.tt.bell - p.tb.bell, d = Math.max(0, 1 - t / 0.22); X.globalAlpha = 0.72 * end('bell'); ds(bspr('bellg'), p.x, p.y - 44 - d * d * 260, 1, 1, t > 0.22 && t < 0.6 ? Math.sin(t * 40) * 0.05 || 0.001 : 0.001); X.globalAlpha = 1; }

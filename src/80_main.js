@@ -5,7 +5,7 @@ function onBlur() { if (G.scene !== 'title') saveGame(); if (G.scene === 'run' &
 G.t0 = 0; let lastT = 0;
 function hotkeys() {
   if (pressed.KeyM) { OPT.mute = !OPT.mute; saveOpt(); toast(OPT.mute ? '已靜音(按 M 打開)' : '聲音已打開'); } if (pressed.KeyF) fullscreen();
-  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB) openUI('bag', { p: ui.hero });
+  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 && !NET ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB) openUI('bag', { p: ui.hero });
 }
 function frame(ts) {
   requestAnimationFrame(frame); if (lock30() && ts - lastT > 0 && ts - lastT < 26) return; const raw = clamp((ts - lastT) / 1000 || 0, 0, 1); lastT = ts;

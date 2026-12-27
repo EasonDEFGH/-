@@ -37,7 +37,7 @@ function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = NET || SV.coop; G.scene = 'run'; G.ui = null;
   G.run = { stage, diff, endless: !!endless, base: lvOf(stage, diff), lv: lvOf(stage, diff), kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeTm('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeTm('reroll'), won: false, next: 0, bossN: 0, pickT: 0, ask: 0, lvf: [] };
-  adStart(G.run); SV.stat.runs++;
+  adStart(G.run); statUp('runs');
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th, stage); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
   warmQ.length = 0; for (const p of G.players) { if (NET) netCx(p.i); p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); if (GHERO[p.h]) gWarmQ(p); } if (NET) netCx(0); needFx(); treeStart(); if (treeTm('start')) later(0.8, () => { if (G.run) { addPend(treeTm('start')); G.run.ask = 1; } }); // 專屬技能一開場就會
@@ -47,7 +47,7 @@ function startRun(stage, diff, endless) {
 const UPN = 2, PICKK = ['Tab', 'TPick'], xpNeed = l => Math.round((4 + l * 15 + l * l * 1.5) * (1 - treeTm('xpp') * 0.02));
 function lvFlash(R) {
   for (const p of alive()) { ringFx(p.x, p.y, 90, '#ffe14d', 0.35, 6); burst(p.x, p.y - 34, 12, ['#ffe14d', '#fff', '#ffb53d'], 230, 7, 0.5, 0, -120); if (p.s.tr.lvheal) heal(p, p.s.hp * 0.24 * p.s.tr.lvheal); } sfx('level');
-  if (R.won || !G.players.some(p => skillPool(p).length)) return; const p = NET ? ME() : alive()[0], how = TOUCH ? '點金色箭頭' : '按 Tab'; addPend(1); G.tutT = 0; if (p) R.lvf.push({ x: p.x, y: p.y - 40, t: 0 });
+  if (R.won || !G.players.some(p => asP(p, () => skillPool(p).length))) return; const p = NET ? ME() : alive()[0], how = TOUCH ? '點金色箭頭' : '按 Tab'; addPend(1); G.tutT = 0; if (p) R.lvf.push({ x: p.x, y: p.y - 40, t: 0 });
   if (R.endless) { if ((NET ? ME().pd : R.pend) % 3 === 1) toast('升級存起來了,' + how + '就能選', '#ffe14d', 4.5); } else if (!SV.tut.pick) { SV.tut.pick = 1; toast('升級先存起來,打完這一間再選(' + how + '可以先選)', '#ffe14d', 6); }
 }
 function pickTick(R, dt) { // 傳回 true:打開三選一了
@@ -66,15 +66,15 @@ function beginRoom(r) {
   r.goal = r.goal0 || 'clear'; r.total = Math.round((36 + r.order * 9 + R.diff * 14) * coopMul() * hard().cnt); r.n = 0; r.sp = 0.4; r.T = 32;
   if (r.goal === 'nest') { R.nests = 3; for (let i = 0; i < 3; i++) { const q = freeSpot(r, 150, 250); spawnEnemy('nest', q.x, q.y); } r.total = Math.round(r.total * 0.4); } else R.nests = null;
   if (r.goal === 'elite') { const n = 2 + (R.diff > 0 ? 1 : 0) + (G.players.length > 1 ? 1 : 0); for (let i = 0; i < n; i++) { const q = freeSpot(r, 130, 280); queueSpawn(pick(th.en), q.x, q.y, { elite: 1 }); } r.total = Math.round(r.total * 0.7); }
-  if (r.goal !== 'nest' && chance(0.45 + treeTm('airc') * 0.08)) r.airT = rand(6, 12); if (G.allies.filter(a => a.k === 'comp').length < 1 + treeLv('ally2') && r.order > 1 && chance(0.5 + treeLv('comp') * 0.08)) { const q = freeSpot(r, 120), used = SV.p.slice(0, G.players.length); addProp('cage', q.x, q.y, { hero: pick(HEROK.filter(h => !used.includes(h))) }); }
+  if (r.goal !== 'nest' && chance(0.45 + treeTm('airc') * 0.08)) r.airT = rand(6, 12); if (G.allies.filter(a => a.k === 'comp').length < 1 + treeTm('ally2') && r.order > 1 && chance(0.5 + treeTm('comp') * 0.08)) { const q = freeSpot(r, 120); addProp('cage', q.x, q.y, { hero: pick(HEROK.filter(h => !G.players.some(p => p.h === h))) }); }
   r.bad = 0; r.gOn = 0; if (GOAL[r.goal]) { const D = GOAL[r.goal]; r.n = r.total = 0; r.sp = 1.6; banner(D.n, D.s, '#ffe14d', 3.4); later(0.7, () => { if (G.room === r && r.state === 'active') { D.start(r); r.gOn = 1; } }); return; }
   banner({ clear: '打倒所有敵人!', survive: '撐過 32 秒!', nest: '打掉 3 個怪物巢穴!', elite: '菁英出現!' }[r.goal], '', '#ffe14d', 1.8);
 }
 function spawnGroup(r, n, o) { if (hasMod('mini')) { n = Math.round(n * 1.7); o = Object.assign({ mini: 1 }, o); } const th = G.map.th, c = freeSpot(r, 70, 260), k = pick(th.en); for (let i = 0; i < n; i++) { let x = clamp(c.x + rand(-70, 70), r.x + 40, r.x + r.pw - 40), y = clamp(c.y + rand(-60, 60), r.y + 50, r.y + r.ph - 30); if (!roomy(x, y, 18)) { x = c.x; y = c.y; } queueSpawn(chance(0.7) ? k : pick(th.en), x, y, o); } }
 function clearRoom(r) {
-  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; sealDone(r); setDoors(r, false); sfx('level'); if (R.tower) towerDone(r); else banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); if (!SV.tut.map && G.map.rooms.filter(q => q.seen).length > 2) { SV.tut.map = 1; toast(TOUCH ? '點小地圖旁邊的地圖鈕,可以直接傳送' : '按 N 打開地圖,可以直接傳送', '#9fe4ff', 7); } for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
-  for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + treeLv('rest') * 0.02)); }
-  if (r.type === 'elite' || chance(0.45 + treeLv('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeLv('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
+  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; sealDone(r); setDoors(r, false); sfx('level'); if (R.tower) towerDone(r); else banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); if (!SV.tut.map && G.map.rooms.filter(q => q.seen).length > 2) { SV.tut.map = 1; toast(TOUCH ? '點小地圖旁邊的地圖鈕,可以直接傳送' : '按 N 打開地圖,可以直接傳送', '#9fe4ff', 7); } for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe);
+  for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + tLv(p, 'rest') * 0.02)); }
+  if (r.type === 'elite' || chance(0.45 + treeTm('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeTm('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
 }
 function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, z: 620 }; toast('空投補給來了!', '#ffd02e'); sfx('item'); }
 function updateRun(dt) {
@@ -97,16 +97,16 @@ function endlessTick(dt) {
 }
 function endRun(win) {
   const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
-    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, asP(p, () => gainHeroXp(p.h, xp))]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
-    if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; if (NET) for (const s of NET.sv) s.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
+    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, asP(p, () => gainHeroXp(p.h, xp))]); if (R.endless) { R.best = SVS().map(s => R.t > s.best); for (const s of SVS()) { s.best = Math.max(s.best, R.t); s.stat.endless = Math.max(s.stat.endless, R.t); } }
+    if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = SVS().some(s => !s.clear[R.diff][R.stage]); for (const s of SVS()) s.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); for (const s of SVS()) s.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });
 }
-const stageOpen = (i, d) => (d === 0 || SV.clear[d - 1][4]) && (i === 0 || SV.clear[d][i - 1]);
+const stageOpen = (i, d, s = SV) => (d === 0 || s.clear[d - 1][4]) && (i === 0 || s.clear[d][i - 1]);
 
 // ---------- 每幀更新 ----------
 function update(dt) {
   if (!IRIS && (!G.ui || G.scene !== 'run')) G.t += dt; // 關卡裡開著選單或傳送時,時鐘要停(加成、大招的時間才不會偷偷用掉)
-  if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
+  if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } if (NET) for (const s of NET.sv) s.time += dt; else SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
   const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { if (NET) netTurn(p, dt); else updatePlayer(p, dt); if (G.ui) return; } if (NET) netTurn(null, dt); leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); trlTick(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }

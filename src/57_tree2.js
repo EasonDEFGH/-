@@ -40,7 +40,7 @@ const inTree = () => !!SCX && SCX[1] === '_' && SCX[0] === 't', treeCrit = () =>
 const foeT = (e, k, T) => { e[k] = Math.max(e[k] || 0, G.t + T); e.stx = Math.max(e.stx || 0, G.t + T); }; // 敵人身上的狀態,stx:最晚的那個什麼時候結束
 const treeN = () => treeLv('tcount'), treeP = () => 1 + treeLv('tplace') * 0.1; // 多幾把、放在地上的東西待多久
 let tkB = 0, tkT = 0; const treeLim = () => { if (G.t - tkT > 0.15 || G.t < tkT) { tkT = G.t; tkB = 0; } return tkB++ < 5; }; // 連鎖爆炸不要一次太多
-const treeOn = (p, w, ...a) => { for (const k in p.tb) if (p.tb[k] > 0 && TACT[k][w]) { const o = SCX; SCX = 't_' + k; const r = TACT[k][w](p, treeLv(k), ...a); SCX = o; if (r) return r; } return 0; }; // 正在持續的招式要不要插手
+const treeOn = (p, w, ...a) => { for (const k in p.tb) if (p.tb[k] > 0 && TACT[k][w]) { const o = SCX; SCX = 't_' + k; const r = TACT[k][w](p, treeTm(k), ...a); SCX = o; if (r) return r; } return 0; }; // 正在持續的招式要不要插手
 function treeDmg(e, d, p, o, big) { // 打中時的加成
   let m = 0; if (e.stx > G.t) m += (e.tpT > G.t ? treeLv('tpen') * 2 : 0) + (e.hkT > G.t ? 15 + treeLv('hunt') * 5 : 0) + (e.shT > G.t ? 20 + treeLv('shrink') * 4 : 0);
   if (inTree()) m += (e.boss ? treeLv('tboss') * 4 : big ? treeLv('telite') * 5 : treeLv('tmob') * 4) + (p.hp < p.s.hp * 0.4 ? treeLv('tlast') * 15 : 0) + (p.tfS === SCX ? treeLv('tfirst') * 20 : 0) + (p.tcN || 0) * treeLv('tcomb') * 5 + (p.thU === SCX ? treeLv('thurt') * 20 : 0);
@@ -69,7 +69,7 @@ function treeKill(e, p) {
   if (e.poiT > 0 && (l = treeLv('venom')) && treeLim()) later(0.05, () => { popX(x, y - 10, 70, 'green', 1); sfx('splat', x); eachNear(x, y, 86, q => { hitEnemy(q, A * 0.9 * l, p, { np: 1, nc: 1, el: 'poison' }); }); });
   if (e.freezeT > 0 && (l = treeLv('shatter')) && treeLim()) later(0.03, () => { iceBreak(x, y, 0.85); sfx('ice', x); eachNear(x, y, 96, q => { hitEnemy(q, A * 0.9 * l, p, { np: 1, nc: 1, el: 'ice' }); }); });
   const v = Math.min(-e.hp, A * 8); if (treeLv('overk') && v > A * 0.4 && treeLim()) later(0.06, () => { const q = nearestEnemy(x, y, 180); if (!q) return; fxAdd({ k: 'beam', x, y: y - 14, a: Math.atan2(q.y - q.h * 0.4 - y + 14, q.x - x), r: Math.hypot(q.x - x, q.y - y), w: 9, c: '#ff5a7a', T: 0.16 }); hitEnemy(q, v, p, { np: 1, nc: 1 }); });
-  if (!e.elite && !e.boss) return; for (const q of alive()) { if (treeLv('trophy')) q.trT = 15; if (treeLv('bossheal')) heal(q, q.s.hp * (e.boss ? 0.3 : 0.1)); }
+  if (!e.elite && !e.boss) return; for (const q of alive()) { if (tLv(q, 'trophy')) q.trT = 15; if (tLv(q, 'bossheal')) heal(q, q.s.hp * (e.boss ? 0.3 : 0.1)); }
   if (treeLv('goldrain')) for (let i = 0; i < 14; i++) later(0.2 + i * 0.07, () => { const u = x + rand(-150, 150), w = y + rand(-110, 110); if (!solidPx(u, w)) G.picks.push({ k: 'coin', x: u, y: w, vx: 0, vy: 0, z: 260, vz: -60, v: 1, t: 0 }); });
 }
 // 被打到之前(回傳 true:完全沒事)、閃避或護盾擋住、真的扣血、快倒下
@@ -87,7 +87,7 @@ function treeAtk(p, tx, ty) { // 每一下普攻:回傳傷害倍率
   let m = 1, l; const g = G.t; if ((l = treeLv('fury10')) && (p.f10 = (p.f10 || 0) + 1) >= 10) { p.f10 = 0; ownRing(p, 1.2 * l); }
   if ((l = treeLv('rested')) && g - (p.laT || 0) > 1.2) m *= 1 + 0.6 * l; p.laT = g; if (p.rpO) { p.rpO = 0; m *= 1 + 0.8 * treeLv('riposte'); } if (p.tnO) { p.tnO = 0; m *= 1 + 0.5 * treeLv('tnext'); }
   if (m > 1.2) fxAdd({ k: 'spike', x: p.x + Math.cos(p.aim) * 30, y: p.y - 22 + Math.sin(p.aim) * 24, r: 44, T: 0.16, s: randi(0, 9), P: slP('gold') });
-  for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].atk) inSnd('t_' + k, () => { m *= TACT[k].atk(p, treeLv(k), tx, ty) || 1; }); return m;
+  for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].atk) inSnd('t_' + k, () => { m *= TACT[k].atk(p, treeTm(k), tx, ty) || 1; }); return m;
 }
 const treeOnCast = p => { if (treeLv('castrun')) p.crnT = 3; };
 function treePre(p, k) { // 招式放出來之前:決定這一招的加成
@@ -129,16 +129,16 @@ function treePets(p, dt, on) {
 }
 function drawTreePets(p, front) {
   const T = p.pt; if (!T || G.scene !== 'run') return; const S = (o, h, fn) => { if (o.y > p.y !== !!front) return; X.globalAlpha = 0.6; ds(shadowS(), o.x, o.y + 4, 0.55); X.globalAlpha = 1; fn(o.x, o.y - h - Math.sin(o.t * 4) * 5); };
-  if (T.fairy && treeLv('fairyk')) S(T.fairy, 52, (x, y) => { const o = T.fairy, w = 0.7 + Math.abs(Math.sin(o.t * 22)) * 0.5; ds(bspr('fairyw'), x - o.f * 3, y - 4, -w, 1, 0.001); ds(bspr('fairyw'), x - o.f * 3, y - 4, w, 1, 0.001); ds(bspr('fairy'), x, y, o.f, 1); if (chance(0.2)) part(x + rand(-10, 10), y + 10, 0, 40, 0.5, 5, pick(['#ffe98a', '#ffd0f4', '#fff'])); });
-  if (T.bird && treeLv('birdk')) S(T.bird, 44, (x, y) => { if (!fxDraw('tbird', x, y + 26, T.bird.t, 1, T.bird.f < 0 ? 1 : 0)) pel(x, y, 12, 9, '#4aa8ff', OUT, 1); });
-  if (T.wisp && treeLv('guardsp')) S(T.wisp, 34, (x, y) => { if (!fxDraw('twisp', x, y + 30, T.wisp.t % 3.2, 1)) { pel(x, y, 12, 12, '#8ff0ff', '#fff', 1); pel(x, y, 6, 6, '#fff'); } });
-  if (!front && p.snc) auraRing(p.x, p.y, 66, 'gold', G.t, Math.min(1, p.snc * 3)); if (!front && treeLv('wingk') && !(p.wg > 0)) { const q = Math.sin(G.t * (p.walk ? 14 : 5)) * 0.14; X.globalAlpha = 1; ds(wingSpr(), p.x + 6, p.y - 24, 0.5, 0.5, q || 0.001); ds(wingSpr(), p.x - 6, p.y - 24, -0.5, 0.5, -q || 0.001); }
+  if (T.fairy && tLv(p, 'fairyk')) S(T.fairy, 52, (x, y) => { const o = T.fairy, w = 0.7 + Math.abs(Math.sin(o.t * 22)) * 0.5; ds(bspr('fairyw'), x - o.f * 3, y - 4, -w, 1, 0.001); ds(bspr('fairyw'), x - o.f * 3, y - 4, w, 1, 0.001); ds(bspr('fairy'), x, y, o.f, 1); if (chance(0.2)) part(x + rand(-10, 10), y + 10, 0, 40, 0.5, 5, pick(['#ffe98a', '#ffd0f4', '#fff'])); });
+  if (T.bird && tLv(p, 'birdk')) S(T.bird, 44, (x, y) => { if (!fxDraw('tbird', x, y + 26, T.bird.t, 1, T.bird.f < 0 ? 1 : 0)) pel(x, y, 12, 9, '#4aa8ff', OUT, 1); });
+  if (T.wisp && tLv(p, 'guardsp')) S(T.wisp, 34, (x, y) => { if (!fxDraw('twisp', x, y + 30, T.wisp.t % 3.2, 1)) { pel(x, y, 12, 12, '#8ff0ff', '#fff', 1); pel(x, y, 6, 6, '#fff'); } });
+  if (!front && p.snc) auraRing(p.x, p.y, 66, 'gold', G.t, Math.min(1, p.snc * 3)); if (!front && tLv(p, 'wingk') && !(p.wg > 0)) { const q = Math.sin(G.t * (p.walk ? 14 : 5)) * 0.14; X.globalAlpha = 1; ds(wingSpr(), p.x + 6, p.y - 24, 0.5, 0.5, q || 0.001); ds(wingSpr(), p.x - 6, p.y - 24, -0.5, 0.5, -q || 0.001); }
   if (front && p.lsB > 0 && Math.sin(p.lsB * 16) < (p.lsB < 1.5 ? 0 : 2)) { const t = G.t * 2.4; for (let i = 0; i < 3; i++) { const a = t + i * TAU / 3; ds(bspr('starb'), p.x + Math.cos(a) * 34, p.y - 30 + Math.sin(a) * 15, 0.6, 0.6, a); } }
 }
 // 進房間、過關、升級、放大招、撿東西、開箱、復活、出發
-function treeRoom() { for (const p of alive()) { let l; p.tf1 = p.ff1 = 1; p.swU = p.tsU = 0; if ((l = treeLv('aidk'))) heal(p, p.s.hp * 0.01 * l); if ((l = treeLv('tready'))) for (const k in p.tcd) if (p.tcd[k] > 0) p.tcd[k] = Math.max(0, p.tcd[k] - treeCd(p, k) * 0.1 * l); } }
-function treeClear() { const l = treeLv('growhp'); if (l) for (const p of G.players) { p.grow = Math.min(0.3, (p.grow || 0) + 0.01 * l); recalc(p); } }
-const treeLevel = () => { if (treeLv('lvpow')) for (const p of G.players) p.lvT = 10; };
+function treeRoom() { for (const p of alive()) asP(p, () => { let l; p.tf1 = p.ff1 = 1; p.swU = p.tsU = 0; if ((l = treeLv('aidk'))) heal(p, p.s.hp * 0.01 * l); if ((l = treeLv('tready'))) for (const k in p.tcd) if (p.tcd[k] > 0) p.tcd[k] = Math.max(0, p.tcd[k] - treeCd(p, k) * 0.1 * l); }); }
+function treeClear() { for (const p of G.players) { const l = tLv(p, 'growhp'); if (!l) continue; p.grow = Math.min(0.3, (p.grow || 0) + 0.01 * l); recalc(p); } }
+const treeLevel = () => { for (const p of G.players) if (tLv(p, 'lvpow')) p.lvT = 10; };
 function treeColl(q, p) {
   let l; if (q.k[0] === 'x') { if ((l = treeLv('dblxp')) && chance(l * 0.05)) q.v *= 2; } else if (q.k === 'coin') { if ((l = treeLv('coinheal'))) heal(p, p.s.hp * 0.0015 * l, 1); } else if (q.k === 'stone') { if ((l = treeLv('dblston')) && chance(l * 0.12)) q.n2 = 2; }
   else { if ((l = treeLv('itemheal'))) heal(p, p.s.hp * 0.03 * l, 1); if ((l = treeLv('itemboost')) && !q.dup && q.k !== 'heal' && chance(l * 0.1)) drop(q.k, p.x + rand(-70, 70), p.y + 40, { dup: 1 }); }
@@ -146,12 +146,12 @@ function treeColl(q, p) {
 const treeChest = p => { const l = treeLv('chestheal'); if (l) heal(p, p.s.hp * 0.05 * l); };
 function treeRev(p) { if (!treeLv('revblast')) return; p.tcd = {}; p.inv = Math.max(p.inv, 2); boomX(p.x, p.y, 240); later(0.12, () => boomX(p.x, p.y - 10, 150)); hitC(p.x, p.y, 300, p.s.atk * 9, p, { el: 'fire', kb: 500 }); shake(12); }
 function treeStart() {
-  const R = G.run; if (!R) return; if (treeLv('mapk') && !R.endless) for (const r of G.map.rooms) r.seen = true;
-  if (treeLv('startit')) later(1.2, () => { for (const p of G.players) for (const s of [-1, 1]) drop(pick(PKS), p.x + s * 60, p.y + 50); sfx('item'); });
-  if (treeLv('ally2')) { const p = G.players[0], U = SV.p.slice(0, G.players.length), h = pick(HEROK.filter(h => !U.includes(h))); G.allies.push({ k: 'comp', h, x: p.x - 56, y: p.y + 26, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); }
+  const R = G.run; if (!R) return; if (treeTm('mapk') && !R.endless) for (const r of G.map.rooms) r.seen = true;
+  if (treeTm('startit')) later(1.2, () => { for (const p of G.players) for (const s of [-1, 1]) drop(pick(PKS), p.x + s * 60, p.y + 50); sfx('item'); });
+  for (const p of G.players.filter((p, i) => NET ? tLv(p, 'ally2') : !i && treeLv('ally2'))) { const h = pick(HEROK.filter(h => !G.players.some(q => q.h === h))); G.allies.push({ k: 'comp', h, x: p.x - 56, y: p.y + 26, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); }
 }
-function treeSmash(e) { const l = treeLv('smash'), p = e.kp; if (!l || !p || e.smT > G.t) return; e.smT = G.t + 0.6; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.4, r: 46, T: 0.18, s: randi(0, 9), P: slP('gold') }); burst(e.x, e.y - 14, 5, ['#c8b090', '#fff'], 220, 7, 0.3); sfx('h_heavy', e.x); hitEnemy(e, p.s.atk * 1.2 * l, p, { np: 1, nc: 1, stun: 0.3 }); }
-function treeBounce(p, b) { const l = treeLv('bulbounce'); if (!l || b.big || !chance(l * 0.03)) return false; b.life = 0; const e = nearestEnemy(p.x, p.y - 20, 520), a = e ? Math.atan2(e.y - e.h * 0.4 - b.y, e.x - b.x) : Math.atan2(-b.vy, -b.vx); ringFx(b.x, b.y, 30, '#fff', 0.2, 5); shoot(p, b.x, b.y, a, 640, { d: p.s.atk * 1.5, sp: b.sp, r: 13, pierce: 1, home: 3, life: 1.2 }); sfx('b_snip', b.x); return true; }
+function treeSmash(e) { const p = e.kp, l = p && tLv(p, 'smash'); if (!l || e.smT > G.t) return; e.smT = G.t + 0.6; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.4, r: 46, T: 0.18, s: randi(0, 9), P: slP('gold') }); burst(e.x, e.y - 14, 5, ['#c8b090', '#fff'], 220, 7, 0.3); sfx('h_heavy', e.x); hitEnemy(e, p.s.atk * 1.2 * l, p, { np: 1, nc: 1, stun: 0.3 }); }
+function treeBounce(p, b) { const l = tLv(p, 'bulbounce'); if (!l || b.big || !chance(l * 0.03)) return false; b.life = 0; const e = nearestEnemy(p.x, p.y - 20, 520), a = e ? Math.atan2(e.y - e.h * 0.4 - b.y, e.x - b.x) : Math.atan2(-b.vy, -b.vx); ringFx(b.x, b.y, 30, '#fff', 0.2, 5); shoot(p, b.x, b.y, a, 640, { d: p.s.atk * 1.5, sp: b.sp, r: 13, pierce: 1, home: 3, life: 1.2 }); sfx('b_snip', b.x); return true; }
 // 敵人要去打誰:被引誘、看不到隱身的人
 function treeLure(e) {
   if (e.chT > G.t) { let b = null, m = 1e9; for (const q of G.en) if (q !== e && !q.dead && !q.under && !(q.chT > G.t)) { const v = dist(q, e); if (v < m) { m = v; b = q; } } return b; }
@@ -162,7 +162,7 @@ function treeLure(e) {
 let CHE = null; // 現在輪到哪一隻被迷住的敵人在動(牠射的東西會變成我們的)
 function treeFoe(e, dt) {
   const g = G.t; if (e.shT && e.shT < g) growBack(e); if (e.slT > g && !e.boss) e.stunT = Math.max(e.stunT || 0, 0.1);
-  if (e.chT > g && (e.chN = (e.chN || 0) - dt) <= 0) { const q = e.decoy, p = e.chP; if (q && p && !q.dead && q.kind && dist(q, e) < e.r + q.r + 16) { e.chN = 0.45; const a = angTo(e, q); fxAdd({ k: 'spike', x: (e.x + q.x) / 2, y: (e.y + q.y) / 2 - 16, r: 34, T: 0.16, s: randi(0, 9), P: slP('pink') }); inSnd('t_charm', () => hitEnemy(q, p.s.atk * (1.1 + treeLv('charm') * 0.25), p, { np: 1, a, kb: 160 })); } }
+  if (e.chT > g && (e.chN = (e.chN || 0) - dt) <= 0) { const q = e.decoy, p = e.chP; if (q && p && !q.dead && q.kind && dist(q, e) < e.r + q.r + 16) { e.chN = 0.45; const a = angTo(e, q); fxAdd({ k: 'spike', x: (e.x + q.x) / 2, y: (e.y + q.y) / 2 - 16, r: 34, T: 0.16, s: randi(0, 9), P: slP('pink') }); inSnd('t_charm', () => hitEnemy(q, p.s.atk * (1.1 + tLv(p, 'charm') * 0.25), p, { np: 1, a, kb: 160 })); } }
   if (e.stx < g) { if (e.shT) growBack(e); e.stx = 0; }
 }
 const SHK = 0.55; function shrinkFoe(e, T) { if (e.boss || e.still) { e.slowT = Math.max(e.slowT || 0, T); foeT(e, 'shT', T); return; } if (!e.sk0) { e.sk0 = 1; e.sc *= SHK; e.r *= 0.62; e.h *= SHK; e.dmg *= 0.5; e.spd *= 0.8; } foeT(e, 'shT', T); }

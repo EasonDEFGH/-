@@ -15,8 +15,11 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'quit') { if (R && !R.over) { endRun(false); banner(mine ? '回基地' : '隊友決定回基地', '', '#ffe14d', 2); } }
   else if (f === 'ask') { if (!Array.isArray(a) || !Array.isArray(a[1])) return; N.ask = { i, k: a[0], a: a[1] }; if (!mine) sfx('level'); }
   else if (f === 'no') { if (N.ask && !mine && N.ask.i === N.me) toast('隊友說先等一下', '#ffb53d'); N.ask = null; }
-  else if (f === 'go') { const F = { startRun, startTower, startDay }, v = (Array.isArray(a.a) ? a.a : []).map(q => q === true ? q : Math.floor(+q) || 0); N.ask = null; if (!hasK(F, a.k)) return; N.day = a.d | 0; N.seed = a.s | 0; N.rn = 0; netReset(); if (a.k === 'startRun') startRun(clamp(v[0] || 0, 0, STAGES.length - 1), clamp(v[1] || 0, 0, DIFF.length - 1), !!v[2]); else if (a.k === 'startTower') startTower(clamp(v[0] || 1, 1, 9999)); else startDay(); }
-  else if (f === 'fix') { N.seed = a | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; for (const m of N.hs) m.clear(); netReset(); if (R && !R.over) endRun(false); enterBase(); toast('兩邊對不起來,重新對齊好了', '#ffe14d', 4); N.resv = 1; } // 萬一兩支手機的結果不一樣:回基地,存檔互傳一次
+  else if (f === 'go') { N.ask = null; netLaunch({ k: a.k, a: Array.isArray(a.a) ? a.a : [], s: a.s | 0, d: a.d | 0 }); }
+  else if (f === 'fix') { // 萬一兩台的結果不一樣:存檔互傳一次,再從目前這一間繼續
+    const go = a[1] && R && !R.over && !R.won; N.snap = go && !N.me ? netSnap() : null; N.seed = a[0] | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; N.fs = [0, 0]; for (const m of N.hs) m.clear(); netReset(); if (R && !R.over && !go) endRun(false); enterBase(); toast(go ? '兩台有一點對不起來,正在重新對齊……' : '兩邊對不起來,重新對齊好了', '#ffe14d', 3); N.resv = 1;
+  }
+  else if (f === 'back') netResume(a);
   else if (f === 'tp') { const r = G.map && G.map.rooms[a]; if (r && R) travelTo(r); }
   else if (f === 'hard') { if (hasK(HARD, a)) { const o = N.opt.map(q => q.hard); setHard(a); for (const q of N.opt) q.hard = a; if (o[0] !== a) toast('敵人強度變成「' + { easy: '弱', normal: '標準', hard: '強' }[a] + '」', '#ffe14d'); } }
   else if (f === 'opt') { const o = netOpt(a); N.opt[i].atk = o.atk; N.opt[i].skill = o.skill; if (p) p.hold = null; }
@@ -25,9 +28,27 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'rr') { if (R && R.reroll > 0) R.reroll--; }
   else if (f === 'buy') { const o = R && nProp(a[0], a[1], 'stall'), g = o && o.goods && o.goods[a[2]]; if (!g || !p) return; g.sb = g.sb || [0, 0]; if (g.sb[i] || SV.coins < g.c || g.it && SV.items.length >= BAGMAX) return; SV.coins -= g.c; g.sb[i] = 1; N.own = 1; g.fn(p); if (mine) saveGame(); }
   else if (f === 'wish') { const o = R && nProp(a[0], a[1], 'altar'), w = o && !o.used && p && ALTAR(o, p)[a[2]]; if (w && (!w[5] || w[5]())) { N.own = 1; altarDo(o, p, a[2]); } }
-  else if (f === 'sv') { let s; try { s = cleanSave(a); } catch (e) { return; } s.coop = false; s.shop = mine ? a.shop : null; const old = N.sv[i].p[0]; N.sv[i] = SV = s; if (mine) N.nsv = 1; if (G.scene === 'base' && p) { if (old !== s.p[0]) { const q = makePlayer(i, s.p[0]); q.x = p.x; q.y = p.y; q.face = p.face; G.players[i] = q; pfx('poof', q.x, q.y); sfx('blink', q.x); } else recalc(p); p.hp = p.s.hp; if (G.players[i] !== p) G.players[i].hp = G.players[i].s.hp; } }
-  else if (f === 'eq') { const s = SV; const gone = new Set(a.gone); s.items = s.items.filter(t => !gone.has(t.id)); for (const t of s.items) t.k = a.lock.includes(t.id) ? 1 : 0; for (const h of HEROK) if (a.eq[h]) { s.eq[h] = {}; for (const [sl] of SLOTS) { const v = a.eq[h][sl]; if (v === -1 && sl === 'weapon' || Number.isInteger(v) && s.items.some(t => t.id === v && BASE[t.b].slot === sl)) s.eq[h][sl] = v; } } s.stones = Math.max(0, s.stones + (a.st | 0)); s.coins = Math.max(0, s.coins + (a.co | 0)); if (a.kit) s.kit = cleanSave({ ...s, kit: a.kit }).kit; N.own = 1; if (mine) N.nsv = 1; if (p) recalc(p); }
+  else if (f === 'sv') { let s; try { s = cleanSave(a); } catch (e) { return; } s.coop = false; s.shop = mine ? a.shop : null; if (mine) N.pq.shift(); const old = N.sv[i].p[0]; N.sv[i] = SV = s; if (mine) N.nsv = 1; if (N.fs) N.fs[i] = 1; if (G.scene === 'base' && p) { if (old !== s.p[0]) { const q = makePlayer(i, s.p[0]); q.x = p.x; q.y = p.y; q.face = p.face; G.players[i] = q; pfx('poof', q.x, q.y); sfx('blink', q.x); } else recalc(p); p.hp = p.s.hp; if (G.players[i] !== p) G.players[i].hp = G.players[i].s.hp; } }
+  else if (f === 'eq') { eqDo(SV, a); N.own = 1; if (mine) { N.nsv = 1; N.pq.shift(); } if (p) recalc(p); }
   else if (hasK(NACT, f)) NACT[f](p, a, mine);
+}
+function netLaunch(g) { // 出發:兩邊用同一個種子蓋出一樣的地圖
+  const N = NET, F = { startRun, startTower, startDay }, v = g.a.map(q => q === true ? q : Math.floor(+q) || 0); if (!hasK(F, g.k)) return false; N.run0 = g; N.day = g.d; N.seed = g.s; N.rn = 0; netReset(); if (g.k === 'startRun') startRun(clamp(v[0] || 0, 0, STAGES.length - 1), clamp(v[1] || 0, 0, DIFF.length - 1), !!v[2]); else if (g.k === 'startTower') startTower(clamp(v[0] || 1, 1, 9999)); else startDay(); return true;
+}
+const ONCE = { chest: 1, altar: 1, fountain: 1, cage: 1, crate: 1, barrel: 1, slots: 1 }; // 打開、打破之後就沒有的東西
+function netSnap() { // 開房間的那台記下打到哪裡
+  const R = G.run, N = NET; if (!N.run0 || !G.map) return null; const q = {}; for (const k in R) { const t = typeof R[k]; if (t === 'boolean' || t === 'string' || t === 'number' && isFinite(R[k])) q[k] = R[k]; } if (!R.endless && q.cl && G.room.state === 'active') q.cl--; // 這一間要重打,不能算兩次
+  return netCopy2({ g: N.run0, q, f: R.tower ? R.tower.f : 0, it: R.items, C: G.map.rooms.map(r => r.state === 'clear' ? 2 : r.seen ? 1 : 0), cur: G.map.rooms.indexOf(G.room), P: G.players.map(p => ({ sk: p.sk, pas: p.pas, run: p.run, pd: p.pd || 0, ult: p.ult, dmg: p.dmg, kills: p.kills, grow: p.grow || 0, hp: p.down ? 0 : p.hp / p.s.hp })), O: G.props.filter(o => ONCE[o.k] && !o.gone && !o.used).map(o => [o.k, o.x | 0, o.y | 0]), A: G.allies.filter(o => o.k === 'comp').map(o => [o.h, o.p ? o.p.i : 0]) });
+}
+function netResume(a) { // 蓋出同一張地圖,打過的房間還是打過的,技能都還在
+  const N = NET; if (!netLaunch(a.g)) return; for (const s of N.sv) s.stat.runs = Math.max(0, s.stat.runs - 1); const R = G.run, m = G.map; if (R.tower) towerGo(a.f); for (const k in a.q) R[k] = a.q[k]; R.items = a.it; R.lvf = []; R.ask = 0; timers.length = 0; G.picks = [];
+  if (!R.tower && !R.endless) {
+    m.rooms.forEach((r, i) => { if (a.C[i]) r.seen = true; if (a.C[i] === 2 && r.state !== 'clear') { r.state = 'clear'; sealDone(r); setDoors(r, false); } }); const same = (o, q) => q[0] === o.k && q[1] === (o.x | 0) && q[2] === (o.y | 0);
+    for (const o of G.props.slice()) if (ONCE[o.k] && !a.O.some(q => same(o, q))) { const i = m.rooms.findIndex(r => inRoom(r, o)); if (a.C[i] === 2) rmProp(o); } for (const q of a.O) if (q[0] === 'chest' && !G.props.some(o => same(o, q))) addProp('chest', q[1], q[2], {});
+    const r = m.rooms[a.cur] || m.rooms[0], [x, y, room] = tpSpot(r); G.room = room; G.players.forEach((p, i) => { const h = a_(room, r); p.x = x + (h ? i ? 34 : -34 : 0); p.y = y + (h ? 0 : i ? 34 : -34); });
+  }
+  G.players.forEach((p, i) => asP(p, () => { const s = a.P[i]; p.sk = s.sk; p.pas = s.pas || {}; p.run = s.run; p.grow = s.grow; ownW(p); recalc(p); ownW(p); p.pd = s.pd; p.ult = s.ult; p.dmg = s.dmg; p.kills = s.kills; p.hp = p.s.hp * clamp(s.hp || 0, 0.3, 1); p.inv = 2.5; warmShots(p); }));
+  G.allies = a.A.filter(q => HEROES[q[0]]).map(([h, i]) => ({ k: 'comp', h, x: G.players[i].x - 50, y: G.players[i].y + 20, p: G.players[i], cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 })); needFx(); G.banner = null; G.toasts.length = 0; toast('重新對齊好了,從這裡繼續!', '#6fe87a', 4);
 }
 const hasK = (o, k) => Object.prototype.hasOwnProperty.call(o, k), NACT = {}; // 兩個人之間的互動,在 78_nettogether.js
 function netAsk(k, a) { // 想出發:先問隊友
@@ -40,20 +61,25 @@ P.netask = () => {
   else { btn('yes', 380, 370, 290, 100, '出發!', () => { netSay('go', { k: q.k, a: q.a, s: Math.random() * 4294967296 | 0, d: dayKey() }); G.ui = null; resetUI(); }, { c: '#4caf50', size: 34 }); btn('back', 690, 370, 210, 100, '等一下', () => { netSay('no'); G.ui = null; resetUI(); }, { c: '#51466e', size: 26 }); }
 };
 // 選單裡改的是一份複本,關掉選單才一起換上,兩邊才會在同一格改變
-function netWork() { const N = NET, s = N.sv[N.me]; if (SV === s) { N.w0 = JSON.stringify(s); SV = JSON.parse(N.w0); } }
+function eqDo(s, a) { // 出發之後在背包改的東西:只套用改了什麼,打到一半撿到的才不會不見
+  const gone = new Set(a.gone); s.items = s.items.filter(t => !gone.has(t.id)); for (const t of s.items) t.k = a.lock.includes(t.id) ? 1 : 0; for (const h of HEROK) if (a.eq[h]) { s.eq[h] = {}; for (const [sl] of SLOTS) { const v = a.eq[h][sl]; if (v === -1 && sl === 'weapon' || Number.isInteger(v) && s.items.some(t => t.id === v && BASE[t.b].slot === sl)) s.eq[h][sl] = v; } }
+  s.stones = Math.max(0, s.stones + (a.st | 0)); s.coins = Math.max(0, s.coins + (a.co | 0)); if (a.kit) s.kit = cleanSave({ ...s, kit: a.kit }).kit;
+}
+const netCopy2 = s => JSON.parse(JSON.stringify(s)), netNow = () => { const N = NET; let s = netCopy2(N.sv[N.me]); for (const [f, a] of N.pq) if (f === 'sv') s = netCopy2(a); else eqDo(s, a); return s; }; // 我的存檔,加上已經送出、還沒生效的改動
+function netWork() { const N = NET; if (!N.w0) { SV = netNow(); N.w0 = JSON.stringify(SV); N.wr = G.scene === 'run'; } }
+function netPut2(f, a) { NET.pq.push([f, a]); netSay(f, a); }
 function netSync(off) { // off:連線要結束了,直接套用
-  const N = NET, s = N.sv[N.me]; if (SV === s || !N.w0) return; const j = JSON.stringify(SV); if (j === N.w0) { SV = s; N.w0 = ''; return; } if (off) { N.w0 = ''; N.sv[N.me] = SV; return; } const o = JSON.parse(N.w0); N.w0 = ''; N.nsv = 0;
-  if (G.scene !== 'run') { netSay('sv', JSON.parse(j)); return; } const ids = new Set(SV.items.map(t => t.id)), eq = {}; for (const h of HEROK) if (JSON.stringify(SV.eq[h]) !== JSON.stringify(o.eq[h])) eq[h] = SV.eq[h];
-  netSay('eq', { gone: o.items.filter(t => !ids.has(t.id)).map(t => t.id), lock: SV.items.filter(t => t.k).map(t => t.id), eq, st: SV.stones - o.stones, co: SV.coins - o.coins, ...JSON.stringify(SV.kit) === JSON.stringify(o.kit) ? {} : { kit: SV.kit } });
+  const N = NET, run = N.wr, w = N.w0, S = SV; N.w0 = ''; let c = null; if (w && JSON.stringify(S) !== w) { if (!run) c = ['sv', netCopy2(S)]; else { const o = JSON.parse(w), ids = new Set(S.items.map(t => t.id)), eq = {}; for (const h of HEROK) if (JSON.stringify(S.eq[h]) !== JSON.stringify(o.eq[h])) eq[h] = S.eq[h]; c = ['eq', { gone: o.items.filter(t => !ids.has(t.id)).map(t => t.id), lock: S.items.filter(t => t.k).map(t => t.id), eq, st: S.stones - o.stones, co: S.coins - o.coins, ...JSON.stringify(S.kit) === JSON.stringify(o.kit) ? {} : { kit: S.kit } }]; } }
+  if (off) { if (c) N.pq.push(c); SV = N.sv[N.me] = netNow(); N.pq = []; return; } if (w) SV = N.sv[N.me]; if (c) { N.nsv = 0; netPut2(...c); }
 }
 function netUITick(raw) { // 每一幀:選單和場上的事情對上
-  const N = NET, p = ME(); if (!p) return; if (N.resv && !G.ui) { N.resv = 0; netSay('sv', JSON.parse(JSON.stringify(N.sv[N.me]))); } if (N.nsv && !G.ui) { N.nsv = 0; SV = N.sv[N.me]; saveGame(); }
-  if (G.ui && G.ui !== 'netask' && G.ui !== 'netwait') { if (G.ui === 'save' || G.ui === 'importok' || G.ui === 'title') { G.ui = null; ui.stack = []; toast('連線的時候不能換存檔', '#ffb53d'); } else if (G.ui === 'heroes' || G.ui === 'pause' || G.ui === 'bag' || G.ui === 'shop' || G.ui === 'smith' || G.ui === 'tree' || G.ui === 'book' || G.ui === 'stage' || G.ui === 'kit' || G.ui === 'giant') netWork(); } else if (!G.ui) netSync();
+  const N = NET, p = ME(); if (!p) return; if (N.resv && !G.ui) { N.resv = 0; netPut2('sv', netCopy2(N.sv[N.me])); } if (N.snap && N.fs[0] && N.fs[1]) { netSay('back', N.snap); N.snap = null; N.bkT = N.T; } if (N.nsv && !N.w0) { N.nsv = 0; SV = N.sv[N.me]; saveGame(); }
+  if (G.ui && G.ui !== 'netask' && G.ui !== 'netwait') { if (G.ui === 'save' || G.ui === 'importok' || G.ui === 'title') { G.ui = null; ui.stack = []; toast('連線的時候不能換存檔', '#ffb53d'); } else if (G.ui === 'heroes' || G.ui === 'pause' || G.ui === 'bag' || G.ui === 'shop' || G.ui === 'smith' || G.ui === 'tree' || G.ui === 'book' || G.ui === 'stage' || G.ui === 'kit' || G.ui === 'giant' || G.ui === 'tower') netWork(); } else if (!G.ui) netSync();
   if (N.ask) { if (!G.ui && !(N.ask.i !== N.me && p.sel) || G.ui === 'result') openUI('netask'); else if (G.ui !== 'netask' && N.ask.i !== N.me && !N.asked) toast('隊友想出發!關掉這一頁來回答', '#ffe14d', 5); N.asked = 1; } else N.asked = 0;
-  if (!G.ui && !N.ask && G.scene === 'run' && G.run && G.run.over) { if ((N.rsT = (N.rsT || 0) + raw) > 0.6) netSolo(() => openUI('result')); } else N.rsT = 0; // 隊友說先等一下:回到結算畫面
+  if (!G.ui && !N.ask && G.scene === 'run' && G.run && G.run.over && G.run.ups) { if ((N.rsT = (N.rsT || 0) + raw) > 0.6) netSolo(() => openUI('result')); } else N.rsT = 0; // 隊友說先等一下:回到結算畫面
   if (N.wantLv && !G.ui) { N.wantLv = 0; if (p.sel && p.pd) netSolo(() => openUI('levelup')); }
   const o = OPT.atk + OPT.skill; if (o !== N.lop) { if (N.lop) netSay('opt', { atk: OPT.atk, skill: OPT.skill, hard: OPT.hard }); N.lop = o; }
 }
 // 兩邊每半秒對一次結果
-function netCheck(T) { const N = NET, a = N.hs[0], b = N.hs[1]; for (const [t, h] of a) { if (b.has(t)) { if (b.get(t) !== h) { N.bad++; N.bad1 = N.bad1 || t; if (N.bad > 3 && !N.me && !N.fixT) { N.fixT = T; netSay('fix', NRND() * 4294967296 | 0); } } b.delete(t); a.delete(t); } else if (T - t > 1200) a.delete(t); } for (const t of b.keys()) if (T - t > 1200) b.delete(t); }
+function netCheck(T) { const N = NET, a = N.hs[0], b = N.hs[1]; for (const [t, h] of a) { if (b.has(t)) { if (b.get(t) !== h) { N.bad++; N.bad1 = N.bad1 || t; if (N.bad > 3 && !N.me && !N.fixT) { N.fixT = T; N.bkN = N.bkT && T - N.bkT < 1500 ? (N.bkN || 0) + 1 : 0; netSay('fix', [NRND() * 4294967296 | 0, N.bkN < 3 ? 1 : 0]); } } b.delete(t); a.delete(t); } else if (T - t > 1200) a.delete(t); } for (const t of b.keys()) if (T - t > 1200) b.delete(t); }
 function netUI() { toast('連線成功!和 ' + HEROES[NET.sv[1 - NET.me].p[0]].n + ' 在同一張地圖', '#6fe87a', 5); sfx('win'); }

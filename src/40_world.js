@@ -159,9 +159,9 @@ function explode(x, y, r, d, p, o = {}) { // 對敵人(和太近的玩家)造成
   hitProps(x, y, r, p); if (o.hurt) for (const q of G.players) if (Math.hypot(q.x - x, q.y - y) < r * 0.8) hurt(q, o.hurt, '爆炸');
 }
 function breakProp(o, p) {
-  if (o.gone) return; rmProp(o); const S = SV.stat;
-  if (o.k === 'barrel') { S.barrels++; const lv = G.run ? G.run.lv : 1; explode(o.x, o.y - 14, 150, 90 * enemyHpMul(lv), p || G.players[0], { kb: 420, el: 'fire', hurt: 12 * enemyDmgMul(lv) }); zone({ x: o.x, y: o.y, r: 60, T: 2.5, k: 'fire', d: 10 * enemyHpMul(lv), p: p || G.players[0] }); return; }
-  S.crates++; sfx('crate'); burst(o.x, o.y - 18, 12, ['#c08a50', '#8a5a2c', '#dba86c'], 260, 8, 0.5, 0, 300);
+  if (o.gone) return; rmProp(o);
+  if (o.k === 'barrel') { statUp('barrels'); const lv = G.run ? G.run.lv : 1; explode(o.x, o.y - 14, 150, 90 * enemyHpMul(lv), p || G.players[0], { kb: 420, el: 'fire', hurt: 12 * enemyDmgMul(lv) }); zone({ x: o.x, y: o.y, r: 60, T: 2.5, k: 'fire', d: 10 * enemyHpMul(lv), p: p || G.players[0] }); return; }
+  statUp('crates'); sfx('crate'); burst(o.x, o.y - 18, 12, ['#c08a50', '#8a5a2c', '#dba86c'], 260, 8, 0.5, 0, 300);
   const lk = 1 + (p ? p.s.luck : 0) / 150, r = Math.random() / lk;
   if (r < 0.03) dropItem(o.x, o.y); else if (r < 0.14) drop('heal', o.x, o.y); else if (r < 0.18) drop(pick(PKS), o.x, o.y); else if (r < 0.24) drop('stone', o.x, o.y); else for (let i = 0; i < 3; i++) drop('coin', o.x, o.y);
 }
@@ -171,11 +171,11 @@ function nearProp(x, y, r, a) { let b = null, bd = r * r; const m = manAtk(); fo
 function hitProps(x, y, r, p) { for (const o of G.props) if (!propHit(o) || !propIn(o, x, y, r)) continue; else if (o.brk) breakProp(o, p); else if (o.ball) { const a = Math.atan2(o.y - y, o.x - x); o.vx = Math.cos(a) * 600; o.vy = Math.sin(a) * 600; } else if (!(o.hitT > 0)) { o.hitT = 0.12; if (p) { const c = chance(p.s.crit / 100); num(o.x, o.y - 80, fmt(p.s.atk * WPN[p.wid].d * (c ? 1 + p.s.critD / 100 : 1)), c ? '#ffd02e' : '#fff', c); sfx(c ? 'crit' : 'hit'); } } }
 function openChest(p, o) {
   if (o.mimic) { rmProp(o); const e = spawnEnemy('mimic', o.x, o.y); e.st = 0.5; banner('是寶箱怪!', '打倒它會掉好東西', '#ff6472', 1.8); sfx('roar'); return; }
-  treeChest(p); o.open = 1; o.art = 'chestopen'; o.lab = ''; SV.stat.chests++; sfx('chest'); pfx('collect', o.x, o.y - 6); burst(o.x, o.y - 30, 18, ['#ffe14d', '#fff', '#ffb53d'], 320, 7, 0.8, 0, 260);
+  treeChest(p); o.open = 1; o.art = 'chestopen'; o.lab = ''; statUp('chests'); sfx('chest'); pfx('collect', o.x, o.y - 6); burst(o.x, o.y - 30, 18, ['#ffe14d', '#fff', '#ffb53d'], 320, 7, 0.8, 0, 260);
   for (let i = 0; i < 8; i++) drop('coin', o.x, o.y + 20); for (let i = 0; i < (o.n || 1); i++) dropItem(o.x + rand(-30, 30), o.y + 44, o.min || 0); if (chance(0.6)) drop('stone', o.x, o.y + 30); if (chance(0.35)) drop('heal', o.x, o.y + 30);
 }
 function rescue(p, o) {
-  rmProp(o); SV.stat.rescue++; sfx('win'); burst(o.x, o.y - 30, 24, ['#ffe14d', '#5ee06a', '#fff'], 300, 7, 0.8); const h = o.hero; G.allies.push({ k: 'comp', h, x: o.x, y: o.y, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); toast('救出' + HEROES[h].n + '!會跟著你一起打到過關', '#6fe87a', 4);
+  rmProp(o); statUp('rescue'); sfx('win'); burst(o.x, o.y - 30, 24, ['#ffe14d', '#5ee06a', '#fff'], 300, 7, 0.8); const h = o.hero; G.allies.push({ k: 'comp', h, x: o.x, y: o.y, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); toast('救出' + HEROES[h].n + '!會跟著你一起打到過關', '#6fe87a', 4);
 }
 function openAirdrop(p, o) { treeChest(p); rmProp(o); sfx('chest'); burst(o.x, o.y - 20, 20, ['#ffd02e', '#5e8a4a', '#fff'], 300, 7, 0.7); drop(pick(['gun', 'inv', 'bomb', 'freeze', 'zapall', 'fast', 'shld']), o.x - 34, o.y); drop('heal', o.x + 34, o.y); if (chance(0.4)) dropItem(o.x, o.y + 40); else drop('stone', o.x, o.y + 36); }
 function useSlots(p, o) {

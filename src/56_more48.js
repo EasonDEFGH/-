@@ -92,7 +92,7 @@ const FX3 = {
 };
 
 // ---------- 新詞條、被動、特殊能力 ----------
-const pas = (p, k) => (p.pas && p.pas[k] || 0) + (TNODE[k] && TNODE[k].st === '&' ? treeLv(k) : 0); // 關卡裡學的 + 技能樹的
+const pas = (p, k) => (p.pas && p.pas[k] || 0) + (TNODE[k] && TNODE[k].st === '&' ? tLv(p, k) : 0); // 關卡裡學的 + 技能樹的
 // 打中時額外的傷害(%)
 function dmg48(e, p, o) {
   const s = p.s, D = dist(e, p) - e.r, c = e.stunT > 0 || e.freezeT > 0 || e.slowT > 0; let v = (e.boss || e.elite ? 0 : s.mob) + (D < 130 ? s.near : 0) + (D > 240 ? s.far : 0) + (c ? s.ctrl : 0) + (p.openT > 0 ? s.open : 0) + (e.armT > G.t ? e.armV : 0);
