@@ -25,7 +25,7 @@ ART_I.tower = g => { rr(g, -17, -16, 34, 42, 3, '#a89fc0'); for (const x of [-20
 ART_I.heal = g => { g.lineWidth = 4; heart(g, 0, 0, 19, '#ff5a7a'); el(g, -9, -9, 5, 4, '#ffc4d0', 0); };
 ART_I.day = g => { rr(g, -24, -20, 48, 44, 5, '#fff'); rr(g, -24, -20, 48, 15, 5, '#e8453a'); for (const x of [-12, 12]) rr(g, x - 3, -28, 6, 14, 2, '#d5dae3'); star(g, 0, 10, 13, '#ffc42e'); };
 function startTower(from) {
-  startRun(0, 0); const R = G.run; R.tower = { from, f: from, old: SV.tw, bag: [] }; R.mods = []; if (from > 1) { R.pend += Math.min(8, Math.floor(from / 10) * 2); R.ask = 1; } towerGo(from);
+  startRun(0, 0); const R = G.run; R.tower = { from, f: from, old: SV.tw, bag: [] }; R.mods = []; if (from > 1) { addPend(Math.min(8, Math.floor(from / 10) * 2)); R.ask = 1; } towerGo(from);
 }
 function towerGo(f) { // 蓋出第 f 層
   const R = G.run, T = R.tower, bf = f % 10 === 0, bs = twBoss(f), last = R.stage; let s = bs; if (!bf) do s = randi(0, STAGES.length - 1); while (s === last); bagAll(); const sk = skyOf(G.map.th.deco).c; for (const c of G.map.chunks.values()) if (c !== sk && c.width) c.width = c.height = 0;
@@ -37,10 +37,10 @@ function towerGo(f) { // 蓋出第 f 層
   banner('第 ' + f + ' 層', bf ? '頭目「' + BOSS[th.boss].n + '」在等你!' : R.mods.map(k => MODS[k].n + ':' + MODS[k].d).join('・') || th.n, bf ? '#ff6472' : '#ffe14d', 2);
 }
 function towerLv(R, f) { // 換樓層:怪物等級變高,保留「看表現調難度」的結果
-  const a = enemyHpMul(R.lv) * R.hk, b = enemyDmgMul(R.lv) * R.mk; R.lv = R.base = twLv(f); R.diff = f < 45 ? 0 : f < 70 ? 1 : 2; R.luck = 4 + f * 0.4; R.lootMul = 1 + f * 0.004; if (!hard().lead) return; R.k0 = 1 + f * 0.013; const P = SV.p.slice(0, SV.coop ? 2 : 1).map(heroPower); R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); R.hk = a / enemyHpMul(R.lv); R.mk = b / enemyDmgMul(R.lv); adSet(R, 1, 1);
+  const a = enemyHpMul(R.lv) * R.hk, b = enemyDmgMul(R.lv) * R.mk; R.lv = R.base = twLv(f); R.diff = f < 45 ? 0 : f < 70 ? 1 : 2; R.luck = 4 + f * 0.4; R.lootMul = 1 + f * 0.004; if (!hard().lead) return; R.k0 = 1 + f * 0.013; const P = teamPow(); R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); R.hk = a / enemyHpMul(R.lv); R.mk = b / enemyDmgMul(R.lv); adSet(R, 1, 1);
 }
 function towerDone(r) { // 打完一層
-  const R = G.run, T = R.tower, f = T.f, nw = f > SV.tw, c = Math.round((30 + f * 9) * (nw ? 2 : 1)); SV.coins += c; R.coins += c; if (nw) SV.tw = f; const q = freeSpot(r, 200);
+  const R = G.run, T = R.tower, f = T.f, nw = f > SV.tw, c = Math.round((30 + f * 9) * (nw ? 2 : 1)); SV.coins += c; R.coins += c; if (nw) SV.tw = f; if (NET) for (const s of NET.sv) s.tw = Math.max(s.tw, f); const q = freeSpot(r, 200);
   if (f % 10 === 0) { addProp('chest', q.x, q.y, { n: 3, min: nw ? 4 : 2 }); addProp('portal', r.cx + 250, r.cy, { solid: 1, lab: '回基地', verb: '休息一下,回基地' }); if (nw) toast('下次可以從第 ' + (f + 1) + ' 層開始!', '#6fe87a', 7); const t = f / 10; if (nw && TRAIL[t]) { SV.trl = t; toast('得到新的腳步特效「' + TRAIL[t].n + '」!', '#ffe14d', 7); sfx('legend'); } }
   else if (f % 5 === 0) { addProp('chest', q.x, q.y, { n: 2, min: 2 }); const o = freeSpot(r, 220); addProp('stall', o.x, o.y, { goods: null }); toast('商人來了!', '#ffe14d', 5); }
   banner('第 ' + f + ' 層通過!', '金幣 +' + c + (nw ? '・新紀錄' : ''), '#6fe87a', 1.8); later(0.7, () => { if (G.room !== r) return; T.up = 1; for (const o of G.props) if (Math.hypot(o.x - r.cx, o.y - r.y - 84) < 80 && o.solid) rmProp(o); addProp('stairs', r.cx, r.y + 78); ringFx(r.cx, r.y + 60, 110, '#ffe14d', 0.5, 8); burst(r.cx, r.y + 40, 18, ['#ffe14d', '#fff'], 260, 8, 0.6); sfx('item'); });
@@ -63,7 +63,7 @@ function trlTick(dt) { // 每走一小段留一個
 function drawTrl(vis) { for (const o of TRL) { const k = o.t / o.T, s = k < 0.15 ? k / 0.15 : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, up = SV.trl > 3 ? k * 16 : 0; if (s > 0.12 && vis(o)) ds(bspr('trl' + SV.trl), o.x, o.y - up, s * 0.8, s * 0.8, SV.trl === 9 ? 0 : o.r); } }
 
 // ---------- 今日挑戰 ----------
-const dayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, dayDone = () => SV.day === dayKey();
+const dayKey = () => { if (NET && NSIM && NET.day) return NET.day; const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, dayDone = () => SV.day === dayKey();
 function dayPlan() { // 同一天、同一個人的進度,抽到的都一樣
   let s = dayKey() * 2654435761 % 4294967296 >>> 0; const rnd = n => { s = (Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9) >>> 0; return ((s ^ s >>> 13) >>> 0) % n; }, all = c => c.slice(0, 12).every(Boolean), d = all(SV.clear[1]) ? 2 : all(SV.clear[0]) ? 1 : 0, L = STAGES.map((q, i) => i).filter(i => SV.clear[d][i] || d === 0 && stageOpen(i, 0) || d > 0 && stageOpen(i, d)); for (let i = 0; i < 6; i++) rnd(9); const st = L[rnd(L.length)]; return { st, d, mods: [MODB[rnd(MODB.length)], MODG[rnd(MODG.length)]] };
 }

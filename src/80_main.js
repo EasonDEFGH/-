@@ -25,10 +25,10 @@ function sleepPage() { // 遊戲在別的視窗打開了:這裡先停,按一下�
 function tick(raw) {
   if (asleep) { ui.t += Math.min(raw, 0.1); G.t0 += Math.min(raw, 0.1); if (AC && AC.state === 'running') AC.suspend(); sleepPage(); for (const k in pressed) delete pressed[k]; mouse.click = mouse.right = mouse.moved = mouse.down = false; mouse.wheel = 0; return; }
   perfTick(raw); if (fxJobs.length) fxTick(raw, G.scene === 'run' && !G.ui); const dt = Math.min(raw, 0.1); G.t0 += dt; ui.t += dt; G.toasts = G.toasts.filter(t => (t.t -= dt) > 0); if (G.banner && !G.ui && (G.banner.t -= dt) <= 0) G.banner = null;
-  hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n && !cmdOn; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
-  X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); drawHUD(); } if (G.ui) drawUI(); drawToasts(); musicTick();
-  for (const k in pressed) delete pressed[k]; mouse.click = false; mouse.right = false; if (G.ui) { mouse.down = false; for (const p of G.players) p.hold = null; } mouse.moved = false; mouse.wheel = 0;
+  hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.034)); if (NET) netFrame(Math.min(raw, 0.25)); else for (let i = 0; i < n && !cmdOn; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
+  X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); if (NET) netHUD(); else drawHUD(); } if (G.ui) { if (NET) netSolo(drawUI); else drawUI(); } drawToasts(); musicTick();
+  for (const k in pressed) delete pressed[k]; mouse.click = false; mouse.right = false; if (G.ui) { mouse.down = false; if (!NET) for (const p of G.players) p.hold = null; } mouse.moved = false; mouse.wheel = 0;
 }
 addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); onBlur(); if (AC) AC.suspend(); } else if (AC && !asleep) AC.resume(); });
 setInterval(() => { if (SV && G.scene !== 'title') saveGame(); }, 20000);
-takeWin(); loadOpt(); SV = loadGame() || newSave(); saveGame(); if ([0, 1, 2].includes(OPT.al)) autoL = OPT.al; if (OPT.ar >= 0.5 && OPT.ar <= 1) autoRes = OPT.ar; applyFx(); resize(); toTitle(); loadSay(); requestAnimationFrame(frame);
+takeWin(); loadOpt(); SV = loadGame() || newSave(); saveGame(); if ([0, 1, 2].includes(OPT.al)) autoL = OPT.al; if (OPT.ar >= 0.5 && OPT.ar <= 1) autoRes = OPT.ar; applyFx(); resize(); toTitle(); loadSay(); netFromHash(); requestAnimationFrame(frame);

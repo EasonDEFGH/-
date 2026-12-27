@@ -30,7 +30,7 @@ function burst(x, y, n, c, sp = 200, size = 5, life = 0.4, k = 0, gr = 0) { if (
 // 特效最多 90 個。滿了的時候照重要程度讓位:自己的普攻和大招(2)> 技能(1)> 光圈、火花、連環小爆炸(0),先擠掉最不重要、最快要消失的
 const FXMAX = 90, FXLOW = { ring: 1, spike: 1, hitx: 1, dust: 1, tailx: 1, crown: 1 }; let OWNA = 0; // OWNA:正在算玩家自己的普攻
 let PAS = 0; // PAS:打中、打倒之後自己跳出來的東西(被動的小爆炸、火花、光圈)
-const ownF = fn => OWNA || PAS ? (a => () => { const o = OWNA, q = PAS; [OWNA, PAS] = a; try { return fn(); } finally { OWNA = o; PAS = q; } })([OWNA, PAS]) : fn; // 晚一點才發生的,也記得是普攻還是被動
+const ownF = fn => OWNA || PAS ? (a => () => { const o = OWNA, q = PAS; [OWNA, PAS] = a; try { return fn(); } finally { OWNA = o; PAS = q; } })([OWNA, PAS]) : fn, cxF = fn => !NET ? fn : NSIM ? (c => () => { netCx(c); return fn(); })(NET.c) : () => vfx(fn); // 晚一點才發生的,也記得是普攻還是被動
 const PCAP = { ring: 4, spike: 4, hitx: 10, boom: 7, shok: 3, boltp: 5, dust: 2, x: 7 }, PMERGE = { ring: 1, spike: 1, boom: 1, shok: 1 };
 function pasOk(o) { // 被動的特效:每一種有數量上限,同一塊地方剛炸過就合成一個
   const kd = f => f.k === 'boomx' || f.k === 'pfx' && /^boom/.test(f.key) ? 'boom' : PCAP[f.k] ? f.k : 'x', K = kd(o), m = PMERGE[K], cap = PCAP[K] * (Q === FXL[0] ? 0.6 : 1); let n = 0; o.pk = K;
@@ -42,7 +42,7 @@ function fxAdd(o) {
   o.t = o.T = o.T || 0.2; F.push(o);
 }
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
-const shake = v => { if (OPT.shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
+const shake = v => { if ((NET ? NET.lo : OPT).shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
 const NUMX = [0, 26, -26, 13, -13, 39, -39], NUMY = [0, -7, -7, -19, -19, -14, -14]; // 同一個地方連續跳數字:往兩旁和上面錯開,不會疊成一團
 function num(x, y, s, c, big) { const L = G.nums; if (L.length >= Q.nums) L.splice(Math.max(0, L.findIndex(n => n.v)), 1); let n = 0; for (let i = L.length - 1, e = Math.max(0, i - 14); i >= e; i--) { const o = L[i]; if (o.t > 0.38 && Math.abs(o.ox - x) < 30 && Math.abs(o.oy - y) < 24) { n = o.n + 1; break; } } const i = n % 7; L.push({ x: x + NUMX[i] + rand(-3, 3), y: y + NUMY[i], ox: x, oy: y, n, s: String(s), c, t: 0.7, big: big || 0 }); }
 const tagN = (x, y, s, c) => { let k = 0; for (const n of G.nums) if (n.s === s) k++; if (k < 2) num(x, y, s, c, 0); }; // 「斬殺」「暈!」這種字同時最多兩個
@@ -133,7 +133,7 @@ const grid = new Map(), GC = 96;
 function buildGrid() { grid.clear(); for (const e of G.en) { const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096; const a = grid.get(k); if (a) a.push(e); else grid.set(k, [e]); } }
 function eachNear(x, y, r, fn) { // fn 回傳 true 可中止
   const R = r + 60, x0 = Math.floor((x - R) / GC), x1 = Math.floor((x + R) / GC), y0 = Math.floor((y - R) / GC), y1 = Math.floor((y + R) / GC);
-  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const a = grid.get(i + j * 4096); if (a) for (const e of a) if (!e.dead && !e.under && (e.x - x) ** 2 + (e.y - e.h * 0.35 - y) ** 2 < (r + e.r) ** 2 && fn(e)) return; }
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const a = grid.get(i + j * 4096); if (a) for (const e of a) if (!e.dead && !e.under && pw(e.x - x, 2) + pw(e.y - e.h * 0.35 - y, 2) < pw(r + e.r, 2) && fn(e)) return; }
 }
 
 // ---------- 場景物件 ----------

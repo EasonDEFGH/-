@@ -9,9 +9,9 @@ function sndGraph() { // 壓縮器慢一點才動作,打擊的第一下才會保
   const cp = (t, k, r, a, l) => { const c = AC.createDynamicsCompressor(); c.threshold.value = t; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = l; return c; };
   const comp = cp(-16, 14, 2.6, 0.02, 0.16), lim = cp(-4, 3, 16, 0.001, 0.1); sndTame = AC.createBiquadFilter(); sndTame.type = 'highshelf'; sndTame.frequency.value = 2600; sndTame.gain.value = 0; sfxGain.connect(sndTame); sndTame.connect(comp); comp.connect(lim); musGain.connect(lim); lim.connect(AC.destination);
   const R = AC.sampleRate, n = R * 1.1 | 0, ir = AC.createBuffer(2, n, R), vb = AC.createConvolver(), cut = AC.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 260; // 殘響:左右不一樣,聽起來有空間
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let q = 0; for (let i = 0; i < n; i++) { const k = i / n; q += (Math.random() * 2 - 1 - q) * (0.75 - 0.5 * k); d[i] = q * (1 - k) ** 3.2; } } vb.buffer = ir; vb.connect(cut); cut.connect(comp); sndVerb = vb;
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let q = 0; for (let i = 0; i < n; i++) { const k = i / n; q += (Math.random() * 2 - 1 - q) * (0.75 - 0.5 * k); d[i] = q * pw(1 - k, 3.2); } } vb.buffer = ir; vb.connect(cut); cut.connect(comp); sndVerb = vb;
 }
-const anyL = {}, any = s => { const a = s.split(' '); let i = Math.random() * a.length | 0; if (i === anyL[s]) i = (i + 1) % a.length; anyL[s] = i; return a[i]; }; // 不會連續兩次一樣
+const anyL = {}, any = s => { const a = s.split(' '); let i = VRND() * a.length | 0; if (i === anyL[s]) i = (i + 1) % a.length; anyL[s] = i; return a[i]; }; // 不會連續兩次一樣
 const TONE = /^(glk|gmk|chd|hol2?|hl\d|bl.|gng|gt.|sir|whi|spk|shm|hole|roll|wjt|rsr|tsv|wha|nws|rbp|gal|aur|icc|alc|but|ecl|imp|nov|chu|chg|wrp|woo)$/; // 有音高的不能亂飄,會走音;要跟動畫對時間的也不能
 function ply(n, v, r = 1, dl = 0, rv = 0, pn = 0) { // 哪一段、多大聲、快慢(低沉或尖)、晚幾秒、殘響、左右
   const B = SNB[n]; if (!B || SX.n > 44) return; const s = AC.createBufferSource(), g = AC.createGain(), x = Math.max(-0.8, Math.min(0.8, SX.x + pn)); let o = g; s.buffer = B.b; s.playbackRate.value = TONE.test(n) ? r : r * (0.95 + Math.random() * 0.1); g.gain.value = v * SX.v; s.connect(g);

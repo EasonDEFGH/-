@@ -148,7 +148,7 @@ const HARD = {
   normal: { hp: 2.7, dmg: 2.9, spd: 1.2, act: 1.68, cnt: 1.35, boss: 2.5, bdmg: 2.5, fast: 0.71, heal: 0.32, rest: 0.07, elite: 0.025, lead: 0.6, cap: 0.5, up: 0.6, low: 0.55, life: 2.6, adj: [1.25, 1.12, 1, 0.9, 0.8, 0.7], lose: 0.72, bx: 0.88, st: [0.7, 0.75] },
   hard: { hp: 4, dmg: 5, spd: 1.34, act: 2.1, cnt: 1.5, boss: 3.5, bdmg: 4.3, fast: 0.6, heal: 0.16, rest: 0.03, elite: 0.055, lead: 1.3, cap: 0.7, up: 1, low: 0.8, life: 3.4, adj: [1.45, 1.28, 1.12, 1, 0.9, 0.8], lose: 0.85, bx: 1, st: [0.8, 0.9] },
 };
-const hard = () => HARD[OPT.hard] || HARD.normal, bossMk = m => m > 1 ? m ** hard().bx : m;
+const hard = () => HARD[OPT.hard] || HARD.normal, bossMk = m => m > 1 ? pw(m, hard().bx) : m;
 const DIFF = [{ n: '普通', k: 1, c: '#6fe87a' }, { n: '困難', k: 1.1, c: '#ffb53d' }, { n: '惡夢', k: 1.25, c: '#ff6472' }]; // k:這個難度的敵人再強幾倍
 const lvOf = (stage, d) => { const s = stage < 8 ? stage : 7 + Math.ceil((stage - 7) / 2); return s + 1 + d * 5 + (d ? Math.max(0, Math.round(3 - s * 0.42)) : 0); }; // 每一關的敵人等級:困難和惡夢的第一關接在上一個難度的最後一關後面
 // 第 11 級以後長慢一點:那時候玩家一級只多一成攻擊和血,怪物還照原本的速度長,惡夢的後面幾關就會突然打不動(無盡模式不放慢)

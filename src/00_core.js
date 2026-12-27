@@ -2,12 +2,13 @@
 // ---------- 數學工具 ----------
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const pw = (a, b) => b === 2 ? a * a : Math.pow(a, b); // 次方都用這個:連線時會換成每台都算得一樣的版本(不要用 **)
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const chance = p => Math.random() < p;
-const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+const d2 = (a, b) => pw(a.x - b.x, 2) + pw(a.y - b.y, 2);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -51,8 +52,11 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const keys = Object.create(null), pressed = Object.create(null);
-const mouse = { x: 0, y: 0, fx: 0.5, fy: 0.5, down: false, moved: false, click: false, wheel: 0 };
+const BUILD = '__BUILD__'; // 版本號,打包時填進來
+let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
+const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
+let keys = Object.create(null), pressed = Object.create(null);
+let mouse = { x: 0, y: 0, fx: 0.5, fy: 0.5, down: false, moved: false, click: false, wheel: 0 };
 const KEYFALL = { ' ': 'Space', Enter: 'Enter', Escape: 'Escape', '/': 'Slash', '.': 'Period', Tab: 'Tab' };
 function codeOf(e) {
   if (e.code && e.code !== 'Unidentified') return e.code;

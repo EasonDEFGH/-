@@ -84,13 +84,13 @@ const PLS = 64; let PLC = new Uint8Array(400), PLX = new Float64Array(400 * PLS)
 }
 // 一條細絲:c 離外緣多深(0~1)、w 多寬、st 從尾巴的哪裡開始;pt=1 兩頭都尖
 function strand(cx, cy, R, Th, h, s, L, st, c, w, col, pt) {
-  if (st > 0.96) return; const n = clamp(Math.ceil(L * (1 - st) * R / 6), 4, 24), P = [], at = (i, q) => { const g = i / n, u = st + (1 - st) * g, d = c * (0.45 + 0.55 * u) + q * w * (pt ? Math.sin(Math.PI * Math.min(1, g ** 1.4 * 0.97 + 0.03)) : g ** 0.8), a = h - s * (L * (1 - u) + 0.2 * d * g), r = R * (0.93 + 0.07 * u) - Th * d; P.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r); };
+  if (st > 0.96) return; const n = clamp(Math.ceil(L * (1 - st) * R / 6), 4, 24), P = [], at = (i, q) => { const g = i / n, u = st + (1 - st) * g, d = c * (0.45 + 0.55 * u) + q * w * (pt ? Math.sin(Math.PI * Math.min(1, pw(g, 1.4) * 0.97 + 0.03)) : pw(g, 0.8)), a = h - s * (L * (1 - u) + 0.2 * d * g), r = R * (0.93 + 0.07 * u) - Th * d; P.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r); };
   for (let i = 0; i <= n; i++) at(i, -1); for (let i = n; i >= 0; i--) at(i, 1); ppoly(P, col);
 }
 const SLB = [[0.86, 0.16, 0.6, 3], [0.62, 0.17, 0.42, 3], [0.36, 0.2, 0.2, 2], [0.12, 0.15, 0, 1], [0.6, 0.06, 0.62, 2], [0.42, 0.05, 0.46, 1], [0.13, 0.08, 0.12, 0], [0.3, 0.22, 0.86, 0]], SLL = [[0.6, 0.36, 0.4, 3], [0.3, 0.24, 0.16, 2], [0.12, 0.14, 0, 1], [0.13, 0.08, 0.12, 0]],
   SLC = [0.1, 0.48, 0.88].flatMap((c, i) => [[c, 0.15, i * 0.1, 3], [c, 0.1, i * 0.1 + 0.06, 2], [c, 0.045, i * 0.1 + 0.2, 0]]);
 const slP = c => SLP[c] || { '#ffe14d': SLP.gold, '#c99aff': SLP.purple, '#ffd0e4': SLP.pink, '#ff4a5a': SLP.red }[c] || SLP.blue;
-const swEase = p => 1 - (1 - Math.min(1, p * 2)) ** 2.2; // 前半段揮完,後半段收尾。武器也用同一條曲線
+const swEase = p => 1 - pw((1 - Math.min(1, p * 2)), 2.2); // 前半段揮完,後半段收尾。武器也用同一條曲線
 function drawSlash(f, k) {
   const x = f.o ? f.o.x : f.x, y = f.o ? f.o.y - 22 : f.y, p = 1 - k, u = swEase(p), e = p < 0.42 ? 0 : ease_((p - 0.42) / 0.58), h = f.a + f.s * (f.arc * (u - 0.5) + e * 0.16), L = Math.min(f.arc * u, 4.2) + 0.12, R = f.r * ART, Th = f.m ? R * 0.62 : Math.min(R * 0.58, 22 + R * 0.16), C = slP(f.c), cx = x * ART + WTX, cy = y * ART + WTY;
   wPix(); X.globalAlpha = 1; for (const [c, w, st, q] of f.m ? SLC : Q === FXL[0] ? SLL : SLB) { const z = Math.min(1, e * (0.9 + c * 0.35)); strand(cx, cy, R, Th, h, f.s, L, st + (1 - st) * z, c, w * (1 - 0.6 * z), C[q], f.m); }
@@ -135,7 +135,7 @@ function washed(x, y, hole, al, t, fn) { // fn 畫的水中間挖空 hole 那麼
   wbuf(al, () => { fn(); if (hole < 6) return; const E = flE(flN(hole), hole, 0.2, t * 1.8, 3); WB.atop = 1; flBand(x, y, E.map(v => v * 1.12 + 4), null, '#8fdcff'); flBand(x, y, E.map(v => v + 8), null, '#e8faff'); WB.atop = 0; flBand(x, y, E, null, 'clear'); });
 }
 // 水的邊緣:每個角度的遠近都不一樣,會跟著時間流動,一瓣一瓣像真的浪
-const flo = (a, t, s) => { const b = a + 0.24 * Math.sin(2 * a + s + t * 0.9) + 0.12 * Math.sin(5 * a - s * 1.7 - t * 1.4); return 0.4 * Math.sin(3 * b + s * 2.1 + t) + 0.22 * Math.sin(5 * b - s - t * 1.7) + 0.8 * (Math.sqrt(Math.sin(3.5 * b + s * 0.7 + t * 0.6) ** 2 + 0.05) - 0.67) + 0.5 * (Math.sqrt(Math.sin(5.5 * b - s * 1.3 - t * 0.8) ** 2 + 0.08) - 0.69); };
+const flo = (a, t, s) => { const b = a + 0.24 * Math.sin(2 * a + s + t * 0.9) + 0.12 * Math.sin(5 * a - s * 1.7 - t * 1.4); return 0.4 * Math.sin(3 * b + s * 2.1 + t) + 0.22 * Math.sin(5 * b - s - t * 1.7) + 0.8 * (Math.sqrt(pw(Math.sin(3.5 * b + s * 0.7 + t * 0.6), 2) + 0.05) - 0.67) + 0.5 * (Math.sqrt(pw(Math.sin(5.5 * b - s * 1.3 - t * 0.8), 2) + 0.08) - 0.69); };
 const flN = q => clamp(Math.round(q * ART * (Q === FXL[0] ? 0.6 : 0.95)), 36, Q === FXL[0] ? 80 : 150), flE = (n, q, m, t, s) => { const E = new Float32Array(n); for (let i = 0; i < n; i++) E[i] = Math.max(0, q * (1 + m * flo(i * TAU / n, t, s))); return E; }; // 一圈邊緣:n 個點、平均半徑 q、起伏 m
 function flBand(x, y, A, B, c) { // 填滿外緣 A 和內緣 B 之間(B=0 就是整片)
   const n = A.length, P = [], cx = x * ART + WTX, cy = y * ART + WTY, at = (i, r) => { const a = i % n * TAU / n; P.push(cx + Math.cos(a) * r * ART, cy + Math.sin(a) * r * 0.8 * ART); }; for (let i = 0; i <= n; i++) at(i, A[i % n]); if (B) for (let i = n; i >= 0; i--) at(i, Math.min(B[i % n], A[i % n])); wPix(); ppoly(P, c); wBase();
@@ -155,19 +155,19 @@ function waterWall(x, y, E, h, t, front, lt) { // lt:快消失了,只剩淺色�
   X.fillStyle = '#fff'; for (let i = 0; i < P.length; i += 4) { const o = P[i + 3] > 2 ? 1 : 0; X.fillRect(P[i], P[i + 1] - P[i + 2] - 1 - o, w, 2 + o); if (P[i + 3] === 1) X.fillRect(P[i], P[i + 1], 1, 1); } wBase();
 }
 // 海浪:從 r0 往四周推到 r1,越遠越矮越淡,後面拖著的水也往外流走,留下幾灘小水,最後慢慢消失
-const WVE = 3, wvEnd = r1 => r1 * 1.12, wvAt = (r0, r1, d) => 1 - (1 - clamp((d - r0) / (wvEnd(r1) - r0), 0, 0.97)) ** (1 / WVE); // 浪推到距離 d 是全程的幾成
+const WVE = 3, wvEnd = r1 => r1 * 1.12, wvAt = (r0, r1, d) => 1 - pw((1 - clamp((d - r0) / (wvEnd(r1) - r0), 0, 0.97)), 1 / WVE); // 浪推到距離 d 是全程的幾成
 function waterRing(x, y, r0, r1, h, L) {
-  let lt = -1, lv = null; const s = rand(0, 9), at = t => { if (t === lt) return lv; lt = t; const u = Math.min(1, t / L), q = lerp(r0, wvEnd(r1), 1 - (1 - u) ** WVE); return lv = [q, h * Math.min(1, u * 9) * (1 - u) ** 0.9, q * Math.max(0, (u - 0.1) / 0.9) ** 0.5, u < 0.6 ? 1 : 1 - ((u - 0.6) / 0.4) ** 1.7, flE(flN(q), q, 0.08 + 0.07 * u, t * 1.6, s)]; };
+  let lt = -1, lv = null; const s = rand(0, 9), at = t => { if (t === lt) return lv; lt = t; const u = Math.min(1, t / L), q = lerp(r0, wvEnd(r1), 1 - pw(1 - u, WVE)); return lv = [q, h * Math.min(1, u * 9) * pw(1 - u, 0.9), q * pw(Math.max(0, (u - 0.1) / 0.9), 0.5), u < 0.6 ? 1 : 1 - pw((u - 0.6) / 0.4, 1.7), flE(flN(q), q, 0.08 + 0.07 * u, t * 1.6, s)]; };
   const pud = []; for (let i = 0; i < 11; i++) { const a = (i + rand(0, 0.8)) * TAU / 11, r = r1 * rand(0.22, 0.86); pud.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, r, rand(12, 26) * clamp(r1 / 220, 0.5, 1.2), rand(-9, 9), rand(-5, 5)]); }
   zone({ x, y, r: 0, T: L, k: 'wring', big: wvEnd(r1) * 1.25 + 40, up(z) { if (!lv) return; const [q, v, , a] = lv; if (chance(a)) { const a = rand(0, TAU); part(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.8 - v * 0.7, Math.cos(a) * rand(60, 200), Math.sin(a) * rand(40, 140) - rand(40, 150), rand(0.3, 0.55), rand(5, 9), pick(['#6fd0ff', '#c4f0ff', '#fff']), 0, 520); } }, dr(z) {
     const [q, v, n, al, A] = at(z.t); if (al <= 0.02) return; const t = z.t * 1.6, m = A.length; wbuf(1, () => {
-    for (const [px, py, r, w, ox, oy] of pud) { const k = (n - r * 0.94) / (r1 * 0.34); if (k <= 0 || k >= 1) continue; const g = w * (1 - k) ** 0.8; for (const [e, c] of [[2.6, '#e8faff'], [0, '#8fdcff']]) { pel(px, py, g + e, g * 0.62 + e, c); pel(px + ox * (1 - k), py + oy * (1 - k), g * 0.7 + e, g * 0.5 + e, c); } } });
+    for (const [px, py, r, w, ox, oy] of pud) { const k = (n - r * 0.94) / (r1 * 0.34); if (k <= 0 || k >= 1) continue; const g = w * pw(1 - k, 0.8); for (const [e, c] of [[2.6, '#e8faff'], [0, '#8fdcff']]) { pel(px, py, g + e, g * 0.62 + e, c); pel(px + ox * (1 - k), py + oy * (1 - k), g * 0.7 + e, g * 0.5 + e, c); } } });
     wbuf(al, () => { if (q - n > 2) { const B = n < 4 ? null : flE(m, n, 0.24, t, s + 4), I = B || new Float32Array(m), e = [A, flMix(A, I, 0.3, 0.05, t, s), flMix(A, I, 0.62, 0.06, t, s + 2), flMix(A, I, 0.9, 0.05, t, s + 5)]; const K = al > 0.97 ? ['#3a9fe6', '#58baf4', '#8fdcff', '#e8faff'] : al > 0.75 ? ['#58baf4', '#7fd2fb', '#a8e6ff', '#fff'] : ['#8fdcff', '#a8e6ff', '#c8f1ff', '#fff']; flBand(x, y, e[0], e[1], K[0]); flBand(x, y, e[1], e[2], K[1]); flBand(x, y, e[2], B ? e[3] : null, K[2]); if (B) flBand(x, y, e[3], B, K[3]);
       if (q > 40) { flLine(x, y, flMix(A, I, 0.2, 0.06, t, s + 1), '#8fdcff', 1, s + t, 0.1); flLine(x, y, flMix(A, I, 0.46, 0.08, t, s + 3), '#c4f0ff', 1, s - t, 0.2); } }
     waterWall(x, y, A, v, z.t, 0, al < 0.8); }); } });
   fxAdd({ k: 'wring', x, y, T: L, at });
 }
-function drawWhirl(z) { const v = z.act && z.t > z.act ? (z.t - z.act) / (z.T - z.act) : 0; washed(z.x, z.y, v ? z.r * 1.55 * v ** 0.62 : 0, 1 - Math.max(0, (v - 0.5) / 0.4) ** 1.4, z.t, () => drawWhirl_(z, 1 + 0.3 * (1 - (1 - v) ** 2.5))); const R = z.r * ease_(z.t / 0.24);
+function drawWhirl(z) { const v = z.act && z.t > z.act ? (z.t - z.act) / (z.T - z.act) : 0; washed(z.x, z.y, v ? z.r * 1.55 * pw(v, 0.62) : 0, 1 - pw(Math.max(0, (v - 0.5) / 0.4), 1.4), z.t, () => drawWhirl_(z, 1 + 0.3 * (1 - pw(1 - v, 2.5)))); const R = z.r * ease_(z.t / 0.24);
   if (z.fin && z.t > 0.12 && z.t < z.fin) { const a = z.t * 8.5 - 0.6, x = z.x + Math.cos(a) * R * 0.66, y = z.y + Math.sin(a) * R * 0.52, s = Math.min(1, (z.t - 0.12) * 8, (z.fin - z.t) * 8); pel(x, y + 2, 26, 8, '#e8faff'); ds(bspr('sfin'), x, y, -Math.sign(Math.sin(a) || 1) * 1.1, s * 1.1, 0.001); }
 } // 咬完以後,水從中間往外流走
 function drawWhirl_(z, gr) { // 漩渦:一圈圈往中間轉,鯊魚鰭繞著游
@@ -180,7 +180,7 @@ ART_B.sfin = [60, 60, g => { po(g, [-20, 0, -12, -16, 4, -27, 9, -28, 8, -14, 14
 function drawHoly(x, y, w, k, t) {
   const u = 1 - k, e = u < 0.18 ? 0.25 + u * 5 : u < 0.55 ? 1.12 - (u - 0.18) * 0.3 : Math.max(0.06, 1 - ease_((u - 0.5) / 0.5)), W = Math.max(1, Math.round(w * ART * e)), cx = Math.round(x * ART + WTX), cy = Math.round(y * ART + WTY), H = Math.round(640 * ART), up = t < 0.07 ? Math.round((1 - t / 0.07) * 560 * ART) : 0; X.globalAlpha = 1;
   if (!up) { const q = w * (0.9 + 2.2 * ease_(u / 0.6)); if (u < 0.62) { pel(x, y, q, q * 0.62, null, '#ffb62e', 2); pel(x, y, q * 0.72, q * 0.45, null, '#fff', 1); } if (u < 0.5) for (const [s, c] of [[1, '#ffc93c'], [0.72, '#fff']]) { const d = w * 3 * s * Math.sin(Math.min(1, u * 2.2) * Math.PI); pline([x - d, y, x + d, y], c, 1); pline([x - d * 0.55, y - d * 0.36, x + d * 0.55, y + d * 0.36], c, 1); pline([x - d * 0.55, y + d * 0.36, x + d * 0.55, y - d * 0.36], c, 1); } } wPix();
-  for (const [c, d] of [['#ffb62e', 0], ['#ffe27a', 1], ['#fff6cf', Math.max(2, Math.round(W * 0.34))], ['#fff', Math.max(3, Math.round(W * 0.6))]]) { const h = W - d; if (h < 0) continue; X.fillStyle = c; X.fillRect(cx - h, cy - H, h * 2 + 1, H + 1 - up - (d > 1 ? 2 : 0)); if (W > 3 && !up) for (let i = 0; i < 6; i++) { const f = Math.round((6 - i) ** 1.6 * 0.3 * W / 11); X.fillRect(cx - h - f, cy - i, (h + f) * 2 + 1, 1); } }
+  for (const [c, d] of [['#ffb62e', 0], ['#ffe27a', 1], ['#fff6cf', Math.max(2, Math.round(W * 0.34))], ['#fff', Math.max(3, Math.round(W * 0.6))]]) { const h = W - d; if (h < 0) continue; X.fillStyle = c; X.fillRect(cx - h, cy - H, h * 2 + 1, H + 1 - up - (d > 1 ? 2 : 0)); if (W > 3 && !up) for (let i = 0; i < 6; i++) { const f = Math.round(pw(6 - i, 1.6) * 0.3 * W / 11); X.fillRect(cx - h - f, cy - i, (h + f) * 2 + 1, 1); } }
   if (W > 4 && !up) { X.fillStyle = '#ffd050'; for (let i = 0; i < 7; i++) { const s = (i * 5 % 7) / 7 * 1.7 - 0.85, v = (t * -520 + i * 61) % 240; X.fillRect(cx + Math.round(s * W), cy - 14 - Math.round(Math.abs(v)), 1, 9); } } wBase();
 }
 const crC = new Map();
