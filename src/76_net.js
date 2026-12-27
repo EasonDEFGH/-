@@ -52,21 +52,21 @@ function netSolo(fn) {
   if (G.scene === 'run' && r && r.state !== 'active' && G.map) { const q = G.map.rooms.find(q => q.seen && inRoom(q, p)); if (q) G.room = q; }
   try { return fn(); } finally { if (G.players.length === 1 && G.players[0] === p) G.players = P; if (R) R.pend = pd; if (G.room !== r && G.run === R) G.room = r; p.i = i; }
 }
-function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones.splice(f, 1); } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的
+function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && !G.zones[i].cut && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones[f].cut = 1; } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的。只做記號,這一格算完才拿掉:算到一半抽走會害後面那個少算一次
 // ---------- 開始和結束 ----------
 const netOpt = o => ({ atk: o.atk === 'manual' ? 'manual' : 'auto', skill: o.skill === 'auto' ? 'auto' : 'manual', hard: hasK(HARD, o.hard) ? o.hard : 'normal', shake: true, labels: true, sm: false });
 const netSave = (s, own) => { const c = cleanSave(JSON.parse(JSON.stringify(s))); c.coop = false; c.shop = own ? s.shop : null; return c; }; // 兩邊都用整理過的存檔算,欄位才會一樣
 function netStart(me, link, my, mate, seed) { // my:我送出去的存檔;mate:{sv, opt} 隊友的存檔和設定
   saveGame(); try { localStorage.setItem('monster-brawl-save-before-net', packSave(SV)); } catch (e) { } const mine = netSave(my, 1), his = netSave(mate.sv), op = OPT, nw = !my.tut.base; mine.tut.base = his.tut.base = 1; netWrap(); netMath(1);
   const hard = me ? netOpt(mate.opt).hard : netOpt(OPT).hard, O = [netOpt(OPT), netOpt(mate.opt)]; for (const o of O) o.hard = hard;
-  NET = { me, link, sv: me ? [his, mine] : [mine, his], opt: me ? [O[1], O[0]] : O, lo: op, q: Q, seed: seed | 0, rn: 0, c: 0, pl: -1, T: 0, ni: 0, D: 4, hz: 60, acc: 0, wait: 0, away: 0, inp: [new Array(NBUF), new Array(NBUF)], got: -1, ack: -1, cmd: [[], []], cn: [0, 0], cq: [], mv: [null, null], av: [null, null], can: 0, uiq: [], vk: Object.create(null), vp: Object.create(null), vm: { x: 0, y: 0, fx: 0.5, fy: 0.5 }, pp: {}, hs: [new Map(), new Map()], rt: 0, rT: 0, rtt: 0.03, em: [], ask: null, own: 0, bad: 0, err: 0 };
+  NET = { me, link, sv: me ? [his, mine] : [mine, his], opt: me ? [O[1], O[0]] : O, lo: op, q: Q, seed: seed | 0, rn: 0, c: 0, pl: -1, T: 0, ni: 0, D: 4, hz: 60, acc: 0, wait: 0, away: 0, inp: [new Array(NBUF), new Array(NBUF)], got: -1, ack: -1, cmd: [[], []], cn: [0, 0], cq: [], pq: [], w0: '', mv: [null, null], av: [null, null], can: 0, uiq: [], vk: Object.create(null), vp: Object.create(null), vm: { x: 0, y: 0, fx: 0.5, fy: 0.5 }, pp: {}, hs: [new Map(), new Map()], rt: 0, rT: 0, rtt: 0.03, em: [], ask: null, own: 0, bad: 0, err: 0 };
   SV = mine; G.ui = null; ui.stack = []; clearInput(); netReset(); netRun(() => enterBase()); netUI(); if (nw) openUI('help');
 }
 function netReset() { // 之前玩過的東西不要影響結果
   G.t = 0; G.hs = G.hsc = 0; G.dr = null; G.mUse = 0; navR = null; NAVF.clear(); tkB = tkT = 0; CHE = null; popN = popT = 0; blLow = 0; blQ.length = 0; UC = null; OWNA = PAS = 0; SCX = null; TRL = []; IRIS = null; G.calmT = 0; G.lure = [];
 }
 function netEnd(solo) { // solo:留下來自己繼續玩
-  const N = NET; if (!N) return; const me = N.me, p = G.players[me]; if (SV !== N.sv[me]) netSync(1); netUnwrap(); netMath(0); NET = null; NSIM = 0; Math.random = NRND; Q = N.q; OPT = N.lo; SV = N.sv[me]; applyFx();
+  const N = NET; if (!N) return; const me = N.me, p = G.players[me]; netSync(1); netUnwrap(); netMath(0); NET = null; NSIM = 0; Math.random = NRND; Q = N.q; OPT = N.lo; SV = N.sv[me]; applyFx();
   if (N.link) N.link.close(); if (G.ui === 'netask' || G.ui === 'netwait') { G.ui = null; resetUI(); } G.toasts = G.toasts.filter(t => t.t > 0);
   if (G.scene === 'run' && solo && p && !(G.run && G.run.over)) { const R = G.run; G.players = [p]; p.i = 0; R.pend = p.pd || 0; R.lives++; if (p.down) { p.down = false; goDown(p); } G.allies = G.allies.filter(a => a.p === p); G.shots = G.shots.filter(b => b.p === p); G.lobs = []; G.zones = G.zones.filter(z => !z.p || z.p === p); recalc(p); for (const z of G.zones) if (z.ut && z.ut !== p) z.ut = null; for (const t of timers) if (t.ut && t.ut !== p) t.ut = null; }
   else if (G.scene !== 'title' && solo !== 'title') { G.ui = null; enterBase(); }
@@ -82,6 +82,7 @@ function netRun(fn) {
   for (const [n, o] of N.uiq.splice(0)) if (n === null) { G.ui = null; ui.stack = []; resetUI(); } else if (NET === N) netSolo(() => openUI(n, n === 'levelup' ? {} : o));
 }
 function netKeysIn(i, I) { // 把收到的按鍵放進遊戲
+  for (const k of ['x', 'y', 'u', 'v']) I[k] |= 0; // 搖桿會推出「負的零」,傳過去卻變成普通的零,兩台的轉身方向就相反了
   const N = NET, K = KM[i]; NBIT.forEach((a, j) => { const k = netKeys(K, a)[0]; N.vk[k] = !!(I.b >> j & 1); if (I.b >> j + 12 & 1) N.vp[k] = true; }); N.mv[i] = I.x || I.y ? [I.x / 127, I.y / 127] : null; N.av[i] = I.b >> 24 & 1 ? { x: I.u / 127, y: I.v / 127 } : null; const p = G.players[i]; if (p && I.b >> 25 & 1) p.hold = null; if (p && I.b >> 26 & 1) p.wantPick = 1; if (p) p.menu = I.b >> 27 & 1;
 }
 function netStep(dt) {
@@ -102,7 +103,7 @@ function netLocal() { // 這一格我按了什麼
 function netMake() { const N = NET, me = N.me; while (N.ni <= N.T + N.D) { const I = netLocal(); I.t = N.ni; N.inp[me][N.ni % NBUF] = I; N.ni++; } }
 const netReady = () => { const N = NET, o = 1 - N.me, I = N.inp[o][N.T % NBUF], M = N.inp[N.me][N.T % NBUF]; return I && I.t === N.T && M && M.t === N.T && N.cmd[o].length >= I.n; };
 // 說一件事(選技能、買東西、出發……):排在下一個還沒送出的按鍵後面,兩邊會在同一格做
-function netSay(f, a) { const N = NET; if (!N || N.cq.length > 65000) return; N.cq.push(1); N.cmd[N.me].push([f, a]); if (N.link) N.link.say({ k: 'c', i: N.cq.length - 1, f, a }); }
+function netSay(f, a) { const N = NET; if (!N || N.cq.length > 65000) return; if (a !== undefined) a = JSON.parse(JSON.stringify(a)); /* 自己用的跟傳過去的要一模一樣 */ N.cq.push(1); N.cmd[N.me].push([f, a]); if (N.link) N.link.say({ k: 'c', i: N.cq.length - 1, f, a }); }
 function netFrame(raw) { // 每一幀:看時間到了幾格,就算幾格
   const N = NET; if (N.bye) { const b = N.bye; netBye(); netEnd(b); if (b === 'title') toTitle(); return; } for (const k in pressed) N.pp[k] = 1; const now = performance.now() / 1000; let ahead = 0; if (N.rt) { ahead = N.T - (N.rT + (Math.min(now - N.rt, 0.3) + N.rtt / 2) * N.hz); } const dt = 1 / N.hz; N.acc = Math.min(N.acc + raw * (1 - clamp(ahead * 0.02, -0.03, 0.1)), dt * 5); let n = 0;
   while (N.acc >= dt * 0.999 && n < 5 && NET === N) { netMake(); if (!netReady()) { N.acc = Math.min(N.acc, dt * 1.5); break; } netStep(dt); N.acc -= dt; n++; }

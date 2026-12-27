@@ -68,7 +68,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = '960224'; // 版本號,打包時填進來
+const BUILD = '75d291'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -2944,7 +2944,7 @@ const PFXM = new Map(); for (const L of [PFX.LIST, PFX.MORE]) for (const k in L)
 const FXC = {}, FXOWN = {}; for (const k of ['hole', 'puddle', 'dark', 'potion', 'geyser', 'root', 'inkc', 'nova', 'frost']) delete PFX.LIST[k]; { const m = PFX.LIST.strike[0]; PFX.LIST.strike = [m, {}, 0.73, 1.23, 24]; PFX.LIST.strike2 = [m, { seed: 11 }, 0.73, 1.23, 24]; const L = PFX.LIST; L.slam = [L.slam[0], { reach: 50 }, 0, 0.65, 20]; L.slamL = [L.slamL[0], { reach: 92, seed: 9 }, 0, 0.75, 20]; L.poof = [L.poof[0], {}, 0, 0.5, 20]; L.crit = [L.crit[0], {}, 0, 0.5, 20]; } let fxJobs = Object.keys(PFX.LIST), fxJ = null; // FXOWN:專用特效各自的圖集,換角色時可以整個釋放
 const FXHERO = { magician: ['confetti', 'hearts'], rocker: ['disco', 'notes'], engineer: ['cog'], samurai: ['xslash'], miner: ['gold'], pirate: ['lock'], painter: ['rainbow'], icecream: ['snowf'], tamer: ['leaf'], photo: ['sun', 'emoji'], reaper: ['reap', 'souls'] }, FXBOSS = { zking: ['hand'], pking: ['wail'], frost: ['icecry'], kraken: ['tent', 'whirl', 'inkc'], cake: ['confetti'], mecha: ['lock', 'emp'], pharaoh: ['gold'], flora: ['leaf'], roc: ['feather'], overlord: ['emp'], kyubi: ['spirit', 'bless'], trex: ['stunx'], golem: ['icrys'], bobak: ['confetti'], jack: ['poppr'], djking: ['disco'] }; let fxSt = -1;
 function needFx(stage = fxSt) { fxSt = stage; // 準備這一場會用到的特效,用不到的釋放掉
-  const want = new Set(); for (const h of SV.coop ? SV.p : [SV.p[0]]) for (const k of FXHERO[h] || []) want.add(k); if (SV.coop) want.add('hearts'); for (let i = 0; i < (SV.coop ? 2 : 1); i++) for (const s of SV.tsl[i]) for (const k of FXTREE[s] || []) want.add(k); for (const s in FXPAS) if (SV.tree[s]) for (const k of FXPAS[s]) want.add(k); for (const p of G.players) { for (const s in p.sk) for (const k of FXSKILL[s] || []) want.add(k); for (const k of FXWPN[p.wid2] || []) want.add(k); for (const k of p.s && p.s.sp || []) for (const f of FXSPC[k] || []) want.add(f); }
+  const want = new Set(), S = NET ? NET.sv : [SV], two = NET || SV.coop; for (const h of NET ? S.map(s => s.p[0]) : two ? SV.p : [SV.p[0]]) for (const k of FXHERO[h] || []) want.add(k); if (two) want.add('hearts'); for (const L of NET ? S.map(s => s.tsl[0]) : SV.tsl.slice(0, two ? 2 : 1)) for (const s of L) for (const k of FXTREE[s] || []) want.add(k); for (const s in FXPAS) if (S.some(q => q.tree[s])) for (const k of FXPAS[s]) want.add(k); for (const p of G.players) { for (const s in p.sk) for (const k of FXSKILL[s] || []) want.add(k); for (const k of FXWPN[p.wid2] || []) want.add(k); for (const k of p.s && p.s.sp || []) for (const f of FXSPC[k] || []) want.add(f); }
   for (const b in FXBOSS) if (stage === 'all' || stage >= 0 && STAGES[stage].boss === b) for (const k of FXBOSS[b]) want.add(k);
   for (const k in FXOWN) if (!want.has(k)) { for (const q of FXOWN[k].pages) q.c.width = q.c.height = 0; delete FXOWN[k]; delete FXC[k]; if (fxJ && fxJ.k === k) fxJ = null; }
   fxJobs = fxJobs.filter(k => PFX.LIST[k] || want.has(k)); for (const k of want) if (!FXC[k] && !fxJobs.includes(k)) fxJobs.push(k); if (G.fx.length) G.fx = G.fx.filter(f => f.k !== 'pfx' || FXC[f.key]);
@@ -3834,6 +3834,7 @@ function wakeWin() { // 改回這個視窗玩:別的視窗有新進度就讀新�
   const t = lget(SAVE_KEY); takeWin(); clearInput(); if (AC && AC.state === 'suspended') AC.resume();
   if (t && t !== lastS) { SV = loadGame() || SV; toTitle(); loadSay(); } else { ui.focus = null; onBlur(); }
 }
+const SVS = () => NET && NSIM ? NET.sv : [SV], statUp = k => { for (const s of SVS()) s.stat[k]++; }; // 一起打的進度:連線時兩個人的存檔都要記
 function saveGame() { const S = NET && (NSIM || G.scene === 'run') ? NET.sv[NET.me] : SV; if (!S || !winMine()) return; const p = packSave(S); /* 連線時只存自己的,不會存到隊友的 */ if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }
 function loadGame() { // 讀得出來就另外留一份;壞掉的先收起來不丟掉,改用留著的那份
   const t = lget(SAVE_KEY); let s = null; loadMsg = '';
@@ -4181,9 +4182,9 @@ function explode(x, y, r, d, p, o = {}) { // 對敵人(和太近的玩家)造成
   hitProps(x, y, r, p); if (o.hurt) for (const q of G.players) if (Math.hypot(q.x - x, q.y - y) < r * 0.8) hurt(q, o.hurt, '爆炸');
 }
 function breakProp(o, p) {
-  if (o.gone) return; rmProp(o); const S = SV.stat;
-  if (o.k === 'barrel') { S.barrels++; const lv = G.run ? G.run.lv : 1; explode(o.x, o.y - 14, 150, 90 * enemyHpMul(lv), p || G.players[0], { kb: 420, el: 'fire', hurt: 12 * enemyDmgMul(lv) }); zone({ x: o.x, y: o.y, r: 60, T: 2.5, k: 'fire', d: 10 * enemyHpMul(lv), p: p || G.players[0] }); return; }
-  S.crates++; sfx('crate'); burst(o.x, o.y - 18, 12, ['#c08a50', '#8a5a2c', '#dba86c'], 260, 8, 0.5, 0, 300);
+  if (o.gone) return; rmProp(o);
+  if (o.k === 'barrel') { statUp('barrels'); const lv = G.run ? G.run.lv : 1; explode(o.x, o.y - 14, 150, 90 * enemyHpMul(lv), p || G.players[0], { kb: 420, el: 'fire', hurt: 12 * enemyDmgMul(lv) }); zone({ x: o.x, y: o.y, r: 60, T: 2.5, k: 'fire', d: 10 * enemyHpMul(lv), p: p || G.players[0] }); return; }
+  statUp('crates'); sfx('crate'); burst(o.x, o.y - 18, 12, ['#c08a50', '#8a5a2c', '#dba86c'], 260, 8, 0.5, 0, 300);
   const lk = 1 + (p ? p.s.luck : 0) / 150, r = Math.random() / lk;
   if (r < 0.03) dropItem(o.x, o.y); else if (r < 0.14) drop('heal', o.x, o.y); else if (r < 0.18) drop(pick(PKS), o.x, o.y); else if (r < 0.24) drop('stone', o.x, o.y); else for (let i = 0; i < 3; i++) drop('coin', o.x, o.y);
 }
@@ -4193,11 +4194,11 @@ function nearProp(x, y, r, a) { let b = null, bd = r * r; const m = manAtk(); fo
 function hitProps(x, y, r, p) { for (const o of G.props) if (!propHit(o) || !propIn(o, x, y, r)) continue; else if (o.brk) breakProp(o, p); else if (o.ball) { const a = Math.atan2(o.y - y, o.x - x); o.vx = Math.cos(a) * 600; o.vy = Math.sin(a) * 600; } else if (!(o.hitT > 0)) { o.hitT = 0.12; if (p) { const c = chance(p.s.crit / 100); num(o.x, o.y - 80, fmt(p.s.atk * WPN[p.wid].d * (c ? 1 + p.s.critD / 100 : 1)), c ? '#ffd02e' : '#fff', c); sfx(c ? 'crit' : 'hit'); } } }
 function openChest(p, o) {
   if (o.mimic) { rmProp(o); const e = spawnEnemy('mimic', o.x, o.y); e.st = 0.5; banner('是寶箱怪!', '打倒它會掉好東西', '#ff6472', 1.8); sfx('roar'); return; }
-  treeChest(p); o.open = 1; o.art = 'chestopen'; o.lab = ''; SV.stat.chests++; sfx('chest'); pfx('collect', o.x, o.y - 6); burst(o.x, o.y - 30, 18, ['#ffe14d', '#fff', '#ffb53d'], 320, 7, 0.8, 0, 260);
+  treeChest(p); o.open = 1; o.art = 'chestopen'; o.lab = ''; statUp('chests'); sfx('chest'); pfx('collect', o.x, o.y - 6); burst(o.x, o.y - 30, 18, ['#ffe14d', '#fff', '#ffb53d'], 320, 7, 0.8, 0, 260);
   for (let i = 0; i < 8; i++) drop('coin', o.x, o.y + 20); for (let i = 0; i < (o.n || 1); i++) dropItem(o.x + rand(-30, 30), o.y + 44, o.min || 0); if (chance(0.6)) drop('stone', o.x, o.y + 30); if (chance(0.35)) drop('heal', o.x, o.y + 30);
 }
 function rescue(p, o) {
-  rmProp(o); SV.stat.rescue++; sfx('win'); burst(o.x, o.y - 30, 24, ['#ffe14d', '#5ee06a', '#fff'], 300, 7, 0.8); const h = o.hero; G.allies.push({ k: 'comp', h, x: o.x, y: o.y, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); toast('救出' + HEROES[h].n + '!會跟著你一起打到過關', '#6fe87a', 4);
+  rmProp(o); statUp('rescue'); sfx('win'); burst(o.x, o.y - 30, 24, ['#ffe14d', '#5ee06a', '#fff'], 300, 7, 0.8); const h = o.hero; G.allies.push({ k: 'comp', h, x: o.x, y: o.y, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); toast('救出' + HEROES[h].n + '!會跟著你一起打到過關', '#6fe87a', 4);
 }
 function openAirdrop(p, o) { treeChest(p); rmProp(o); sfx('chest'); burst(o.x, o.y - 20, 20, ['#ffd02e', '#5e8a4a', '#fff'], 300, 7, 0.7); drop(pick(['gun', 'inv', 'bomb', 'freeze', 'zapall', 'fast', 'shld']), o.x - 34, o.y); drop('heal', o.x + 34, o.y); if (chance(0.4)) dropItem(o.x, o.y + 40); else drop('stone', o.x, o.y + 36); }
 function useSlots(p, o) {
@@ -4618,7 +4619,7 @@ const tuf = () => G.run ? G.run.tf : 0; // 怪物的韌性(0~1),在 60_run.js �
 function freeze(e, t) { if (e.boss || e.still) return; if (!UC) t *= 1 - tuf() * 0.6; e.freezeT = Math.max(e.freezeT || 0, t * (e.elite ? 0.5 : 1)); }
 function kill(e, p) {
   if (e.dead) return; e.dead = true; const R = G.run; if (!R) return;
-  SV.stat.kills++; R.kills++; SV.kill[e.kind] = (SV.kill[e.kind] || 0) + 1; p.kills++; onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e); if (e.boss || e.elite || e.still) PAS = 0; // 頭目、菁英、機關倒下的特效不限量
+  R.kills++; for (const s of SVS()) { s.stat.kills++; s.kill[e.kind] = (s.kill[e.kind] || 0) + 1; } p.kills++; onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e); if (e.boss || e.elite || e.still) PAS = 0; // 頭目、菁英、機關倒下的特效不限量
   if (e.boss) return bossDead(e, p); if (!e.elite && !e.still) { R.kn++; R.kt += Math.min(12, G.t - e.bt); }
   const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); dieSnd(e);
   if (!e.quiet) {
@@ -4651,7 +4652,7 @@ function goDown(p) {
   p.down = true; p.rev = 0; sfx('lose');
   if (!alive().length) endRun(false); else if (!NET) toast(HEROES[p.h].n + ' 倒地了!隊友靠近按住互動鍵救人', '#ff6472', 5);
 }
-const timers = []; const later = (t, fn0) => { const fn = cxF(ownF(fn0)), p = UC, c = SCX, f = c ? () => inSnd(c, fn) : fn; timers.push(p ? { t, ut: p, fn: () => inUlt(p, f) } : { t, fn: f }); };
+const timers = []; const later = (t, fn0) => { const fn = cxF(ownF(fn0)), p = NET && !NSIM ? null : UC, c = SCX, f = c ? () => inSnd(c, fn) : fn; timers.push(p ? { t, ut: p, fn: () => inUlt(p, f) } : { t, fn: f }); };
 // 大招還在進行時不能再放:大招丟出來的東西(計時、區域、子彈、夥伴)都記上是誰放的(ut),全部結束才算放完
 let UC = null; function inUlt(p, fn) { const o = UC, a = G.lobs.length, b = G.allies.length; UC = p; fn(); UC = o; for (let i = a; i < G.lobs.length; i++) G.lobs[i].ut = p; for (let i = b; i < G.allies.length; i++) G.allies[i].ut = p; }
 const ulting = p => !!(p.tf || p.gi) || p.ultE > G.t || timers.some(t => t.ut === p) || G.zones.some(z => z.ut === p && z.k !== 'crater' && z.k !== 'crys') || G.shots.some(b => b.ut === p && b.life > 0) || G.lobs.some(l => l.ut === p) || G.allies.some(a => a.ut === p);
@@ -4661,8 +4662,9 @@ function chainZap(x, y, p, d, n, hit = [], r = 240, C) { let px = x, py = y; con
 function skyZap(e, p, d, r = 50) { const y = e.y, B = p && BOLTH[p.h]; boltFx(e.x, y, 1, B); ringFx(e.x, y, r, B ? B.P[2] : '#8fd8ff', 0.25, 5); eachNear(e.x, y - 10, r, q => { hitEnemy(q, d, p, { np: 1, el: 'thunder' }); }); const M = SCX && SCX[0] !== 'w' && SMAP[SCX]; sfx(M && M.zap !== undefined ? 'zap' : 'b_bolt', e.x); }
 const isDrop = l => !l.h && l.y1 - l.y0 > 300; // 從天上掉下來的:越掉越快
 function lob(x0, y0, x1, y1, T, sp, fn, h = 110, sc = 1) { G.lobs.push({ sx: SCX, x: x0, y: y0, x0, y0, x1, y1, t: 0, T, sp, fn: cxF(ownF(fn)), h, sc, z: 0 }); }
-function zone(o) { o.t = 0; o.tick = 0; o.sx = SCX; if (NET) { o.cx = NET.c; o.vis = !NSIM; } if (UC) o.ut = UC; G.zones.push(o); if (G.zones.length > 70) { if (NET) netTrim(o); else G.zones.shift(); } return o; }
-function eshot(x, y, a, spd, d, sp, life = 3, r = 9, o) { if (CHE && CHE.chP) { shoot(CHE.chP, x, y, a, spd * 1.3, { d: CHE.chP.s.atk * (1 + treeLv('charm') * 0.2), sp, r: r + 3, life: life * 0.8, hit: [CHE] }); return; } if (G.es.length < 260) G.es.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, d, sp, life, r, a, rot: a }, o)); }
+// 連線時只跟畫面有關的(vis)兩台數量不一樣:不能拿來看大招放完沒、也不能拿來數
+function zone(o) { o.t = 0; o.tick = 0; o.sx = SCX; if (NET) { o.cx = NET.c; o.vis = !NSIM; } if (UC && !(NET && !NSIM)) o.ut = UC; G.zones.push(o); if (G.zones.length > 70) { if (NET) netTrim(o); else G.zones.shift(); } return o; }
+function eshot(x, y, a, spd, d, sp, life = 3, r = 9, o) { if (CHE && CHE.chP) { shoot(CHE.chP, x, y, a, spd * 1.3, { d: CHE.chP.s.atk * (1 + tLv(CHE.chP, 'charm') * 0.2), sp, r: r + 3, life: life * 0.8, hit: [CHE] }); return; } if (G.es.length < 260) G.es.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, d, sp, life, r, a, rot: a }, o)); }
 function tele(o) { o.t = 0; o.sx = SCX; G.tele.push(o); return o; } // 攻擊預告:s 形狀 circle/line/cone
 function inTele(o, p) { const px = p.x, py = p.y - 8, gr = p.gi ? 40 : 8; if (o.s === 'circle') return Math.hypot(px - o.x, py - o.y) < o.r + gr; if (o.s === 'ring') { const q = Math.hypot(px - o.x, py - o.y); return q < o.r + gr * 0.5 && q > o.r0 - gr * 0.5; } const dx = px - o.x, dy = py - o.y, c = Math.cos(o.a), s = Math.sin(o.a), u = dx * c + dy * s, v = Math.abs(-dx * s + dy * c); if (o.s === 'line') return u > 0 && u < o.len && v < o.w / 2 + gr; return Math.hypot(dx, dy) < o.len && Math.abs(angDiff(o.a, Math.atan2(dy, dx))) < o.w; }
 
@@ -4799,7 +4801,7 @@ function updateShots(dt) {
   const sb = G.es.length ? (1 - 0.12 * Math.max(...G.players.map(p => pas(p, 'slowb')))) * treeSlow() : 1;
   for (const b of G.es) {
     b.life -= dt * sb; if (b.up) { b.up(b, dt * sb); if (b.life <= 0) continue; } if (b.hom) { const q = nearestPlayer(b.x, b.y); if (q) { const v = Math.hypot(b.vx, b.vy), c = Math.atan2(b.vy, b.vx), a = c + clamp(angDiff(c, Math.atan2(q.y - 22 - b.y, q.x - b.x)), -b.hom * dt * sb, b.hom * dt * sb); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; } } b.x += b.vx * dt * sb; b.y += b.vy * dt * sb; if (b.spin) b.rot += b.spin * dt; if (solidPx(b.x, b.y + 10)) { if (b.bn > 0) { b.bn--; const mx = b.vx * dt, my = b.vy * dt; b.x -= mx; b.y -= my; if (solidPx(b.x + mx * 2, b.y + 10)) b.vx *= -1; else b.vy *= -1; if (b.rf) b.rot = Math.atan2(b.vy, b.vx); sfx('bounce', b.x); continue; } b.life = 0; burst(b.x, b.y, 4, '#fff', 120, 5, 0.25); continue; }
-    for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - b.x, p.y - 22 - b.y) < b.r + (p.gi ? 55 : 13) && p.dashT <= 0) { if (treeBounce(p, b)) break; if (b.sp === 'webb') { p.slow = 2.2 * (1 - treeLv('slowr') * 0.15); num(p.x, p.y - 90, '被黏住了!', '#f0eeff', 0); } hurt(p, b.d, '飛行物'); if (!b.big) { b.life = 0; break; } }
+    for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - b.x, p.y - 22 - b.y) < b.r + (p.gi ? 55 : 13) && p.dashT <= 0) { if (treeBounce(p, b)) break; if (b.sp === 'webb') { p.slow = 2.2 * (1 - tLv(p, 'slowr') * 0.15); num(p.x, p.y - 90, '被黏住了!', '#f0eeff', 0); } hurt(p, b.d, '飛行物'); if (!b.big) { b.life = 0; break; } }
   }
   G.es = G.es.filter(b => b.life > 0);
   for (const l of G.lobs) { l.t += dt; const k = Math.min(1, l.t / l.T), q = isDrop(l) ? pw(k, 1.35) : k; l.x = lerp(l.x0, l.x1, q); l.y = lerp(l.y0, l.y1, q); l.z = Math.sin(k * Math.PI) * l.h; if (k >= 1) { l.done = 1; SCX = l.sx || null; if (l.ut) inUlt(l.ut, l.fn); else l.fn(); SCX = null; } } G.lobs = G.lobs.filter(l => !l.done);
@@ -4807,15 +4809,15 @@ function updateShots(dt) {
 function splash(b) { const r = b.splash; b.splash = 0; const c = b.sp === 'snowball' ? ['#fff', '#b0ecff'] : b.sp === 'tomato' ? ['#e8323e', '#ff7a7a'] : b.sp === 'scoop' ? ['#ffa8d0', '#fff4d8', '#fff'] : b.sp === 'foamb' ? ['#a8d8f0', '#e4f6ff', '#fff'] : SPLC[b.sp] || null; const pc = SPOP[b.sp], gx = b.gx || SPBLAST[b.sp]; if (gx) blast(gx, b.x, b.y, r); else if (pc) { if (pc === 'crown') { crown(b.x, b.y + 16, r * 0.82, 0.5); shok(b.x, b.y + 6, r * 1.1, ['#2f8fe0', '#c4f0ff', '#fff'], 0.28, 12); } else popX(b.x, b.y, r * 1.12, pc, 1); sfx('splat', b.x); } else if (c) { burst(b.x, b.y, 12, c, 240, 8, 0.35); splatFx(b.x, b.y, rand(0, TAU), r * 0.92, TAU, { snowball: 'snow', globeb: 'snow', foamb: 'foam' }[b.sp] || (FLU[b.sp] ? b.sp : 'snow'), { T: 0.38 }); if (!SHD[b.sp] || !SHD[b.sp].nd) ringFx(b.x, b.y, r, c[1], 0.2, 5); sfx(b.sp === 'snowball' || b.sp === 'scoop' || b.sp === 'globeb' ? 'snowp' : 'splat', b.x); } else { boomFx(b.x, b.y, r); sfx('b_bomb'); } eachNear(b.x, b.y, r, e => { if (!b.hit.includes(e)) hitEnemy(e, b.d * 0.7, b.p, { a: Math.atan2(e.y - b.y, e.x - b.x), kb: b.kb, np: 1, el: b.el }); }); hitProps(b.x, b.y, r * 0.8, b.p); }
 function updateZones(dt) {
   for (const z of G.zones) {
-    if (NET) netCx(z.cx); SCX = z.sx || null; z.t += dt; z.tick -= dt; const hit = z.tick <= 0; if (hit) z.tick = z.iv || 0.4; if (z.vis) { if (z.up) vfx(() => z.up(z, hit, dt)); continue; } if (z.up) { if (z.ut) inUlt(z.ut, () => z.up(z, hit, dt)); else z.up(z, hit, dt); continue; }
-    if (z.foe) { if (hit) for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - z.x, p.y - z.y) < z.r) { hurt(p, z.d, z.k === 'ink' ? '墨汁' : z.k === 'fire' ? '火焰' : '毒液'); if (z.k === 'web' || z.k === 'ink') p.slow = 0.8 * (1 - treeLv('slowr') * 0.15); } if (z.k === 'fire' && chance(0.3)) part(z.x + rand(-z.r, z.r) * 0.7, z.y + rand(-z.r, z.r) * 0.5, 0, -90, 0.5, 9, pick(['#ff8a2a', '#ffe14d'])); continue; }
+    if (z.cut) continue; if (NET) netCx(z.cx); SCX = z.sx || null; z.t += dt; z.tick -= dt; const hit = z.tick <= 0; if (hit) z.tick = z.iv || 0.4; if (z.vis) { if (z.up) vfx(() => z.up(z, hit, dt)); continue; } if (z.up) { if (z.ut) inUlt(z.ut, () => z.up(z, hit, dt)); else z.up(z, hit, dt); continue; }
+    if (z.foe) { if (hit) for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - z.x, p.y - z.y) < z.r) { hurt(p, z.d, z.k === 'ink' ? '墨汁' : z.k === 'fire' ? '火焰' : '毒液'); if (z.k === 'web' || z.k === 'ink') p.slow = 0.8 * (1 - tLv(p, 'slowr') * 0.15); } if (z.k === 'fire' && chance(0.3)) part(z.x + rand(-z.r, z.r) * 0.7, z.y + rand(-z.r, z.r) * 0.5, 0, -90, 0.5, 9, pick(['#ff8a2a', '#ffe14d'])); continue; }
     if (z.k === 'peel') { eachNear(z.x, z.y - 8, z.r, e => { if (e.fly && !e.boss) return; z.T = 0; if (!e.boss) { e.stunT = 1.1; e.slip = 1.1; } hitEnemy(e, z.d, z.p, { np: 1, a: rand(0, TAU), kb: 200 }); sfx('slip'); return true; }); continue; }
     if (z.k === 'hole') { if (z.act && z.t > z.act) continue; eachNear(z.x, z.y - 10, z.r, e => { if (e.boss || e.still) return; const a = Math.atan2(z.y - e.y, z.x - e.x), f = (e.heavy ? 130 : 300) * dt; if (dist(e, z) > 14) { e.x += Math.cos(a) * f; e.y += Math.sin(a) * f; } }); if (chance(0.5)) { const a = rand(0, TAU); part(z.x + Math.cos(a) * z.r * 0.8, z.y + Math.sin(a) * z.r * 0.8, -Math.cos(a) * 260, -Math.sin(a) * 260, 0.4, 6, z.wat ? '#e8faff' : '#c99aff'); } }
     if (z.k === 'torn') { const nx = z.x + z.vx * dt, ny = z.y + z.vy * dt; if (solidPx(nx, z.y)) z.vx *= -1; else z.x = nx; if (solidPx(z.x, ny)) z.vy *= -1; else z.y = ny; eachNear(z.x, z.y - 10, z.r * 1.5, e => { if (e.boss || e.still) return; const a = Math.atan2(z.y - e.y, z.x - e.x) + 0.5, f = (e.heavy ? 110 : 270) * dt; if (dist(e, z) > 16) { e.x += Math.cos(a) * f; e.y += Math.sin(a) * f; } }); }
     if (z.k === 'fire' && chance(0.35)) part(z.x + rand(-z.r, z.r) * 0.6, z.y + rand(-z.r, z.r) * 0.4, 0, -80, 0.45, 8, pick(['#ff8a2a', '#ffe14d'])); if (z.k === 'poison' && chance(0.15)) part(z.x + rand(-z.r, z.r) * 0.6, z.y + rand(-z.r, z.r) * 0.4, 0, -40, 0.7, 7, '#b8ff8a');
     if (hit) eachNear(z.x, z.y - 8, z.r, e => { if (z.k === 'paint') e.slowT = 1; hitEnemy(e, z.d * 0.4, z.p, { np: 1, el: z.k === 'fire' || z.k === 'poison' ? z.k : '', nc: 1 }); });
   }
-  SCX = null; G.zones = G.zones.filter(z => z.t < z.T);
+  SCX = null; G.zones = G.zones.filter(z => z.t < z.T && !z.cut);
   if (NET) netCx(0); for (const o of G.tele) { if (o.by && o.by.dead) { o.done = 1; continue; } o.t += dt; if (o.follow) { o.x = o.follow.x; o.y = o.follow.y; } if (o.t >= o.T) { o.done = 1; if (!o.own) { if (o.d) for (const p of G.players) if (!p.down && p.air <= 0 && inTele(o, p)) hurt(p, o.d, o.src || '重擊'); if (o.fn) inSnd(o.sx, () => o.fn(o)); } } } G.tele = G.tele.filter(o => !o.done);
 }
 
@@ -4860,7 +4862,7 @@ function useUlt(p) {
 const p2 = a => { pfx('frost', a.x, a.y, 0.8); sfx('ice'); eachNear(a.x, a.y, 120, e => { freeze(e, 1.2); hitEnemy(e, a.p.s.atk * 3 * a.mul, a.p, { np: 1, el: 'ice' }); }); return true; }; // 雪人融化時凍住附近敵人
 function updateAllies(dt) {
   for (const a of G.allies) {
-    if (NET) netCx(a.p ? a.p.i : 0); if (a.t != null && (a.t -= dt / (1 + treeLv('allyt') * 0.12)) <= 0) { a.gone = 1; if (a.k === 'snow' && p2(a)) continue; if (a.k === 'turret' && pfx('cog', a.x, a.y + 6)) { shake(6); sfx('boom'); eachNear(a.x, a.y, 130, e => { hitEnemy(e, a.p.s.atk * 4, a.p, { np: 1, a: angTo(a, e), kb: 300 }); }); continue; } pfx('poof', a.x, a.y) || burst(a.x, a.y - 20, 8, ['#d5dae3', '#fff'], 150, 11, 0.5); continue; } const still = a.k === 'turret' || a.k === 'snow' || a.k === 'sun'; if (a.swT > 0) a.swT -= dt; a.cd -= dt; const p = a.p, W = WPN[a.wid], e = nearestEnemy(a.x, a.y - 20, still ? 460 : 380);
+    if (NET) netCx(a.p ? a.p.i : 0); if (a.t != null && (a.t -= dt / (1 + treeLv('allyt') * 0.12)) <= 0) { a.gone = 1; if (a.k === 'snow' && p2(a)) continue; if (a.k === 'turret') { pfx('cog', a.x, a.y + 6); shake(6); sfx('boom'); eachNear(a.x, a.y, 130, e => { hitEnemy(e, a.p.s.atk * 4, a.p, { np: 1, a: angTo(a, e), kb: 300 }); }); continue; } pfx('poof', a.x, a.y) || burst(a.x, a.y - 20, 8, ['#d5dae3', '#fff'], 150, 11, 0.5); continue; } const still = a.k === 'turret' || a.k === 'snow' || a.k === 'sun'; if (a.swT > 0) a.swT -= dt; a.cd -= dt; const p = a.p, W = WPN[a.wid], e = nearestEnemy(a.x, a.y - 20, still ? 460 : 380);
     if (!still) { let tx = p.x - p.face * 54, ty = p.y + 22, sp = 230; if (e && dist(e, p) < 340) { const w = W.k === '近戰' ? W.r * 0.6 : 200, d = dist(a, e); if (d > w) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; } } if (dist(a, p) > 420) { a.x = p.x; a.y = p.y; } const d = Math.hypot(tx - a.x, ty - a.y); if (d > 14) { moveEnt(a, (tx - a.x) / d * sp * dt, (ty - a.y) / d * sp * dt, 13); a.walk += dt * 10; a.face = tx > a.x ? 1 : -1; } else a.walk = 0; }
     if (e) { a.face = e.x > a.x ? 1 : -1; a.aim = Math.atan2(e.y - e.h * 0.4 - a.y + 22, e.x - a.x); const rng = W.k === '近戰' ? W.r + e.r : W.r; if (a.cd <= 0 && dist(a, e) < rng) { a.cd = W.cd * (a.k === 'comp' ? 1.3 : 1); fire(p, W, a, e.x, e.y - e.h * 0.4, a.mul * (1 + (p.pas && p.pas.ally || 0) * 0.3 + p.s.summ / 100)); } }
   }
@@ -4892,7 +4894,7 @@ function updateEnemies(dt) {
   let j = 0; for (const e of G.en) if (!e.dead) G.en[j++] = e; G.en.length = j;
 }
 function dot(e, d) { e.hp -= d; if (e.dotP) e.dotP.dmg += d; if (e.hp <= 0) kill(e, e.dotP || G.players[0]); }
-function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - treeLv('tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
+function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - tLv(p, 'tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
 function aiStep(e, p, dt) {
   let d = Math.hypot(p.x - e.x, p.y - e.y) || 1; const ai = e.def.ai, k = e.ld && d > 80 ? Math.min(e.ld * 212, (d - 80) * 0.9) : 0, dx = p.x + (k && p.gx || 0) * k - e.x, dy = p.y + (k && p.gy || 0) * k - e.y, D = Math.hypot(dx, dy) || 1, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let ux = dx / D, uy = dy / D; if (navOn && navDir(e, p)) { ux = NV.x; uy = NV.y; d = Math.max(d, NV.d * TILE + 200); } let vx = ux * S, vy = uy * S; e.cd -= dt * hard().act * (1 + tuf() * 0.5);
   if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
@@ -4946,7 +4948,7 @@ function startMove(e, m, p, fast) {
   else if (m === 'meteors') { e.tm = 2.2; const n = e.ph === 2 ? 13 : 8; for (let i = 0; i < n; i++) later(i * 0.14, () => { const q = nearestPlayer(e.x, e.y); if (e.dead || !q) return; const x = q.x + rand(-230, 230) * (i % 3 ? 1 : 0.15), y = q.y + rand(-180, 180) * (i % 3 ? 1 : 0.15); tele({ s: 'circle', x, y, r: 72, T: 0.95, d: dm, src: '隕石' }); G.lobs.push({ sx: SCX, x: x + 280, y: y - 720, x0: x + 280, y0: y - 720, x1: x, y1: y, t: 0, T: 0.95, sp: 'rockb', h: 0, sc: 1.4, z: 0, fn: () => { boomFx(x, y, 72); } }); }); }
 }
 function bossDead(e, p) {
-  const R = G.run; SV.stat.boss++; G.boss = null; G.es.length = 0; G.tele.length = 0; G.zones = G.zones.filter(z => !z.foe); shake(18); later(0.95, () => { boomFx(e.x, e.y, 200); if (BOSSEND[e.kind]) for (const x of BOSSEND[e.kind] === 'emp' ? [0] : [-70, 70]) pfx(BOSSEND[e.kind], e.x + x, e.y + 14, 1, 0, x > 0 ? 1 : 0); }); for (let i = 0; i < 7; i++) later(i * 0.13, () => boomFx(e.x + rand(-70, 70), e.y - rand(0, 110), 80)); banner('打倒' + e.def.n + '!', '', '#ffe14d', 3); roarSnd(e, 4); later(0.7, () => sfx('win'));
+  const R = G.run; statUp('boss'); G.boss = null; G.es.length = 0; G.tele.length = 0; G.zones = G.zones.filter(z => !z.foe); shake(18); later(0.95, () => { boomFx(e.x, e.y, 200); if (BOSSEND[e.kind]) for (const x of BOSSEND[e.kind] === 'emp' ? [0] : [-70, 70]) pfx(BOSSEND[e.kind], e.x + x, e.y + 14, 1, 0, x > 0 ? 1 : 0); }); for (let i = 0; i < 7; i++) later(i * 0.13, () => boomFx(e.x + rand(-70, 70), e.y - rand(0, 110), 80)); banner('打倒' + e.def.n + '!', '', '#ffe14d', 3); roarSnd(e, 4); later(0.7, () => sfx('win'));
   for (const q of G.en) if (!q.dead && !q.boss) { q.quiet = 1; later(rand(0.1, 0.8), () => kill(q, p)); } G.spawns.length = 0;
   for (let i = 0; i < 26; i++) drop('coin', e.x, e.y); for (let i = 0; i < 6; i++) drop('xp3', e.x, e.y, { v: 6 }); for (let i = 0; i < 3; i++) drop('stone', e.x, e.y); drop('heal', e.x, e.y);
   dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (p.s.sp.has('elite')) dropItem(e.x, e.y - 30, 1); if (R.tower) later(1.6, () => { if (G.room && G.room.state === 'active') { clearRoom(G.room); music('base'); } }); else if (!R.endless) { R.won = true; R.pend = 0; later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
@@ -5354,7 +5356,7 @@ const WVE = 3, wvEnd = r1 => r1 * 1.12, wvAt = (r0, r1, d) => 1 - pw((1 - clamp(
 function waterRing(x, y, r0, r1, h, L) {
   let lt = -1, lv = null; const s = rand(0, 9), at = t => { if (t === lt) return lv; lt = t; const u = Math.min(1, t / L), q = lerp(r0, wvEnd(r1), 1 - pw(1 - u, WVE)); return lv = [q, h * Math.min(1, u * 9) * pw(1 - u, 0.9), q * pw(Math.max(0, (u - 0.1) / 0.9), 0.5), u < 0.6 ? 1 : 1 - pw((u - 0.6) / 0.4, 1.7), flE(flN(q), q, 0.08 + 0.07 * u, t * 1.6, s)]; };
   const pud = []; for (let i = 0; i < 11; i++) { const a = (i + rand(0, 0.8)) * TAU / 11, r = r1 * rand(0.22, 0.86); pud.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, r, rand(12, 26) * clamp(r1 / 220, 0.5, 1.2), rand(-9, 9), rand(-5, 5)]); }
-  zone({ x, y, r: 0, T: L, k: 'wring', big: wvEnd(r1) * 1.25 + 40, up(z) { if (!lv) return; const [q, v, , a] = lv; if (chance(a)) { const a = rand(0, TAU); part(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.8 - v * 0.7, Math.cos(a) * rand(60, 200), Math.sin(a) * rand(40, 140) - rand(40, 150), rand(0.3, 0.55), rand(5, 9), pick(['#6fd0ff', '#c4f0ff', '#fff']), 0, 520); } }, dr(z) {
+  zone({ x, y, r: 0, T: L, k: 'wring', big: wvEnd(r1) * 1.25 + 40, up(z) { if (lv) vfx(() => { const [q, v, , a] = lv; if (chance(a)) { const a = rand(0, TAU); part(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.8 - v * 0.7, Math.cos(a) * rand(60, 200), Math.sin(a) * rand(40, 140) - rand(40, 150), rand(0.3, 0.55), rand(5, 9), pick(['#6fd0ff', '#c4f0ff', '#fff']), 0, 520); } }); }, dr(z) { // 水花只有看得到的那台會噴,不能動到兩邊共用的亂數
     const [q, v, n, al, A] = at(z.t); if (al <= 0.02) return; const t = z.t * 1.6, m = A.length; wbuf(1, () => {
     for (const [px, py, r, w, ox, oy] of pud) { const k = (n - r * 0.94) / (r1 * 0.34); if (k <= 0 || k >= 1) continue; const g = w * pw(1 - k, 0.8); for (const [e, c] of [[2.6, '#e8faff'], [0, '#8fdcff']]) { pel(px, py, g + e, g * 0.62 + e, c); pel(px + ox * (1 - k), py + oy * (1 - k), g * 0.7 + e, g * 0.5 + e, c); } } });
     wbuf(al, () => { if (q - n > 2) { const B = n < 4 ? null : flE(m, n, 0.24, t, s + 4), I = B || new Float32Array(m), e = [A, flMix(A, I, 0.3, 0.05, t, s), flMix(A, I, 0.62, 0.06, t, s + 2), flMix(A, I, 0.9, 0.05, t, s + 5)]; const K = al > 0.97 ? ['#3a9fe6', '#58baf4', '#8fdcff', '#e8faff'] : al > 0.75 ? ['#58baf4', '#7fd2fb', '#a8e6ff', '#fff'] : ['#8fdcff', '#a8e6ff', '#c8f1ff', '#fff']; flBand(x, y, e[0], e[1], K[0]); flBand(x, y, e[1], e[2], K[1]); flBand(x, y, e[2], B ? e[3] : null, K[2]); if (B) flBand(x, y, e[3], B, K[3]);
@@ -5715,7 +5717,7 @@ const FX3 = {
 };
 
 // ---------- 新詞條、被動、特殊能力 ----------
-const pas = (p, k) => (p.pas && p.pas[k] || 0) + (TNODE[k] && TNODE[k].st === '&' ? treeLv(k) : 0); // 關卡裡學的 + 技能樹的
+const pas = (p, k) => (p.pas && p.pas[k] || 0) + (TNODE[k] && TNODE[k].st === '&' ? tLv(p, k) : 0); // 關卡裡學的 + 技能樹的
 // 打中時額外的傷害(%)
 function dmg48(e, p, o) {
   const s = p.s, D = dist(e, p) - e.r, c = e.stunT > 0 || e.freezeT > 0 || e.slowT > 0; let v = (e.boss || e.elite ? 0 : s.mob) + (D < 130 ? s.near : 0) + (D > 240 ? s.far : 0) + (c ? s.ctrl : 0) + (p.openT > 0 ? s.open : 0) + (e.armT > G.t ? e.armV : 0);
@@ -5807,12 +5809,12 @@ const ta_ = (b, id, x, y, n, c, up) => { TNODE[id] = { id, b, x, y, n, i: 't_' +
   t('wash', -1, 3, '重抽省錢', 'n_wash', '*', 0, 5, 240, 'salv', pc('重抽裝備被動的花費 -', 6)); t('coinp', 0, 3, '有錢任性', 'coinp', '&', 1, 2, 1200, 'bonus', pc('撿到金幣後 4 秒內傷害 +', 12)); t('luckd', 1, 3, '傻人有傻福', 'clover', '#luckd', 1, 1, 2400, 'frate', () => '每 10 點幸運傷害 +2%,最多 16%'); t('skx', 2, 3, '技能回音', 'skx', '&', 1, 1, 3000, 'killcd', () => '放技能時 10% 機率多放一次'); t('dodged', 3, 3, '看穿', 'n_dodged', '#dodged', 1, 1, 2400, 'tdur', () => '閃避或擋住攻擊後,3 秒內傷害 +25%'); t('xph', 4, 3, '吃經驗', 'xph', '&', 1, 1, 2400, 'xpp', () => '每撿 10 顆經驗回復 1% 生命'); t('orbg', 5, 3, '守護光球', 'n_orb', '!orb', 1, 1, 5000, 'comp', () => '三顆光球一直繞著你轉,碰到敵人就傷害');
   t('elite', -1, 4, '賞金獵人', 'n_elite', '!elite', 1, 1, 7000, 'wash', () => '菁英和頭目會多掉一件裝備'); t('goldh', 0, 4, '黃金之手', 'n_goldh', '!goldh', 1, 1, 6000, 'coinp', () => '身上每 200 金幣,傷害 +1%,最多 20%'); t('choice', 1, 4, '多一個選擇', 'n_choice', '*', 0, 1, 9000, 'luckd', () => '關卡裡升級時,有 4 個技能可以選'); t('reset', 2, 4, '連發', 'n_reset', '!reset', 1, 1, 6000, 'skx', () => '自己放技能時,25% 機率馬上可以再放'); t('echo', 3, 4, '迴響', 'n_echo', '!echo', 1, 1, 7000, 'dodged', () => '放大招時,所有技能立刻準備好'); t('ghost', 4, 4, '亡魂', 'n_ghost', '!ghost', 1, 1, 6000, 'xph', () => '打倒敵人有 15% 機率放出追人的鬼魂'); t('army', 5, 4, '援軍', 'n_army', '!army', 1, 1, 9000, 'orbg', () => '每進一個戰鬥房間,叫來一位夥伴幫忙 15 秒');
 }
-const TREEK = Object.keys(TNODE), TACTK = TREEK.filter(k => TNODE[k].act), treeLv = k => SV.tree[k] || 0;
+const TREEK = Object.keys(TNODE), TACTK = TREEK.filter(k => TNODE[k].act), treeLv = k => SV.tree[k] || 0, tLv = (p, k) => NET && NET.sv[p.i] ? NET.sv[p.i].tree[k] || 0 : treeLv(k); // tLv:連線時看那個人自己的技能樹
 const treeCost = (k, l) => { const N = TNODE[k]; return N.c === 60 ? gymCost(l) : Math.round(N.c * Math.pow(N.act ? 1.7 : 1.55, l) / 10) * 10; };
 const treeSum = b => TREEL[b].reduce((s, k) => s + treeLv(k), 0);
 const treeSpent = () => TREEK.reduce((s, k) => { for (let i = 0; i < treeLv(k); i++) s += treeCost(k, i); return s; }, 0);
 const treeDesc = (k, l) => { const N = TNODE[k]; return N.act ? TACT[k].d(l) : N.d ? N.d(l) : N.st.endsWith('%') ? STAT[N.st.slice(0, -1)].n + ' +' + N.v * l + '%' : statStr(N.st, N.v * l) + (STAT[N.st].d ? '(' + STAT[N.st].d + ')' : ''); };
-const treeSlots = p => (SV.tsl[p.i] || []).map(k => treeLv(k) ? k : '');
+const treeSlots = p => (SV.tsl[NET ? 0 : p.i] || []).map(k => treeLv(k) ? k : '');
 const TSTAT = {}; // 一格同時加好幾種能力的
 function treeStats(add, s, tr, sp) { // 加到角色能力上
   for (const k of TREEK) { const l = treeLv(k), N = TNODE[k]; if (!l || N.act) continue; const c = N.st[0], q = N.st.slice(1); if (c === '#') tr[q] = Math.min(4, (tr[q] || 0) + l); else if (c === '!') sp.add(q); else if (c === '&') continue; else if (c !== '*') { add(N.st, N.v * l); if (k === 'def') s.def -= N.v * l / 4; } else if (k === 'elem') for (const e of ['fire', 'ice', 'thunder', 'poison']) s[e] += 3 * l; else if (TSTAT[k]) for (const e in TSTAT[k]) add(e, TSTAT[k][e] * l); else if (k === 'room' || k === 'saver') tr[k] = Math.min(3, (tr[k] || 0) + 1); else if (k === 'last') sp.add('last'); }
@@ -5841,7 +5843,7 @@ const TACT = {
   swd: { cd: 24, T: l => 12 + l, need: 0, b(v, l) { v.m += 8 + l * 2; }, d: l => '紅劍繞身一圈後融入身體,' + (12 + l) + ' 秒內攻擊 +' + (8 + l * 2) + '%,身上會發紅光', sh: { c: 70 }, go(p) { const at = (t, fn) => later(t, () => { if (tbOn(p, 'swd')) fn(); }); sfx('legend'); G.flash = 0.06; at(SWIN, () => { sfx('swing'); ringFx(p.x, p.y - 12, 120, '#ff4a5a', 0.32, 9); }); at(SWEND, () => { sfx('crit'); ringFx(p.x, p.y - 20, 90, '#ff4a5a', 0.3, 12); burst(p.x, p.y - 34, 18, ['#ff3a4a', '#ffb0a0', '#ffe14d'], 380, 7, 0.45); }); } },
   slow: { cd: 28, T: l => 4 + l * 0.5, need: 520, d: l => (4 + l * 0.5) + ' 秒內,所有敵人和子彈都慢一半', sh: { c: 420 }, go(p) { sfx('ice'); pfx('tstop', p.x, p.y + 10, 1.2); ringFx(p.x, p.y, 460, '#c9a8ff', 0.7, 14); } },
   wind: { cd: 20, T: l => 5 + l * 0.6, need: 0, b(v, l) { v.s += 26 + l * 4; v.d += 20; }, d: l => (5 + l * 0.6).toFixed(1) + ' 秒內移速 +' + (26 + l * 4) + '%、閃避 +20%,衝刺快一倍', sh: { c: 70 }, go(p) { sfx('dash'); p.dashCd = 0; ringFx(p.x, p.y, 90, '#8ff0c8', 0.35, 10); burst(p.x, p.y - 14, 16, ['#8ff0c8', '#fff'], 340, 8, 0.4); } },
-  clone: { cd: 32, need: 460, d: l => '變出 ' + (l > 3 ? 2 : 1) + ' 個自己一起打 ' + (10 + l) + ' 秒,攻擊力是你的 ' + (45 + l * 5) + '%', sh: { c: 120 }, go(p, l) { const n = l > 3 ? 2 : 1; sfx('ult'); for (let i = 0; i < n; i++) { const x = p.x + (i ? 46 : -46), y = p.y + 8; pfx('poof', x, y) || burst(x, y - 20, 10, ['#d5dae3', '#fff'], 200, 11, 0.5); G.allies.push({ k: 'clone', h: p.h, x, y, p, t: 10 + l, cd: 0.2 + i * 0.2, walk: 0, face: p.face, wid: ownId(p.h, (p.pas.own || 0) >= OWNMAX ? 1 : 0), mul: 0.45 + l * 0.05 }); } } },
+  clone: { cd: 32, need: 460, d: l => '變出 ' + (l > 3 ? 2 : 1) + ' 個自己一起打 ' + (10 + l) + ' 秒,攻擊力是你的 ' + (45 + l * 5) + '%', sh: { c: 120 }, go(p, l) { const n = l > 3 ? 2 : 1; sfx('ult'); for (let i = 0; i < n; i++) { const x = p.x + (i ? 46 : -46), y = p.y + 8; pfx('poof', x, y) || burst(x, y - 20, 10, ['#d5dae3', '#fff'], 200, 11, 0.5); G.allies.push({ k: 'clone', h: p.h, x, y, p, t: 10 + l, cd: 0.2 + i * 0.2, walk: 0, face: p.face, wid: ownId(p.h, ownLv(p) >= OWNMAX ? 1 : 0), mul: 0.45 + l * 0.05 }); } } },
 };
 const treeCd = (p, k) => TACT[k].cd * (1 - p.s.cdr / 100) * (1 - treeLv('tcd') * 0.04), tbOn = (p, k) => p.tb && p.tb[k] > 0;
 const treeA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + treeLv('tpow') * 0.06), treeMul = p => (1 + treeLv('power') * 0.02) * (1 + p.tv.m / 100) * (p.hfT > 0 ? 1.15 : 1), treeAspd = p => p.tv.a + (p.heat || 0);
@@ -5849,7 +5851,7 @@ const treeA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + treeLv('tpow') * 0.06), 
 const tv0 = () => ({ m: 0, a: 0, s: 0, r: 0, c: 0, d: 0, h: 0 }), lk0 = () => ({ a: 1, y: 0, h: 0, c: '', q: 0, f: 0 });
 function treeBuffs(p) {
   const v = p.tv, L = p.lk; v.m = v.a = v.s = v.r = v.c = v.d = v.h = 0; L.a = 1; L.y = L.h = L.q = L.f = 0; L.c = ''; let any = 0;
-  for (const k in p.tb) if (p.tb[k] > 0) { const C = TACT[k]; if (C.b) { C.b(v, treeLv(k), p); any = 1; } if (C.look) C.look(L, p, p.tt[k] - p.tb[k], p.tb[k]); }
+  for (const k in p.tb) if (p.tb[k] > 0) { const C = TACT[k]; if (C.b) { C.b(v, treeTm(k), p); any = 1; } if (C.look) C.look(L, p, p.tt[k] - p.tb[k], p.tb[k]); }
   for (const k in p.zb) if (p.zb[k] > G.t) { TACT[k].zb(v, treeLv(k), p); any = 1; }
   const l = treeLv('tbuff'); if (any && l) for (const k in v) v[k] *= 1 + l * 0.04; treePas(v, p);
 }
@@ -5864,7 +5866,7 @@ const treeDur = k => (1 + treeLv('tdur') * 0.06) * (TNODE[k].b === 'def' ? 1 + t
 // 每一幀:冷卻、持續效果、自動施放
 function tickTree(p, dt) {
   for (const k in p.tb) if (p.tb[k] > 0) p.tb[k] -= dt; { const q = dt * (1 + p.tv.h / 100); for (const k in p.tcd) if (p.tcd[k] > 0) p.tcd[k] -= q; } if (p.down) { if (Object.keys(p.tb).length) { p.tb = {}; p.zb = {}; p.ton = {}; treeBuffs(p); } return; } treeRegen(p, dt);
-  { const o = SCX; for (const k in p.tb) { const C = TACT[k]; if (!C.tick && !C.end) continue; SCX = 't_' + k; if (p.tb[k] > 0) { p.ton[k] = 1; if (C.tick) C.tick(p, dt, treeLv(k), p.tt[k] - p.tb[k], p.tb[k]); } else if (p.ton[k]) { p.ton[k] = 0; if (C.end) C.end(p, treeLv(k)); } } SCX = o; treeBuffs(p); treeTick(p, dt); }
+  { const o = SCX; for (const k in p.tb) { const C = TACT[k]; if (!C.tick && !C.end) continue; SCX = 't_' + k; if (p.tb[k] > 0) { p.ton[k] = 1; if (C.tick) C.tick(p, dt, treeTm(k), p.tt[k] - p.tb[k], p.tb[k]); } else if (p.ton[k]) { p.ton[k] = 0; if (C.end) C.end(p, treeTm(k)); } } SCX = o; treeBuffs(p); treeTick(p, dt); }
   if ((!manSkill() || p.botSk) && G.scene === 'run' && G.room && G.room.state === 'active' && (p.tauto = (p.tauto || 1) - dt) <= 0) { p.tauto = 0.8; const k = treeSlots(p).find(k => k && !(p.tcd[k] > 0) && (!TACT[k].hp || p.hp < p.s.hp * TACT[k].hp) && (!TACT[k].no || !TACT[k].no(p)) && nearestEnemy(p.x, p.y - 22, Math.min(330, TACT[k].need || 330))); if (k) castTree(p, k, null); }
   if (p.swOn && !tbOn(p, 'swd')) { ringFx(p.x, p.y, 56, '#ff8a8a', 0.25, 4); burst(p.x, p.y - 30, 8, ['#ff3a4a', '#ffb0a0'], 200, 6, 0.35); } p.swOn = tbOn(p, 'swd');
   if (tbOn(p, 'mirror')) { const l = treeLv('mirror'), A = treeA(p) * (1 + l * 0.3); for (const b of G.es) if (b.life > 0 && Math.hypot(b.x - p.x, b.y - p.y + 22) < 84) { b.life = 0; ringFx(b.x, b.y, 26, '#bfeaff', 0.2, 5); const e = nearestEnemy(p.x, p.y - 20, 560), a = e ? Math.atan2(e.y - e.h * 0.4 - b.y, e.x - b.x) : Math.atan2(-b.vy, -b.vx); shoot(p, b.x, b.y, a, 620, { d: A * 1.6, sp: b.sp, r: 13, pierce: 1, home: 4, life: 1.2 }); sfx('ice'); } eachNear(p.x, p.y - 20, 74, e => { if ((e.mirT || 0) < G.t) { e.mirT = G.t + 0.5; hitEnemy(e, A * 0.6, p, { np: 1, a: angTo(p, e), kb: 260 }); } }); }
@@ -5912,7 +5914,7 @@ function drawSwords(p, front) {
   }
 }
 function drawTreeFx(p, front) {
-  if (!p.tb) return; drawTreePets(p, front); const end = k => Math.min(1, p.tb[k] * 3); for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].draw) TACT[k].draw(p, front, p.tt[k] - p.tb[k], p.tb[k], treeLv(k));
+  if (!p.tb) return; drawTreePets(p, front); const end = k => Math.min(1, p.tb[k] * 3); for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].draw) TACT[k].draw(p, front, p.tt[k] - p.tb[k], p.tb[k], treeTm(k));
   if (front) { let i = 0; for (const k in p.zb) if (p.zb[k] > G.t && TACT[k].zd) TACT[k].zd(p, G.t + i++ * 0.21); } if (tbOn(p, 'swd')) drawSwords(p, front);
   if (tbOn(p, 'mirror')) { const t = p.tt.mirror - p.tb.mirror, R = 70 * Math.min(1, t * 5), q = end('mirror'); for (let i = 0; i < 3; i++) { const a = t * 3 + i * TAU / 3; if (Math.sin(a) < 0 === !!front) continue; X.globalAlpha = q; ds(bspr('mirr'), p.x + Math.cos(a) * R, p.y - 26 + Math.sin(a) * R * 0.72, 0.6 + Math.abs(Math.sin(a)) * 0.4, 1, 0.001); } X.globalAlpha = 1; }
   if (tbOn(p, 'bell') && front) { const t = p.tt.bell - p.tb.bell, d = Math.max(0, 1 - t / 0.22); X.globalAlpha = 0.72 * end('bell'); ds(bspr('bellg'), p.x, p.y - 44 - d * d * 260, 1, 1, t > 0.22 && t < 0.6 ? Math.sin(t * 40) * 0.05 || 0.001 : 0.001); X.globalAlpha = 1; }
@@ -5998,7 +6000,7 @@ const inTree = () => !!SCX && SCX[1] === '_' && SCX[0] === 't', treeCrit = () =>
 const foeT = (e, k, T) => { e[k] = Math.max(e[k] || 0, G.t + T); e.stx = Math.max(e.stx || 0, G.t + T); }; // 敵人身上的狀態,stx:最晚的那個什麼時候結束
 const treeN = () => treeLv('tcount'), treeP = () => 1 + treeLv('tplace') * 0.1; // 多幾把、放在地上的東西待多久
 let tkB = 0, tkT = 0; const treeLim = () => { if (G.t - tkT > 0.15 || G.t < tkT) { tkT = G.t; tkB = 0; } return tkB++ < 5; }; // 連鎖爆炸不要一次太多
-const treeOn = (p, w, ...a) => { for (const k in p.tb) if (p.tb[k] > 0 && TACT[k][w]) { const o = SCX; SCX = 't_' + k; const r = TACT[k][w](p, treeLv(k), ...a); SCX = o; if (r) return r; } return 0; }; // 正在持續的招式要不要插手
+const treeOn = (p, w, ...a) => { for (const k in p.tb) if (p.tb[k] > 0 && TACT[k][w]) { const o = SCX; SCX = 't_' + k; const r = TACT[k][w](p, treeTm(k), ...a); SCX = o; if (r) return r; } return 0; }; // 正在持續的招式要不要插手
 function treeDmg(e, d, p, o, big) { // 打中時的加成
   let m = 0; if (e.stx > G.t) m += (e.tpT > G.t ? treeLv('tpen') * 2 : 0) + (e.hkT > G.t ? 15 + treeLv('hunt') * 5 : 0) + (e.shT > G.t ? 20 + treeLv('shrink') * 4 : 0);
   if (inTree()) m += (e.boss ? treeLv('tboss') * 4 : big ? treeLv('telite') * 5 : treeLv('tmob') * 4) + (p.hp < p.s.hp * 0.4 ? treeLv('tlast') * 15 : 0) + (p.tfS === SCX ? treeLv('tfirst') * 20 : 0) + (p.tcN || 0) * treeLv('tcomb') * 5 + (p.thU === SCX ? treeLv('thurt') * 20 : 0);
@@ -6027,7 +6029,7 @@ function treeKill(e, p) {
   if (e.poiT > 0 && (l = treeLv('venom')) && treeLim()) later(0.05, () => { popX(x, y - 10, 70, 'green', 1); sfx('splat', x); eachNear(x, y, 86, q => { hitEnemy(q, A * 0.9 * l, p, { np: 1, nc: 1, el: 'poison' }); }); });
   if (e.freezeT > 0 && (l = treeLv('shatter')) && treeLim()) later(0.03, () => { iceBreak(x, y, 0.85); sfx('ice', x); eachNear(x, y, 96, q => { hitEnemy(q, A * 0.9 * l, p, { np: 1, nc: 1, el: 'ice' }); }); });
   const v = Math.min(-e.hp, A * 8); if (treeLv('overk') && v > A * 0.4 && treeLim()) later(0.06, () => { const q = nearestEnemy(x, y, 180); if (!q) return; fxAdd({ k: 'beam', x, y: y - 14, a: Math.atan2(q.y - q.h * 0.4 - y + 14, q.x - x), r: Math.hypot(q.x - x, q.y - y), w: 9, c: '#ff5a7a', T: 0.16 }); hitEnemy(q, v, p, { np: 1, nc: 1 }); });
-  if (!e.elite && !e.boss) return; for (const q of alive()) { if (treeLv('trophy')) q.trT = 15; if (treeLv('bossheal')) heal(q, q.s.hp * (e.boss ? 0.3 : 0.1)); }
+  if (!e.elite && !e.boss) return; for (const q of alive()) { if (tLv(q, 'trophy')) q.trT = 15; if (tLv(q, 'bossheal')) heal(q, q.s.hp * (e.boss ? 0.3 : 0.1)); }
   if (treeLv('goldrain')) for (let i = 0; i < 14; i++) later(0.2 + i * 0.07, () => { const u = x + rand(-150, 150), w = y + rand(-110, 110); if (!solidPx(u, w)) G.picks.push({ k: 'coin', x: u, y: w, vx: 0, vy: 0, z: 260, vz: -60, v: 1, t: 0 }); });
 }
 // 被打到之前(回傳 true:完全沒事)、閃避或護盾擋住、真的扣血、快倒下
@@ -6045,7 +6047,7 @@ function treeAtk(p, tx, ty) { // 每一下普攻:回傳傷害倍率
   let m = 1, l; const g = G.t; if ((l = treeLv('fury10')) && (p.f10 = (p.f10 || 0) + 1) >= 10) { p.f10 = 0; ownRing(p, 1.2 * l); }
   if ((l = treeLv('rested')) && g - (p.laT || 0) > 1.2) m *= 1 + 0.6 * l; p.laT = g; if (p.rpO) { p.rpO = 0; m *= 1 + 0.8 * treeLv('riposte'); } if (p.tnO) { p.tnO = 0; m *= 1 + 0.5 * treeLv('tnext'); }
   if (m > 1.2) fxAdd({ k: 'spike', x: p.x + Math.cos(p.aim) * 30, y: p.y - 22 + Math.sin(p.aim) * 24, r: 44, T: 0.16, s: randi(0, 9), P: slP('gold') });
-  for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].atk) inSnd('t_' + k, () => { m *= TACT[k].atk(p, treeLv(k), tx, ty) || 1; }); return m;
+  for (const k in p.tb) if (p.tb[k] > 0 && TACT[k].atk) inSnd('t_' + k, () => { m *= TACT[k].atk(p, treeTm(k), tx, ty) || 1; }); return m;
 }
 const treeOnCast = p => { if (treeLv('castrun')) p.crnT = 3; };
 function treePre(p, k) { // 招式放出來之前:決定這一招的加成
@@ -6087,16 +6089,16 @@ function treePets(p, dt, on) {
 }
 function drawTreePets(p, front) {
   const T = p.pt; if (!T || G.scene !== 'run') return; const S = (o, h, fn) => { if (o.y > p.y !== !!front) return; X.globalAlpha = 0.6; ds(shadowS(), o.x, o.y + 4, 0.55); X.globalAlpha = 1; fn(o.x, o.y - h - Math.sin(o.t * 4) * 5); };
-  if (T.fairy && treeLv('fairyk')) S(T.fairy, 52, (x, y) => { const o = T.fairy, w = 0.7 + Math.abs(Math.sin(o.t * 22)) * 0.5; ds(bspr('fairyw'), x - o.f * 3, y - 4, -w, 1, 0.001); ds(bspr('fairyw'), x - o.f * 3, y - 4, w, 1, 0.001); ds(bspr('fairy'), x, y, o.f, 1); if (chance(0.2)) part(x + rand(-10, 10), y + 10, 0, 40, 0.5, 5, pick(['#ffe98a', '#ffd0f4', '#fff'])); });
-  if (T.bird && treeLv('birdk')) S(T.bird, 44, (x, y) => { if (!fxDraw('tbird', x, y + 26, T.bird.t, 1, T.bird.f < 0 ? 1 : 0)) pel(x, y, 12, 9, '#4aa8ff', OUT, 1); });
-  if (T.wisp && treeLv('guardsp')) S(T.wisp, 34, (x, y) => { if (!fxDraw('twisp', x, y + 30, T.wisp.t % 3.2, 1)) { pel(x, y, 12, 12, '#8ff0ff', '#fff', 1); pel(x, y, 6, 6, '#fff'); } });
-  if (!front && p.snc) auraRing(p.x, p.y, 66, 'gold', G.t, Math.min(1, p.snc * 3)); if (!front && treeLv('wingk') && !(p.wg > 0)) { const q = Math.sin(G.t * (p.walk ? 14 : 5)) * 0.14; X.globalAlpha = 1; ds(wingSpr(), p.x + 6, p.y - 24, 0.5, 0.5, q || 0.001); ds(wingSpr(), p.x - 6, p.y - 24, -0.5, 0.5, -q || 0.001); }
+  if (T.fairy && tLv(p, 'fairyk')) S(T.fairy, 52, (x, y) => { const o = T.fairy, w = 0.7 + Math.abs(Math.sin(o.t * 22)) * 0.5; ds(bspr('fairyw'), x - o.f * 3, y - 4, -w, 1, 0.001); ds(bspr('fairyw'), x - o.f * 3, y - 4, w, 1, 0.001); ds(bspr('fairy'), x, y, o.f, 1); if (chance(0.2)) part(x + rand(-10, 10), y + 10, 0, 40, 0.5, 5, pick(['#ffe98a', '#ffd0f4', '#fff'])); });
+  if (T.bird && tLv(p, 'birdk')) S(T.bird, 44, (x, y) => { if (!fxDraw('tbird', x, y + 26, T.bird.t, 1, T.bird.f < 0 ? 1 : 0)) pel(x, y, 12, 9, '#4aa8ff', OUT, 1); });
+  if (T.wisp && tLv(p, 'guardsp')) S(T.wisp, 34, (x, y) => { if (!fxDraw('twisp', x, y + 30, T.wisp.t % 3.2, 1)) { pel(x, y, 12, 12, '#8ff0ff', '#fff', 1); pel(x, y, 6, 6, '#fff'); } });
+  if (!front && p.snc) auraRing(p.x, p.y, 66, 'gold', G.t, Math.min(1, p.snc * 3)); if (!front && tLv(p, 'wingk') && !(p.wg > 0)) { const q = Math.sin(G.t * (p.walk ? 14 : 5)) * 0.14; X.globalAlpha = 1; ds(wingSpr(), p.x + 6, p.y - 24, 0.5, 0.5, q || 0.001); ds(wingSpr(), p.x - 6, p.y - 24, -0.5, 0.5, -q || 0.001); }
   if (front && p.lsB > 0 && Math.sin(p.lsB * 16) < (p.lsB < 1.5 ? 0 : 2)) { const t = G.t * 2.4; for (let i = 0; i < 3; i++) { const a = t + i * TAU / 3; ds(bspr('starb'), p.x + Math.cos(a) * 34, p.y - 30 + Math.sin(a) * 15, 0.6, 0.6, a); } }
 }
 // 進房間、過關、升級、放大招、撿東西、開箱、復活、出發
-function treeRoom() { for (const p of alive()) { let l; p.tf1 = p.ff1 = 1; p.swU = p.tsU = 0; if ((l = treeLv('aidk'))) heal(p, p.s.hp * 0.01 * l); if ((l = treeLv('tready'))) for (const k in p.tcd) if (p.tcd[k] > 0) p.tcd[k] = Math.max(0, p.tcd[k] - treeCd(p, k) * 0.1 * l); } }
-function treeClear() { const l = treeLv('growhp'); if (l) for (const p of G.players) { p.grow = Math.min(0.3, (p.grow || 0) + 0.01 * l); recalc(p); } }
-const treeLevel = () => { if (treeLv('lvpow')) for (const p of G.players) p.lvT = 10; };
+function treeRoom() { for (const p of alive()) asP(p, () => { let l; p.tf1 = p.ff1 = 1; p.swU = p.tsU = 0; if ((l = treeLv('aidk'))) heal(p, p.s.hp * 0.01 * l); if ((l = treeLv('tready'))) for (const k in p.tcd) if (p.tcd[k] > 0) p.tcd[k] = Math.max(0, p.tcd[k] - treeCd(p, k) * 0.1 * l); }); }
+function treeClear() { for (const p of G.players) { const l = tLv(p, 'growhp'); if (!l) continue; p.grow = Math.min(0.3, (p.grow || 0) + 0.01 * l); recalc(p); } }
+const treeLevel = () => { for (const p of G.players) if (tLv(p, 'lvpow')) p.lvT = 10; };
 function treeColl(q, p) {
   let l; if (q.k[0] === 'x') { if ((l = treeLv('dblxp')) && chance(l * 0.05)) q.v *= 2; } else if (q.k === 'coin') { if ((l = treeLv('coinheal'))) heal(p, p.s.hp * 0.0015 * l, 1); } else if (q.k === 'stone') { if ((l = treeLv('dblston')) && chance(l * 0.12)) q.n2 = 2; }
   else { if ((l = treeLv('itemheal'))) heal(p, p.s.hp * 0.03 * l, 1); if ((l = treeLv('itemboost')) && !q.dup && q.k !== 'heal' && chance(l * 0.1)) drop(q.k, p.x + rand(-70, 70), p.y + 40, { dup: 1 }); }
@@ -6104,12 +6106,12 @@ function treeColl(q, p) {
 const treeChest = p => { const l = treeLv('chestheal'); if (l) heal(p, p.s.hp * 0.05 * l); };
 function treeRev(p) { if (!treeLv('revblast')) return; p.tcd = {}; p.inv = Math.max(p.inv, 2); boomX(p.x, p.y, 240); later(0.12, () => boomX(p.x, p.y - 10, 150)); hitC(p.x, p.y, 300, p.s.atk * 9, p, { el: 'fire', kb: 500 }); shake(12); }
 function treeStart() {
-  const R = G.run; if (!R) return; if (treeLv('mapk') && !R.endless) for (const r of G.map.rooms) r.seen = true;
-  if (treeLv('startit')) later(1.2, () => { for (const p of G.players) for (const s of [-1, 1]) drop(pick(PKS), p.x + s * 60, p.y + 50); sfx('item'); });
-  if (treeLv('ally2')) { const p = G.players[0], U = SV.p.slice(0, G.players.length), h = pick(HEROK.filter(h => !U.includes(h))); G.allies.push({ k: 'comp', h, x: p.x - 56, y: p.y + 26, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); }
+  const R = G.run; if (!R) return; if (treeTm('mapk') && !R.endless) for (const r of G.map.rooms) r.seen = true;
+  if (treeTm('startit')) later(1.2, () => { for (const p of G.players) for (const s of [-1, 1]) drop(pick(PKS), p.x + s * 60, p.y + 50); sfx('item'); });
+  for (const p of G.players.filter((p, i) => NET ? tLv(p, 'ally2') : !i && treeLv('ally2'))) { const h = pick(HEROK.filter(h => !G.players.some(q => q.h === h))); G.allies.push({ k: 'comp', h, x: p.x - 56, y: p.y + 26, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); }
 }
-function treeSmash(e) { const l = treeLv('smash'), p = e.kp; if (!l || !p || e.smT > G.t) return; e.smT = G.t + 0.6; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.4, r: 46, T: 0.18, s: randi(0, 9), P: slP('gold') }); burst(e.x, e.y - 14, 5, ['#c8b090', '#fff'], 220, 7, 0.3); sfx('h_heavy', e.x); hitEnemy(e, p.s.atk * 1.2 * l, p, { np: 1, nc: 1, stun: 0.3 }); }
-function treeBounce(p, b) { const l = treeLv('bulbounce'); if (!l || b.big || !chance(l * 0.03)) return false; b.life = 0; const e = nearestEnemy(p.x, p.y - 20, 520), a = e ? Math.atan2(e.y - e.h * 0.4 - b.y, e.x - b.x) : Math.atan2(-b.vy, -b.vx); ringFx(b.x, b.y, 30, '#fff', 0.2, 5); shoot(p, b.x, b.y, a, 640, { d: p.s.atk * 1.5, sp: b.sp, r: 13, pierce: 1, home: 3, life: 1.2 }); sfx('b_snip', b.x); return true; }
+function treeSmash(e) { const p = e.kp, l = p && tLv(p, 'smash'); if (!l || e.smT > G.t) return; e.smT = G.t + 0.6; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.4, r: 46, T: 0.18, s: randi(0, 9), P: slP('gold') }); burst(e.x, e.y - 14, 5, ['#c8b090', '#fff'], 220, 7, 0.3); sfx('h_heavy', e.x); hitEnemy(e, p.s.atk * 1.2 * l, p, { np: 1, nc: 1, stun: 0.3 }); }
+function treeBounce(p, b) { const l = tLv(p, 'bulbounce'); if (!l || b.big || !chance(l * 0.03)) return false; b.life = 0; const e = nearestEnemy(p.x, p.y - 20, 520), a = e ? Math.atan2(e.y - e.h * 0.4 - b.y, e.x - b.x) : Math.atan2(-b.vy, -b.vx); ringFx(b.x, b.y, 30, '#fff', 0.2, 5); shoot(p, b.x, b.y, a, 640, { d: p.s.atk * 1.5, sp: b.sp, r: 13, pierce: 1, home: 3, life: 1.2 }); sfx('b_snip', b.x); return true; }
 // 敵人要去打誰:被引誘、看不到隱身的人
 function treeLure(e) {
   if (e.chT > G.t) { let b = null, m = 1e9; for (const q of G.en) if (q !== e && !q.dead && !q.under && !(q.chT > G.t)) { const v = dist(q, e); if (v < m) { m = v; b = q; } } return b; }
@@ -6120,7 +6122,7 @@ function treeLure(e) {
 let CHE = null; // 現在輪到哪一隻被迷住的敵人在動(牠射的東西會變成我們的)
 function treeFoe(e, dt) {
   const g = G.t; if (e.shT && e.shT < g) growBack(e); if (e.slT > g && !e.boss) e.stunT = Math.max(e.stunT || 0, 0.1);
-  if (e.chT > g && (e.chN = (e.chN || 0) - dt) <= 0) { const q = e.decoy, p = e.chP; if (q && p && !q.dead && q.kind && dist(q, e) < e.r + q.r + 16) { e.chN = 0.45; const a = angTo(e, q); fxAdd({ k: 'spike', x: (e.x + q.x) / 2, y: (e.y + q.y) / 2 - 16, r: 34, T: 0.16, s: randi(0, 9), P: slP('pink') }); inSnd('t_charm', () => hitEnemy(q, p.s.atk * (1.1 + treeLv('charm') * 0.25), p, { np: 1, a, kb: 160 })); } }
+  if (e.chT > g && (e.chN = (e.chN || 0) - dt) <= 0) { const q = e.decoy, p = e.chP; if (q && p && !q.dead && q.kind && dist(q, e) < e.r + q.r + 16) { e.chN = 0.45; const a = angTo(e, q); fxAdd({ k: 'spike', x: (e.x + q.x) / 2, y: (e.y + q.y) / 2 - 16, r: 34, T: 0.16, s: randi(0, 9), P: slP('pink') }); inSnd('t_charm', () => hitEnemy(q, p.s.atk * (1.1 + tLv(p, 'charm') * 0.25), p, { np: 1, a, kb: 160 })); } }
   if (e.stx < g) { if (e.shT) growBack(e); e.stx = 0; }
 }
 const SHK = 0.55; function shrinkFoe(e, T) { if (e.boss || e.still) { e.slowT = Math.max(e.slowT || 0, T); foeT(e, 'shT', T); return; } if (!e.sk0) { e.sk0 = 1; e.sc *= SHK; e.r *= 0.62; e.h *= SHK; e.dmg *= 0.5; e.spd *= 0.8; } foeT(e, 'shT', T); }
@@ -6551,7 +6553,7 @@ for (const k in WPN) { WPN[k].sk = 'w_' + k; if (WPN[k].also) WPN[k].also.sk = '
 const hitP = (x, y, r, d, src, o = {}) => { for (const p of G.players) if (!p.down && p.air <= 0 && (!o.dash || p.dashT <= 0) && Math.hypot(p.x - x, p.y - 8 - y) < r + (p.gi ? 40 : 6)) { if (hurt(p, d, src) && o.kb) moveEnt(p, Math.cos(o.a) * o.kb, Math.sin(o.a) * o.kb, p.r); if (o.fn) o.fn(p); } };
 // 地上的一灘東西:邊緣不規則,慢慢往內縮掉。C:[深、亮、反光]
 function pudZone(x, y, r, T, C, o = {}) {
-  const s = rand(0, 9); return zone({ x, y, r, big: r + 20, T, foe: 1, k: 'pud5', up(z, hit, dt) { if (z.t < 0.12 || z.t > z.T - 0.25) return; for (const p of G.players) if (!p.down && p.air <= 0 && p.dashT <= 0 && Math.hypot(p.x - x, (p.y - y) * 1.15) < r * 0.9) { if (o.slow) p.slow = Math.max(p.slow || 0, 0.35 * (1 - treeLv('slowr') * 0.15)); if (o.slip && (p.gx || p.gy)) moveEnt(p, (p.gx || 0) * o.slip * dt, (p.gy || 0) * o.slip * dt, p.r); if (o.d && hit) hurt(p, o.d, o.src); } },
+  const s = rand(0, 9); return zone({ x, y, r, big: r + 20, T, foe: 1, k: 'pud5', up(z, hit, dt) { if (z.t < 0.12 || z.t > z.T - 0.25) return; for (const p of G.players) if (!p.down && p.air <= 0 && p.dashT <= 0 && Math.hypot(p.x - x, (p.y - y) * 1.15) < r * 0.9) { if (o.slow) p.slow = Math.max(p.slow || 0, 0.35 * (1 - tLv(p, 'slowr') * 0.15)); if (o.slip && (p.gx || p.gy)) moveEnt(p, (p.gx || 0) * o.slip * dt, (p.gy || 0) * o.slip * dt, p.r); if (o.d && hit) hurt(p, o.d, o.src); } },
     dr(z) { const q = Math.min(1, z.t * 6), k = clamp((z.T - z.t) / 0.7, 0, 1), P = (m, dy) => { const L = []; for (let i = 0; i < 26; i++) { const a = i * TAU / 26, w = 1 + Math.sin(a * 3 + s) * 0.1 + Math.sin(a * 5 - s * 2 + z.t * 1.4) * 0.07; L.push(x + Math.cos(a) * r * m * w * q, y + dy + Math.sin(a) * r * m * w * 0.7 * q); } return L; }; const m = 0.35 + 0.65 * k; hardPoly(P(m, 0), C[0], 0.9 * Math.min(1, k * 2.4)); hardPoly(P(m * 0.84, -2), C[1], 0.95 * Math.min(1, k * 2.4)); if (k > 0.3) { X.globalAlpha = 0.9; for (const [u, v, w] of [[-0.35, -0.24, 0.16], [0.2, 0.16, 0.1], [0.32, -0.2, 0.07]]) pel(x + u * r * m, y + v * r * m, w * r, w * r * 0.36, C[2]); X.globalAlpha = 1; } } });
 }
 const WATC = ['#3a8ede', '#7ccaff', '#ffffff'], SAUC = ['#5a2410', '#8a3e1c', '#e0a060'], TEAC = ['#a8683a', '#d8a068', '#fff0d8'];
@@ -7058,7 +7060,7 @@ function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = NET || SV.coop; G.scene = 'run'; G.ui = null;
   G.run = { stage, diff, endless: !!endless, base: lvOf(stage, diff), lv: lvOf(stage, diff), kills: 0, coins: 0, stones: 0, items: [], t: 0, xp: 0, plv: 1, pend: 0, lives: (coop ? 0 : 1) + treeTm('life2'), lootMul: 1 + diff * 0.15, luck: diff * 8 + stage * 2, hpMul: 1, spdMul: 1, reroll: 2 + treeTm('reroll'), won: false, next: 0, bossN: 0, pickT: 0, ask: 0, lvf: [] };
-  adStart(G.run); SV.stat.runs++;
+  adStart(G.run); statUp('runs');
   if (endless) { G.map = newMap(40, 32, th); const r = addRoom(G.map, 'arena', 20, 16); r.seen = true; r.state = 'active'; G.room = r; fillRoom(r, th, 0); addProp('stall', r.x + 150, r.y + 190, { goods: null }); placePlayers(r.cx, r.cy); banner('無盡模式', '看你能撐多久!', '#ff8ad5', 3); }
   else { G.map = genStage(th, stage); G.map.rooms.forEach((r, i) => fillRoom(r, th, i)); const s = G.map.rooms[0]; s.state = 'clear'; s.seen = true; G.room = s; placePlayers(s.cx, s.cy); banner(th.n + '・' + DIFF[diff].n, '往前走,打倒' + BOSS[th.boss].n + '!', DIFF[diff].c, 3); }
   warmQ.length = 0; for (const p of G.players) { if (NET) netCx(p.i); p.sk[HEROES[p.h].s] = 1; p.pas = { own: ownStart(p.h) }; p.ult *= 1 - treeLv('ult0') * 0.2; ownW(p); p.uw = 0; warmShots(p); if (GHERO[p.h]) gWarmQ(p); } if (NET) netCx(0); needFx(); treeStart(); if (treeTm('start')) later(0.8, () => { if (G.run) { addPend(treeTm('start')); G.run.ask = 1; } }); // 專屬技能一開場就會
@@ -7068,7 +7070,7 @@ function startRun(stage, diff, endless) {
 const UPN = 2, PICKK = ['Tab', 'TPick'], xpNeed = l => Math.round((4 + l * 15 + l * l * 1.5) * (1 - treeTm('xpp') * 0.02));
 function lvFlash(R) {
   for (const p of alive()) { ringFx(p.x, p.y, 90, '#ffe14d', 0.35, 6); burst(p.x, p.y - 34, 12, ['#ffe14d', '#fff', '#ffb53d'], 230, 7, 0.5, 0, -120); if (p.s.tr.lvheal) heal(p, p.s.hp * 0.24 * p.s.tr.lvheal); } sfx('level');
-  if (R.won || !G.players.some(p => skillPool(p).length)) return; const p = NET ? ME() : alive()[0], how = TOUCH ? '點金色箭頭' : '按 Tab'; addPend(1); G.tutT = 0; if (p) R.lvf.push({ x: p.x, y: p.y - 40, t: 0 });
+  if (R.won || !G.players.some(p => asP(p, () => skillPool(p).length))) return; const p = NET ? ME() : alive()[0], how = TOUCH ? '點金色箭頭' : '按 Tab'; addPend(1); G.tutT = 0; if (p) R.lvf.push({ x: p.x, y: p.y - 40, t: 0 });
   if (R.endless) { if ((NET ? ME().pd : R.pend) % 3 === 1) toast('升級存起來了,' + how + '就能選', '#ffe14d', 4.5); } else if (!SV.tut.pick) { SV.tut.pick = 1; toast('升級先存起來,打完這一間再選(' + how + '可以先選)', '#ffe14d', 6); }
 }
 function pickTick(R, dt) { // 傳回 true:打開三選一了
@@ -7087,15 +7089,15 @@ function beginRoom(r) {
   r.goal = r.goal0 || 'clear'; r.total = Math.round((36 + r.order * 9 + R.diff * 14) * coopMul() * hard().cnt); r.n = 0; r.sp = 0.4; r.T = 32;
   if (r.goal === 'nest') { R.nests = 3; for (let i = 0; i < 3; i++) { const q = freeSpot(r, 150, 250); spawnEnemy('nest', q.x, q.y); } r.total = Math.round(r.total * 0.4); } else R.nests = null;
   if (r.goal === 'elite') { const n = 2 + (R.diff > 0 ? 1 : 0) + (G.players.length > 1 ? 1 : 0); for (let i = 0; i < n; i++) { const q = freeSpot(r, 130, 280); queueSpawn(pick(th.en), q.x, q.y, { elite: 1 }); } r.total = Math.round(r.total * 0.7); }
-  if (r.goal !== 'nest' && chance(0.45 + treeTm('airc') * 0.08)) r.airT = rand(6, 12); if (G.allies.filter(a => a.k === 'comp').length < 1 + treeLv('ally2') && r.order > 1 && chance(0.5 + treeLv('comp') * 0.08)) { const q = freeSpot(r, 120), used = SV.p.slice(0, G.players.length); addProp('cage', q.x, q.y, { hero: pick(HEROK.filter(h => !used.includes(h))) }); }
+  if (r.goal !== 'nest' && chance(0.45 + treeTm('airc') * 0.08)) r.airT = rand(6, 12); if (G.allies.filter(a => a.k === 'comp').length < 1 + treeTm('ally2') && r.order > 1 && chance(0.5 + treeTm('comp') * 0.08)) { const q = freeSpot(r, 120); addProp('cage', q.x, q.y, { hero: pick(HEROK.filter(h => !G.players.some(p => p.h === h))) }); }
   r.bad = 0; r.gOn = 0; if (GOAL[r.goal]) { const D = GOAL[r.goal]; r.n = r.total = 0; r.sp = 1.6; banner(D.n, D.s, '#ffe14d', 3.4); later(0.7, () => { if (G.room === r && r.state === 'active') { D.start(r); r.gOn = 1; } }); return; }
   banner({ clear: '打倒所有敵人!', survive: '撐過 32 秒!', nest: '打掉 3 個怪物巢穴!', elite: '菁英出現!' }[r.goal], '', '#ffe14d', 1.8);
 }
 function spawnGroup(r, n, o) { if (hasMod('mini')) { n = Math.round(n * 1.7); o = Object.assign({ mini: 1 }, o); } const th = G.map.th, c = freeSpot(r, 70, 260), k = pick(th.en); for (let i = 0; i < n; i++) { let x = clamp(c.x + rand(-70, 70), r.x + 40, r.x + r.pw - 40), y = clamp(c.y + rand(-60, 60), r.y + 50, r.y + r.ph - 30); if (!roomy(x, y, 18)) { x = c.x; y = c.y; } queueSpawn(chance(0.7) ? k : pick(th.en), x, y, o); } }
 function clearRoom(r) {
-  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; sealDone(r); setDoors(r, false); sfx('level'); if (R.tower) towerDone(r); else banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); if (!SV.tut.map && G.map.rooms.filter(q => q.seen).length > 2) { SV.tut.map = 1; toast(TOUCH ? '點小地圖旁邊的地圖鈕,可以直接傳送' : '按 N 打開地圖,可以直接傳送', '#9fe4ff', 7); } for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe); SV.time += 0;
-  for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + treeLv('rest') * 0.02)); }
-  if (r.type === 'elite' || chance(0.45 + treeLv('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeLv('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
+  const R = G.run; adapt(); treeClear(); R.pickT = 0; r.state = 'clear'; sealDone(r); setDoors(r, false); sfx('level'); if (R.tower) towerDone(r); else banner('通過!', '門打開了,繼續前進', '#6fe87a', 1.8); if (!SV.tut.map && G.map.rooms.filter(q => q.seen).length > 2) { SV.tut.map = 1; toast(TOUCH ? '點小地圖旁邊的地圖鈕,可以直接傳送' : '按 N 打開地圖,可以直接傳送', '#9fe4ff', 7); } for (const q of G.picks) if (q.k !== 'item' && q.t > 0.4) q.fly = nearestPlayer(q.x, q.y); G.es.length = 0; G.zones = G.zones.filter(z => !z.foe);
+  for (const p of G.players) { if (p.down) reviveP(p, 0.4); heal(p, p.s.hp * (hard().rest + tLv(p, 'rest') * 0.02)); }
+  if (r.type === 'elite' || chance(0.45 + treeTm('chestc') * 0.05)) { const q = freeSpot(r, 200); addProp('chest', r.type === 'elite' ? r.cx : q.x, r.type === 'elite' ? r.cy : q.y, r.type === 'elite' ? { n: 2, min: 2 } : {}); toast('出現寶箱了!', '#ffe14d'); } if (chance(0.5 + treeTm('foodd') * 0.08)) drop('heal', r.cx, r.cy); saveGame();
 }
 function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, z: 620 }; toast('空投補給來了!', '#ffd02e'); sfx('item'); }
 function updateRun(dt) {
@@ -7118,16 +7120,16 @@ function endlessTick(dt) {
 }
 function endRun(win) {
   const R = G.run; if (!R || R.over) return; R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
-    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, asP(p, () => gainHeroXp(p.h, xp))]); if (R.endless) { R.best = R.t > SV.best; SV.best = Math.max(SV.best, R.t); SV.stat.endless = Math.max(SV.stat.endless, R.t); }
-    if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = !SV.clear[R.diff][R.stage]; SV.clear[R.diff][R.stage] = 1; if (NET) for (const s of NET.sv) s.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); SV.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
+    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = G.players.map(p => [p.h, asP(p, () => gainHeroXp(p.h, xp))]); if (R.endless) { R.best = SVS().map(s => R.t > s.best); for (const s of SVS()) { s.best = Math.max(s.best, R.t); s.stat.endless = Math.max(s.stat.endless, R.t); } }
+    if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = SVS().some(s => !s.clear[R.diff][R.stage]); for (const s of SVS()) s.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); for (const s of SVS()) s.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   });
 }
-const stageOpen = (i, d) => (d === 0 || SV.clear[d - 1][4]) && (i === 0 || SV.clear[d][i - 1]);
+const stageOpen = (i, d, s = SV) => (d === 0 || s.clear[d - 1][4]) && (i === 0 || s.clear[d][i - 1]);
 
 // ---------- 每幀更新 ----------
 function update(dt) {
   if (!IRIS && (!G.ui || G.scene !== 'run')) G.t += dt; // 關卡裡開著選單或傳送時,時鐘要停(加成、大招的時間才不會偷偷用掉)
-  if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
+  if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } if (NET) for (const s of NET.sv) s.time += dt; else SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
   const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { if (NET) netTurn(p, dt); else updatePlayer(p, dt); if (G.ui) return; } if (NET) netTurn(null, dt); leash(); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); trlTick(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
@@ -8537,7 +8539,7 @@ function drumBeat(z, p, R, d) { z.bt = z.t; z.sd = -(z.sd || 1); shok(z.x, z.y -
 const ELMS = [['fire', 'efire', ['#ffe27a', '#ff6a1a']], ['ice', 'eice', ['#fff', '#6fc8ff']], ['thunder', 'ethun', ['#fff', '#ffcf2e']], ['poison', 'epoi', ['#e0ff9a', '#6fcf3a']]], elmAt = (p, i, t) => { const a = t * 2 + i * TAU / 4, R = 56 * Math.min(1, t * 2.5); return [p.x + Math.cos(a) * R, p.y - 34 + Math.sin(a) * R * 0.46 - p.lk.y, Math.sin(a)]; };
 function elemHit(p, l, e) {
   if (p.elT > G.t) return; p.elT = G.t + 0.2; const i = p.elN = ((p.elN || 0) + 1) % 4, A = treeA(p) * (0.5 + l * 0.12), t = p.tt.elems - p.tb.elems, [x, y] = elmAt(p, i, t), k = ELMS[i][0]; flyTo(x, y, e, 0.14, ELMS[i][2], 20 * (i % 2 ? 1 : -1), { w: 9 });
-  later(0.12, () => { const u = e.x, v = e.y; if (k === 'fire') { popX(u, v - 14, 80, 'fire', 1); sfx('fire', u); hitC(u, v, 60, A, p, { el: 'fire', kb: 90 }); } else if (k === 'ice') { iceBreak(u, v, 1.15); shok(u, v - 6, 78, ['#2f7fe0', '#a8e8ff', '#fff'], 0.28, 14); sfx('ice', u); freeze(e, 0.8); hitC(u, v, 50, A, p, { el: 'ice' }); } else if (k === 'thunder') { fxAdd({ k: 'spike', x: u, y: v - e.h * 0.4, r: 84, T: 0.18, s: randi(0, 9), P: slP('blue') }); hitC(u, v, 40, A, p, { el: 'thunder', stun: 0.25 }); chainZap(u, v - e.h * 0.4, p, A * 0.8, 3, [e], 220); } else { popX(u, v - 10, 78, 'green', 1); sfx('splat', u); hitC(u, v, 56, A * 0.8, p, { el: 'poison' }); if (G.zones.length < 50) zone({ x: u, y: v, r: 46, T: 1.8, k: 'poison', d: A * 0.35, p }); } });
+  later(0.12, () => { const u = e.x, v = e.y; if (k === 'fire') { popX(u, v - 14, 80, 'fire', 1); sfx('fire', u); hitC(u, v, 60, A, p, { el: 'fire', kb: 90 }); } else if (k === 'ice') { iceBreak(u, v, 1.15); shok(u, v - 6, 78, ['#2f7fe0', '#a8e8ff', '#fff'], 0.28, 14); sfx('ice', u); freeze(e, 0.8); hitC(u, v, 50, A, p, { el: 'ice' }); } else if (k === 'thunder') { fxAdd({ k: 'spike', x: u, y: v - e.h * 0.4, r: 84, T: 0.18, s: randi(0, 9), P: slP('blue') }); hitC(u, v, 40, A, p, { el: 'thunder', stun: 0.25 }); chainZap(u, v - e.h * 0.4, p, A * 0.8, 3, [e], 220); } else { popX(u, v - 10, 78, 'green', 1); sfx('splat', u); hitC(u, v, 56, A * 0.8, p, { el: 'poison' }); if (G.zones.filter(z => !z.vis).length < 50) zone({ x: u, y: v, r: 46, T: 1.8, k: 'poison', d: A * 0.35, p }); } });
 }
 
 // ---------- 獵殺標記 ----------
@@ -9576,10 +9578,10 @@ const P = {
     btn('back', 540, 604, 200, 58, '知道了', closeUI, { c: '#4caf50' }); txt('Tab 選升級・P 暫停・B 背包・F 全螢幕', 340 - e, 634, 17, '#cfc6e6'); txt('M 靜音・N 傳送・R 普攻切換・T 技能切換', 946 + e, 634, 17, '#cfc6e6');
   },
   settings() {
-    const e = UE, T2 = TOUCH ? (1144 + e * 2) / 2 : 0; dim(); if (T2) panel(40 - e, 50, 1200 + e * 2, 620, '設定'); else panel(290, 50, 700, 620, '設定'); let y = 88, n0 = 0; const row = (n, id, opts, cur, set) => { const c = T2 && n0 > 4 ? 1 : 0, bw = T2 ? T2 - 128 : 460, X0 = T2 ? 66 - e + c * (T2 + 8) + 128 : 500, h = T2 ? 72 : 46; if (T2) y = 92 + (n0 % 5) * 80; n0++; txt(n, X0 - (T2 ? 128 : 174), y + h / 2, T2 ? 25 : 21, '#fff', 0); opts.forEach(([v, l], i) => btn(id + i, X0 + i * (bw / opts.length), y, bw / opts.length - (T2 ? 8 : 4), h, l, () => { set(v); saveOpt(); }, { size: T2 ? 25 : 18, c: cur === v ? '#e07a3a' : '#51466e' })); y += 49; };
-    row('敵人強度', 'hd', [['easy', '弱'], ['normal', '標準'], ['hard', '強']], OPT.hard, setHard); row('普通攻擊', 'at', [['auto', '自動'], ['manual', TOUCH ? '手動(+20%)' : '手動(傷害+20%)']], OPT.atk, v => OPT.atk = v); row('放技能', 'sk', [['manual', '自己按'], ['auto', '自動放']], OPT.skill, v => OPT.skill = v);
+    const e = UE, hd = NET ? NET.opt[0].hard : OPT.hard, T2 = TOUCH ? (1144 + e * 2) / 2 : 0; dim(); if (T2) panel(40 - e, 50, 1200 + e * 2, 620, '設定'); else panel(290, 50, 700, 620, '設定'); let y = 88, n0 = 0; const row = (n, id, opts, cur, set) => { const c = T2 && n0 > 4 ? 1 : 0, bw = T2 ? T2 - 128 : 460, X0 = T2 ? 66 - e + c * (T2 + 8) + 128 : 500, h = T2 ? 72 : 46; if (T2) y = 92 + (n0 % 5) * 80; n0++; txt(n, X0 - (T2 ? 128 : 174), y + h / 2, T2 ? 25 : 21, '#fff', 0); opts.forEach(([v, l], i) => btn(id + i, X0 + i * (bw / opts.length), y, bw / opts.length - (T2 ? 8 : 4), h, l, () => { set(v); saveOpt(); }, { size: T2 ? 25 : 18, c: cur === v ? '#e07a3a' : '#51466e' })); y += 49; };
+    row('敵人強度', 'hd', [['easy', '弱'], ['normal', '標準'], ['hard', '強']], hd, setHard); row('普通攻擊', 'at', [['auto', '自動'], ['manual', TOUCH ? '手動(+20%)' : '手動(傷害+20%)']], OPT.atk, v => OPT.atk = v); row('放技能', 'sk', [['manual', '自己按'], ['auto', '自動放']], OPT.skill, v => OPT.skill = v);
     row('特效', 'fx', [['auto', '自動'], ['0', '低'], ['1', '中'], ['2', '高'], ['sm', '順暢']], OPT.sm ? 'sm' : OPT.fx, v => { OPT.sm = v === 'sm'; if (OPT.sm) smL = 1; else OPT.fx = v; applyFx(); }); const vol = [[0, '關'], [0.3, '小'], [0.6, '中'], [1, '大']]; row('音效', 'sv', vol, OPT.sfx, v => OPT.sfx = v); row('音樂', 'mv', [[0, '關'], [0.2, '小'], [0.35, '中'], [0.8, '大']], OPT.mus, v => OPT.mus = v); row('靜音', 'mu', [[false, '有聲音'], [true, '全部靜音']], OPT.mute, v => OPT.mute = v); row('畫面震動', 'sh', [[true, '開'], [false, '關']], OPT.shake, v => OPT.shake = v); row('文字標籤', 'lb', [[true, '顯示'], [false, '隱藏']], OPT.labels, v => OPT.labels = v);
-    if (T2) y = 500; txt({ easy: '敵人強度「弱」:適合剛開始玩,怪物不會越變越強', normal: '敵人強度「標準」:打得輕鬆,怪物慢慢變強;快撐不住,怪物就變弱', hard: '敵人強度「強」:怪物更多更痛,打得越輕鬆還會變得更強' }[OPT.hard], 640, y + 12, 17, '#ffe9a8'); txt(OPT.sm ? '特效「順暢」:每秒固定 30 張,特效少一點,慢電腦玩起來比較穩' : '特效選「自動」會自己調整(目前:' + (Q.n) + ',每秒約 ' + Math.round(fpsShow) + ' 張)', 640, y + 37, 17, '#cfc6e6'); const bh = T2 ? 72 : 54; btn('full', 400, 642 - bh, 230, bh, '全螢幕 開/關', fullscreen, { c: '#3a7bd0', size: 19 }); btn('back', 650, 642 - bh, 230, bh, '完成', closeUI, { c: '#4caf50' });
+    if (T2) y = 500; txt({ easy: '敵人強度「弱」:適合剛開始玩,怪物不會越變越強', normal: '敵人強度「標準」:打得輕鬆,怪物慢慢變強;快撐不住,怪物就變弱', hard: '敵人強度「強」:怪物更多更痛,打得越輕鬆還會變得更強' }[hd], 640, y + 12, 17, '#ffe9a8'); txt(OPT.sm ? '特效「順暢」:每秒固定 30 張,特效少一點,慢電腦玩起來比較穩' : '特效選「自動」會自己調整(目前:' + (Q.n) + ',每秒約 ' + Math.round(fpsShow) + ' 張)', 640, y + 37, 17, '#cfc6e6'); const bh = T2 ? 72 : 54; btn('full', 400, 642 - bh, 230, bh, '全螢幕 開/關', fullscreen, { c: '#3a7bd0', size: 19 }); btn('back', 650, 642 - bh, 230, bh, '完成', closeUI, { c: '#4caf50' });
   },
   pause() {
     const e = UE, x0 = 180 - e, x1 = 500 - e, w = 600 + e * 2, n = Math.floor(w / 52); dim(); panel(140 - e, 60, 1000 + e * 2, 606, NET ? '選單' : '暫停'); const h = curHero(), R = G.run; if (NET) { txt('連線時遊戲不會停', x0 + 140, 548, 19, '#ffe9a8'); btn('leave', x0, 411, 280, 56, '離開連線', () => pushUI('confirm', { t: '要離開連線嗎?', s: '兩個人都可以自己繼續玩', yes: '離開連線', fn: () => { G.ui = null; ui.stack = []; NET.bye = 'solo'; } }), { c: '#8a4a6a', size: 20 }); } btn('back', x0, 130, 280, 62, '繼續遊戲', closeUI, { c: '#4caf50' }); btn('bag', x0, 206, 280, 56, '背包 / 換裝備', () => pushUI('bag', { p: ui.hero }), { icon: 'bag', size: 20 }); btn('hlp', x0, 274, 280, 56, '操作說明', () => pushUI('help'), { c: '#51466e', size: 20 }); btn('set', x0, 342, 280, 56, '設定', () => pushUI('settings'), { c: '#51466e', size: 20 }); btn('quit', x0, 480, 280, 56, R ? '放棄關卡,回基地' : '回到標題畫面', () => pushUI('confirm', R ? { t: '要放棄這一關嗎?', s: NET ? '隊友也會一起回基地,撿到的東西都會保留' : '撿到的裝備和金幣都會保留', yes: '回基地', fn: () => { G.ui = null; ui.stack = []; endRun(false); } } : { t: '回到標題畫面?', s: NET ? '會和隊友斷線,進度已經存好' : '進度已經自動存在這台電腦', yes: '回標題', fn: () => { saveGame(); toTitle(); } }), { c: '#c0455a', size: 20 });
@@ -9672,7 +9674,7 @@ const P = {
     const { o, p } = G.arg; dim(); panel(190, 100, 900, 500, '神祕祭壇'); txt('選一個願望(這一關有效,只能選一次)', 640, 162, 21, '#ffe9a8'); const W = ALTAR(o, p); W.forEach((w, i) => btn('w' + i, 230 + i * 280, 200, 260, 290, '', () => { if (w[5] && !w[5]()) { sfx('no'); toast('金幣不夠', '#ff8a8a'); return; } G.ui = null; resetUI(); if (NET) netSay('wish', [o.x, o.y, i]); else altarDo(o, p, i); }, { flat: 1, c: '#5a3f80' })); W.forEach((w, i) => { const x = 360 + i * 280; ds(icon(w[0]), x, 268, 1.35); txt(w[1], x, 340, 28); txt(w[2], x, 392, fitS(w[2], 25, 244), '#ff8a8a'); txt(w[3], x, 438, fitS(w[3], 25, 244), '#6fe87a'); }); btn('back', 540, 520, 200, 52, '不許願', closeUI, { c: '#51466e' });
   },
   result() {
-    const R = G.run; dim(0.72); panel(140, 70, 1000, 590, R.tower ? '怪物塔' : R.endless ? '無盡模式結束' : R.win ? '過關!' : '挑戰結束'); txt(R.tower ? '爬到第 ' + R.tower.f + ' 層' + (SV.tw > R.tower.old ? '  新紀錄!' : '(最高 ' + SV.tw + ' 層)') : R.day ? '今日挑戰完成!傳說裝備送給你' : R.endless ? '撐了 ' + mmss(R.t) + (R.best ? '  新紀錄!' : '(最佳 ' + mmss(SV.best) + ')') : R.win ? STAGES[R.stage].n + '・' + DIFF[R.diff].n + ' 通過!' : '別灰心,撿到的東西都還在,變強再來!', 640, 134, 25, R.win || R.best ? '#6fe87a' : '#ffe9a8'); [['skull', '打倒', R.kills + ' 隻'], ['clock', '時間', mmss(R.t)], ['gold', '金幣', '+' + fmt(R.coins + (R.bonus || 0))], ['stone', '強化石', '+' + R.stones]].forEach((r, i) => { const x = 180 + i * 230; box(x, 166, 218, 70, '#413658'); ds(icon(r[0]), x + 36, 201, 0.75); txt(r[1], x + 72, 184, 17, '#cfc6e6', 0); txt(r[2], x + 72, 213, 22, '#fff', 0); });
+    const R = G.run; dim(0.72); panel(140, 70, 1000, 590, R.tower ? '怪物塔' : R.endless ? '無盡模式結束' : R.win ? '過關!' : '挑戰結束'); txt(R.tower ? '爬到第 ' + R.tower.f + ' 層' + (SV.tw > R.tower.old[NET ? NET.me : 0] ? '  新紀錄!' : '(最高 ' + SV.tw + ' 層)') : R.day ? '今日挑戰完成!傳說裝備送給你' : R.endless ? '撐了 ' + mmss(R.t) + (R.best && R.best[NET ? NET.me : 0] ? '  新紀錄!' : '(最佳 ' + mmss(SV.best) + ')') : R.win ? STAGES[R.stage].n + '・' + DIFF[R.diff].n + ' 通過!' : '別灰心,撿到的東西都還在,變強再來!', 640, 134, 25, R.win || R.best ? '#6fe87a' : '#ffe9a8'); [['skull', '打倒', R.kills + ' 隻'], ['clock', '時間', mmss(R.t)], ['gold', '金幣', '+' + fmt(R.coins + (R.bonus || 0))], ['stone', '強化石', '+' + R.stones]].forEach((r, i) => { const x = 180 + i * 230; box(x, 166, 218, 70, '#413658'); ds(icon(r[0]), x + 36, 201, 0.75); txt(r[1], x + 72, 184, 17, '#cfc6e6', 0); txt(r[2], x + 72, 213, 22, '#fff', 0); });
     const PL = NET && MATE1 ? [G.players[0], MATE1] : G.players; PL.forEach((p, i) => { const x = 180 + i * 460, L = (NET ? NET.sv[p.i] : SV).lv[p.h], n = heroXpNeed(L.l); box(x, 250, PL.length > 1 ? 450 : 910, 92, '#413658'); ds(heroSpr(p.h, 0), x + 44, 334, 0.78); txt((NET && i ? '隊友 ' : '') + HEROES[p.h].n + ' Lv.' + L.l + (R.ups && R.ups[p.i][1] ? '  升了 ' + R.ups[p.i][1] + ' 級!' : ''), x + 88, 271, 19, R.ups && R.ups[p.i][1] ? '#ffe14d' : '#fff', 0); const w = PL.length > 1 ? 340 : 800; gauge(x + 88, 286, w, 20, L.x / n, '#5cb4ff'); txt('經驗 +' + R.hxp + '・總傷害 ' + fmt(p.dmg), x + 88, 324, 17, '#cfc6e6', 0); });
     txt('撿到的裝備(' + R.items.length + ' 件)', 180, 366, 19, '#fff', 0); const L = R.items.slice().sort((a, b) => b.r - a.r || itemPower(b) - itemPower(a)), few = L.length <= 24, nc = few ? 12 : 18, st = few ? 76 : 50.6, bx = few ? 70 : 46, mx = nc * (few ? 2 : 3), more = L.length > mx ? L.length - mx + 1 : 0; L.slice(0, more ? mx - 1 : mx).forEach((it, i) => { const x = 180 + (i % nc) * st, y = 386 + Math.floor(i / nc) * st; X.strokeStyle = OUT; X.lineWidth = 3; rr(X, x, y, bx, bx, few ? 10 : 7, RAR[it.r].bg); ds(itemIcon(BASE[it.b].kind, it.b), x + bx / 2, y + bx * 0.44, bx * 0.0114); pips(x + bx / 2, y + bx * 0.885, it.r + 1, RAR[it.r].c); }); if (more) txt('+' + more, 180 + 17.5 * st - 2, 386 + 2.5 * st, 20, '#ffe14d'); if (!L.length) txt('這次沒有撿到裝備', 640, 450, 20, '#a89fc0');
     const nx = R.win && !R.tower && !R.daily && R.stage < STAGES.length - 1; ui.want = 'home'; btn('home', nx ? 180 : 330, 566, 290, 64, '回基地', () => { G.ui = null; enterBase(); }, { c: '#4caf50' }); btn('again', nx ? 490 : 650, 566, 290, 64, '再玩一次', () => R.tower ? startTower(R.tower.from) : R.daily ? startDay() : startRun(R.stage, R.diff, R.endless), { c: '#3a7bd0' }); if (nx) btn('next', 800, 566, 290, 64, '下一關', () => startRun(R.stage + 1, R.diff), { c: '#e07a3a' });
@@ -10004,7 +10006,7 @@ ART_I.tower = g => { rr(g, -17, -16, 34, 42, 3, '#a89fc0'); for (const x of [-20
 ART_I.heal = g => { g.lineWidth = 4; heart(g, 0, 0, 19, '#ff5a7a'); el(g, -9, -9, 5, 4, '#ffc4d0', 0); };
 ART_I.day = g => { rr(g, -24, -20, 48, 44, 5, '#fff'); rr(g, -24, -20, 48, 15, 5, '#e8453a'); for (const x of [-12, 12]) rr(g, x - 3, -28, 6, 14, 2, '#d5dae3'); star(g, 0, 10, 13, '#ffc42e'); };
 function startTower(from) {
-  startRun(0, 0); const R = G.run; R.tower = { from, f: from, old: SV.tw, bag: [] }; R.mods = []; if (from > 1) { addPend(Math.min(8, Math.floor(from / 10) * 2)); R.ask = 1; } towerGo(from);
+  startRun(0, 0); const R = G.run; R.tower = { from, f: from, old: SVS().map(s => s.tw), bag: [] }; R.mods = []; if (from > 1) { addPend(Math.min(8, Math.floor(from / 10) * 2)); R.ask = 1; } towerGo(from);
 }
 function towerGo(f) { // 蓋出第 f 層
   const R = G.run, T = R.tower, bf = f % 10 === 0, bs = twBoss(f), last = R.stage; let s = bs; if (!bf) do s = randi(0, STAGES.length - 1); while (s === last); bagAll(); const sk = skyOf(G.map.th.deco).c; for (const c of G.map.chunks.values()) if (c !== sk && c.width) c.width = c.height = 0;
@@ -10019,8 +10021,8 @@ function towerLv(R, f) { // 換樓層:怪物等級變高,保留「看表現調�
   const a = enemyHpMul(R.lv) * R.hk, b = enemyDmgMul(R.lv) * R.mk; R.lv = R.base = twLv(f); R.diff = f < 45 ? 0 : f < 70 ? 1 : 2; R.luck = 4 + f * 0.4; R.lootMul = 1 + f * 0.004; if (!hard().lead) return; R.k0 = 1 + f * 0.013; const P = teamPow(); R.dl = Math.max(0, fitLv((Math.min(...P) * 0.6 + Math.max(...P) * 0.4) / 1.12) - R.lv); R.hk = a / enemyHpMul(R.lv); R.mk = b / enemyDmgMul(R.lv); adSet(R, 1, 1);
 }
 function towerDone(r) { // 打完一層
-  const R = G.run, T = R.tower, f = T.f, nw = f > SV.tw, c = Math.round((30 + f * 9) * (nw ? 2 : 1)); SV.coins += c; R.coins += c; if (nw) SV.tw = f; if (NET) for (const s of NET.sv) s.tw = Math.max(s.tw, f); const q = freeSpot(r, 200);
-  if (f % 10 === 0) { addProp('chest', q.x, q.y, { n: 3, min: nw ? 4 : 2 }); addProp('portal', r.cx + 250, r.cy, { solid: 1, lab: '回基地', verb: '休息一下,回基地' }); if (nw) toast('下次可以從第 ' + (f + 1) + ' 層開始!', '#6fe87a', 7); const t = f / 10; if (nw && TRAIL[t]) { SV.trl = t; toast('得到新的腳步特效「' + TRAIL[t].n + '」!', '#ffe14d', 7); sfx('legend'); } }
+  const R = G.run, T = R.tower, f = T.f, N = SVS().filter(s => f > s.tw), nw = N.length > 0, c = Math.round((30 + f * 9) * (nw ? 2 : 1)); SV.coins += c; R.coins += c; for (const s of N) s.tw = f; const q = freeSpot(r, 200);
+  if (f % 10 === 0) { addProp('chest', q.x, q.y, { n: 3, min: nw ? 4 : 2 }); addProp('portal', r.cx + 250, r.cy, { solid: 1, lab: '回基地', verb: '休息一下,回基地' }); if (nw) toast('下次可以從第 ' + (f + 1) + ' 層開始!', '#6fe87a', 7); const t = f / 10; if (nw && TRAIL[t]) { for (const s of N) s.trl = t; toast('得到新的腳步特效「' + TRAIL[t].n + '」!', '#ffe14d', 7); sfx('legend'); } }
   else if (f % 5 === 0) { addProp('chest', q.x, q.y, { n: 2, min: 2 }); const o = freeSpot(r, 220); addProp('stall', o.x, o.y, { goods: null }); toast('商人來了!', '#ffe14d', 5); }
   banner('第 ' + f + ' 層通過!', '金幣 +' + c + (nw ? '・新紀錄' : ''), '#6fe87a', 1.8); later(0.7, () => { if (G.room !== r) return; T.up = 1; for (const o of G.props) if (Math.hypot(o.x - r.cx, o.y - r.y - 84) < 80 && o.solid) rmProp(o); addProp('stairs', r.cx, r.y + 78); ringFx(r.cx, r.y + 60, 110, '#ffe14d', 0.5, 8); burst(r.cx, r.y + 40, 18, ['#ffe14d', '#fff'], 260, 8, 0.6); sfx('item'); });
 }
@@ -10037,17 +10039,17 @@ const TRAIL = [null, { n: '落葉', c: '#8fd04a' }, { n: '小腳印', c: '#ffcf8
 { const B = [null, g => { po(g, [-14, 4, -4, -10, 14, -8, 6, 8], '#8fd04a'); ln(g, [-12, 4, 10, -6], '#4a8a2a', 2.5); }, g => { el(g, 0, 4, 8, 6, '#c98a4a'); for (const [x, y] of [[-10, -3], [-4, -9], [4, -9], [10, -3]]) el(g, x, y, 3.6, 4, '#c98a4a'); }, g => { for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; el(g, Math.cos(a) * 8, Math.sin(a) * 8, 6, 6, '#ff9ac8'); } el(g, 0, 0, 5, 5, '#ffe14d', 0); }, g => { el(g, 0, 0, 13, 13, '#8adcff'); el(g, 0, 0, 9, 9, '#c8f0ff', 0); el(g, -4, -5, 4, 3, '#fff', 0); }, g => { po(g, [0, -16, 9, -2, 8, 8, 0, 13, -8, 8, -10, -2, -4, -4], '#ff7a1e'); po(g, [0, -4, 5, 4, 0, 10, -5, 4], '#ffe14d', 0); }, g => { for (let i = 0; i < 3; i++) { const a = i * TAU / 6 + 0.52; ln(g, [-Math.cos(a) * 14, -Math.sin(a) * 14, Math.cos(a) * 14, Math.sin(a) * 14], '#dff6ff', 4); } el(g, 0, 0, 4, 4, '#fff', 0); }, g => { rr(g, 2, -15, 4, 22, 1, '#c89aff'); po(g, [6, -15, 14, -9, 13, -3, 6, -8], '#c89aff'); el(g, -1, 7, 7, 5, '#c89aff'); }, g => po(g, [3, -16, -10, 2, -2, 2, -5, 16, 10, -4, 2, -4, 8, -16], '#ffe14d'), g => { ['#ff6472', '#ffb53d', '#ffe98a', '#6fe87a', '#5cb4ff'].forEach((c, i) => rr(g, -14, -12 + i * 5, 28, 5, 0, c, 0)); }, g => star(g, 0, 0, 15, '#ffd23a')]; for (let i = 1; i < B.length; i++) { ART_B['trl' + i] = [40, 40, B[i]]; ART_I['trl' + i] = g => { g.scale(1.7, 1.7); B[i](g); }; } }
 let TRL = [];
 function trlTick(dt) { // 每走一小段留一個
-  if (!SV.trl) { if (TRL.length) TRL = []; return; } for (const p of G.players) { const d = Math.hypot(p.x - (p.tlx || 0), p.y - (p.tly || 0)); if (d < 34) continue; if (d < 160 && !p.down && !p.tf && !(p.air > 0)) TRL.push({ x: p.tlx + rand(-7, 7), y: p.tly + rand(-5, 5) - 4, t: 0, T: rand(0.75, 1), r: rand(-0.4, 0.4), f: 1 }); p.tlx = p.x; p.tly = p.y; } for (const o of TRL) o.t += dt; if (TRL.length && TRL[0].t > 1) TRL = TRL.filter(o => o.t < o.T);
+  for (const p of G.players) { const k = (NET ? NET.sv[p.i] : SV).trl; if (!k) continue; const d = Math.hypot(p.x - (p.tlx || 0), p.y - (p.tly || 0)); if (d < 34) continue; if (d < 160 && !p.down && !p.tf && !(p.air > 0)) TRL.push({ x: p.tlx + rand(-7, 7), y: p.tly + rand(-5, 5) - 4, t: 0, T: rand(0.75, 1), r: rand(-0.4, 0.4), n: k }); p.tlx = p.x; p.tly = p.y; } for (const o of TRL) o.t += dt; if (TRL.length && TRL[0].t > 1) TRL = TRL.filter(o => o.t < o.T);
 }
-function drawTrl(vis) { for (const o of TRL) { const k = o.t / o.T, s = k < 0.15 ? k / 0.15 : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, up = SV.trl > 3 ? k * 16 : 0; if (s > 0.12 && vis(o)) ds(bspr('trl' + SV.trl), o.x, o.y - up, s * 0.8, s * 0.8, SV.trl === 9 ? 0 : o.r); } }
+function drawTrl(vis) { for (const o of TRL) { const k = o.t / o.T, s = k < 0.15 ? k / 0.15 : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, up = o.n > 3 ? k * 16 : 0; if (s > 0.12 && vis(o)) ds(bspr('trl' + o.n), o.x, o.y - up, s * 0.8, s * 0.8, o.n === 9 ? 0 : o.r); } }
 
 // ---------- 今日挑戰 ----------
 const dayKey = () => { if (NET && NSIM && NET.day) return NET.day; const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, dayDone = () => SV.day === dayKey();
-function dayPlan() { // 同一天、同一個人的進度,抽到的都一樣
-  let s = dayKey() * 2654435761 % 4294967296 >>> 0; const rnd = n => { s = (Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9) >>> 0; return ((s ^ s >>> 13) >>> 0) % n; }, all = c => c.slice(0, 12).every(Boolean), d = all(SV.clear[1]) ? 2 : all(SV.clear[0]) ? 1 : 0, L = STAGES.map((q, i) => i).filter(i => SV.clear[d][i] || d === 0 && stageOpen(i, 0) || d > 0 && stageOpen(i, d)); for (let i = 0; i < 6; i++) rnd(9); const st = L[rnd(L.length)]; return { st, d, mods: [MODB[rnd(MODB.length)], MODG[rnd(MODG.length)]] };
+function dayPlan() { // 同一天、同一個人的進度,抽到的都一樣(連線時看開房間那個人的)
+  const SV0 = NET ? NET.sv[0] : SV; let s = dayKey() * 2654435761 % 4294967296 >>> 0; const rnd = n => { s = (Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9) >>> 0; return ((s ^ s >>> 13) >>> 0) % n; }, all = c => c.slice(0, 12).every(Boolean), d = all(SV0.clear[1]) ? 2 : all(SV0.clear[0]) ? 1 : 0, L = STAGES.map((q, i) => i).filter(i => SV0.clear[d][i] || stageOpen(i, d, SV0)); for (let i = 0; i < 6; i++) rnd(9); const st = L[rnd(L.length)]; return { st, d, mods: [MODB[rnd(MODB.length)], MODG[rnd(MODG.length)]] };
 }
 function startDay() { const D = dayPlan(); startRun(D.st, D.d); G.run.daily = dayKey(); setMods(G.run, D.mods); for (const p of G.players) p.hp = p.s.hp; banner('今日挑戰', D.mods.map(k => MODS[k].n).join('・'), '#8adcff', 3); }
-function dayWin(R) { if (SV.day === R.daily) return; SV.day = R.daily; SV.dayN++; const it = makeItem(R.lv, { min: 4 }), c = 400 + R.lv * 120, s = 15 + R.lv * 4; if (addItem(it)) R.items.push(it); SV.coins += c; SV.stones += s; R.stones += s; R.bonus = (R.bonus || 0) + c; R.day = 1; }
+function dayWin(R) { const S = SVS().filter(s => s.day !== R.daily); if (!S.length) return; for (const s of S) { s.day = R.daily; s.dayN++; } const it = makeItem(R.lv, { min: 4 }), c = 400 + R.lv * 120, q = 15 + R.lv * 4; if (addItem(it)) R.items.push(it); SV.coins += c; SV.stones += q; R.stones += q; R.bonus = (R.bonus || 0) + c; R.day = 1; }
 
 // ---------- 選單 ----------
 P.tower = () => {
@@ -10153,21 +10155,21 @@ function netSolo(fn) {
   if (G.scene === 'run' && r && r.state !== 'active' && G.map) { const q = G.map.rooms.find(q => q.seen && inRoom(q, p)); if (q) G.room = q; }
   try { return fn(); } finally { if (G.players.length === 1 && G.players[0] === p) G.players = P; if (R) R.pend = pd; if (G.room !== r && G.run === R) G.room = r; p.i = i; }
 }
-function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones.splice(f, 1); } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的
+function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && !G.zones[i].cut && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones[f].cut = 1; } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的。只做記號,這一格算完才拿掉:算到一半抽走會害後面那個少算一次
 // ---------- 開始和結束 ----------
 const netOpt = o => ({ atk: o.atk === 'manual' ? 'manual' : 'auto', skill: o.skill === 'auto' ? 'auto' : 'manual', hard: hasK(HARD, o.hard) ? o.hard : 'normal', shake: true, labels: true, sm: false });
 const netSave = (s, own) => { const c = cleanSave(JSON.parse(JSON.stringify(s))); c.coop = false; c.shop = own ? s.shop : null; return c; }; // 兩邊都用整理過的存檔算,欄位才會一樣
 function netStart(me, link, my, mate, seed) { // my:我送出去的存檔;mate:{sv, opt} 隊友的存檔和設定
   saveGame(); try { localStorage.setItem('monster-brawl-save-before-net', packSave(SV)); } catch (e) { } const mine = netSave(my, 1), his = netSave(mate.sv), op = OPT, nw = !my.tut.base; mine.tut.base = his.tut.base = 1; netWrap(); netMath(1);
   const hard = me ? netOpt(mate.opt).hard : netOpt(OPT).hard, O = [netOpt(OPT), netOpt(mate.opt)]; for (const o of O) o.hard = hard;
-  NET = { me, link, sv: me ? [his, mine] : [mine, his], opt: me ? [O[1], O[0]] : O, lo: op, q: Q, seed: seed | 0, rn: 0, c: 0, pl: -1, T: 0, ni: 0, D: 4, hz: 60, acc: 0, wait: 0, away: 0, inp: [new Array(NBUF), new Array(NBUF)], got: -1, ack: -1, cmd: [[], []], cn: [0, 0], cq: [], mv: [null, null], av: [null, null], can: 0, uiq: [], vk: Object.create(null), vp: Object.create(null), vm: { x: 0, y: 0, fx: 0.5, fy: 0.5 }, pp: {}, hs: [new Map(), new Map()], rt: 0, rT: 0, rtt: 0.03, em: [], ask: null, own: 0, bad: 0, err: 0 };
+  NET = { me, link, sv: me ? [his, mine] : [mine, his], opt: me ? [O[1], O[0]] : O, lo: op, q: Q, seed: seed | 0, rn: 0, c: 0, pl: -1, T: 0, ni: 0, D: 4, hz: 60, acc: 0, wait: 0, away: 0, inp: [new Array(NBUF), new Array(NBUF)], got: -1, ack: -1, cmd: [[], []], cn: [0, 0], cq: [], pq: [], w0: '', mv: [null, null], av: [null, null], can: 0, uiq: [], vk: Object.create(null), vp: Object.create(null), vm: { x: 0, y: 0, fx: 0.5, fy: 0.5 }, pp: {}, hs: [new Map(), new Map()], rt: 0, rT: 0, rtt: 0.03, em: [], ask: null, own: 0, bad: 0, err: 0 };
   SV = mine; G.ui = null; ui.stack = []; clearInput(); netReset(); netRun(() => enterBase()); netUI(); if (nw) openUI('help');
 }
 function netReset() { // 之前玩過的東西不要影響結果
   G.t = 0; G.hs = G.hsc = 0; G.dr = null; G.mUse = 0; navR = null; NAVF.clear(); tkB = tkT = 0; CHE = null; popN = popT = 0; blLow = 0; blQ.length = 0; UC = null; OWNA = PAS = 0; SCX = null; TRL = []; IRIS = null; G.calmT = 0; G.lure = [];
 }
 function netEnd(solo) { // solo:留下來自己繼續玩
-  const N = NET; if (!N) return; const me = N.me, p = G.players[me]; if (SV !== N.sv[me]) netSync(1); netUnwrap(); netMath(0); NET = null; NSIM = 0; Math.random = NRND; Q = N.q; OPT = N.lo; SV = N.sv[me]; applyFx();
+  const N = NET; if (!N) return; const me = N.me, p = G.players[me]; netSync(1); netUnwrap(); netMath(0); NET = null; NSIM = 0; Math.random = NRND; Q = N.q; OPT = N.lo; SV = N.sv[me]; applyFx();
   if (N.link) N.link.close(); if (G.ui === 'netask' || G.ui === 'netwait') { G.ui = null; resetUI(); } G.toasts = G.toasts.filter(t => t.t > 0);
   if (G.scene === 'run' && solo && p && !(G.run && G.run.over)) { const R = G.run; G.players = [p]; p.i = 0; R.pend = p.pd || 0; R.lives++; if (p.down) { p.down = false; goDown(p); } G.allies = G.allies.filter(a => a.p === p); G.shots = G.shots.filter(b => b.p === p); G.lobs = []; G.zones = G.zones.filter(z => !z.p || z.p === p); recalc(p); for (const z of G.zones) if (z.ut && z.ut !== p) z.ut = null; for (const t of timers) if (t.ut && t.ut !== p) t.ut = null; }
   else if (G.scene !== 'title' && solo !== 'title') { G.ui = null; enterBase(); }
@@ -10183,6 +10185,7 @@ function netRun(fn) {
   for (const [n, o] of N.uiq.splice(0)) if (n === null) { G.ui = null; ui.stack = []; resetUI(); } else if (NET === N) netSolo(() => openUI(n, n === 'levelup' ? {} : o));
 }
 function netKeysIn(i, I) { // 把收到的按鍵放進遊戲
+  for (const k of ['x', 'y', 'u', 'v']) I[k] |= 0; // 搖桿會推出「負的零」,傳過去卻變成普通的零,兩台的轉身方向就相反了
   const N = NET, K = KM[i]; NBIT.forEach((a, j) => { const k = netKeys(K, a)[0]; N.vk[k] = !!(I.b >> j & 1); if (I.b >> j + 12 & 1) N.vp[k] = true; }); N.mv[i] = I.x || I.y ? [I.x / 127, I.y / 127] : null; N.av[i] = I.b >> 24 & 1 ? { x: I.u / 127, y: I.v / 127 } : null; const p = G.players[i]; if (p && I.b >> 25 & 1) p.hold = null; if (p && I.b >> 26 & 1) p.wantPick = 1; if (p) p.menu = I.b >> 27 & 1;
 }
 function netStep(dt) {
@@ -10203,7 +10206,7 @@ function netLocal() { // 這一格我按了什麼
 function netMake() { const N = NET, me = N.me; while (N.ni <= N.T + N.D) { const I = netLocal(); I.t = N.ni; N.inp[me][N.ni % NBUF] = I; N.ni++; } }
 const netReady = () => { const N = NET, o = 1 - N.me, I = N.inp[o][N.T % NBUF], M = N.inp[N.me][N.T % NBUF]; return I && I.t === N.T && M && M.t === N.T && N.cmd[o].length >= I.n; };
 // 說一件事(選技能、買東西、出發……):排在下一個還沒送出的按鍵後面,兩邊會在同一格做
-function netSay(f, a) { const N = NET; if (!N || N.cq.length > 65000) return; N.cq.push(1); N.cmd[N.me].push([f, a]); if (N.link) N.link.say({ k: 'c', i: N.cq.length - 1, f, a }); }
+function netSay(f, a) { const N = NET; if (!N || N.cq.length > 65000) return; if (a !== undefined) a = JSON.parse(JSON.stringify(a)); /* 自己用的跟傳過去的要一模一樣 */ N.cq.push(1); N.cmd[N.me].push([f, a]); if (N.link) N.link.say({ k: 'c', i: N.cq.length - 1, f, a }); }
 function netFrame(raw) { // 每一幀:看時間到了幾格,就算幾格
   const N = NET; if (N.bye) { const b = N.bye; netBye(); netEnd(b); if (b === 'title') toTitle(); return; } for (const k in pressed) N.pp[k] = 1; const now = performance.now() / 1000; let ahead = 0; if (N.rt) { ahead = N.T - (N.rT + (Math.min(now - N.rt, 0.3) + N.rtt / 2) * N.hz); } const dt = 1 / N.hz; N.acc = Math.min(N.acc + raw * (1 - clamp(ahead * 0.02, -0.03, 0.1)), dt * 5); let n = 0;
   while (N.acc >= dt * 0.999 && n < 5 && NET === N) { netMake(); if (!netReady()) { N.acc = Math.min(N.acc, dt * 1.5); break; } netStep(dt); N.acc -= dt; n++; }
@@ -10250,8 +10253,11 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'quit') { if (R && !R.over) { endRun(false); banner(mine ? '回基地' : '隊友決定回基地', '', '#ffe14d', 2); } }
   else if (f === 'ask') { if (!Array.isArray(a) || !Array.isArray(a[1])) return; N.ask = { i, k: a[0], a: a[1] }; if (!mine) sfx('level'); }
   else if (f === 'no') { if (N.ask && !mine && N.ask.i === N.me) toast('隊友說先等一下', '#ffb53d'); N.ask = null; }
-  else if (f === 'go') { const F = { startRun, startTower, startDay }, v = (Array.isArray(a.a) ? a.a : []).map(q => q === true ? q : Math.floor(+q) || 0); N.ask = null; if (!hasK(F, a.k)) return; N.day = a.d | 0; N.seed = a.s | 0; N.rn = 0; netReset(); if (a.k === 'startRun') startRun(clamp(v[0] || 0, 0, STAGES.length - 1), clamp(v[1] || 0, 0, DIFF.length - 1), !!v[2]); else if (a.k === 'startTower') startTower(clamp(v[0] || 1, 1, 9999)); else startDay(); }
-  else if (f === 'fix') { N.seed = a | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; for (const m of N.hs) m.clear(); netReset(); if (R && !R.over) endRun(false); enterBase(); toast('兩邊對不起來,重新對齊好了', '#ffe14d', 4); N.resv = 1; } // 萬一兩支手機的結果不一樣:回基地,存檔互傳一次
+  else if (f === 'go') { N.ask = null; netLaunch({ k: a.k, a: Array.isArray(a.a) ? a.a : [], s: a.s | 0, d: a.d | 0 }); }
+  else if (f === 'fix') { // 萬一兩台的結果不一樣:存檔互傳一次,再從目前這一間繼續
+    const go = a[1] && R && !R.over && !R.won; N.snap = go && !N.me ? netSnap() : null; N.seed = a[0] | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; N.fs = [0, 0]; for (const m of N.hs) m.clear(); netReset(); if (R && !R.over && !go) endRun(false); enterBase(); toast(go ? '兩台有一點對不起來,正在重新對齊……' : '兩邊對不起來,重新對齊好了', '#ffe14d', 3); N.resv = 1;
+  }
+  else if (f === 'back') netResume(a);
   else if (f === 'tp') { const r = G.map && G.map.rooms[a]; if (r && R) travelTo(r); }
   else if (f === 'hard') { if (hasK(HARD, a)) { const o = N.opt.map(q => q.hard); setHard(a); for (const q of N.opt) q.hard = a; if (o[0] !== a) toast('敵人強度變成「' + { easy: '弱', normal: '標準', hard: '強' }[a] + '」', '#ffe14d'); } }
   else if (f === 'opt') { const o = netOpt(a); N.opt[i].atk = o.atk; N.opt[i].skill = o.skill; if (p) p.hold = null; }
@@ -10260,9 +10266,27 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'rr') { if (R && R.reroll > 0) R.reroll--; }
   else if (f === 'buy') { const o = R && nProp(a[0], a[1], 'stall'), g = o && o.goods && o.goods[a[2]]; if (!g || !p) return; g.sb = g.sb || [0, 0]; if (g.sb[i] || SV.coins < g.c || g.it && SV.items.length >= BAGMAX) return; SV.coins -= g.c; g.sb[i] = 1; N.own = 1; g.fn(p); if (mine) saveGame(); }
   else if (f === 'wish') { const o = R && nProp(a[0], a[1], 'altar'), w = o && !o.used && p && ALTAR(o, p)[a[2]]; if (w && (!w[5] || w[5]())) { N.own = 1; altarDo(o, p, a[2]); } }
-  else if (f === 'sv') { let s; try { s = cleanSave(a); } catch (e) { return; } s.coop = false; s.shop = mine ? a.shop : null; const old = N.sv[i].p[0]; N.sv[i] = SV = s; if (mine) N.nsv = 1; if (G.scene === 'base' && p) { if (old !== s.p[0]) { const q = makePlayer(i, s.p[0]); q.x = p.x; q.y = p.y; q.face = p.face; G.players[i] = q; pfx('poof', q.x, q.y); sfx('blink', q.x); } else recalc(p); p.hp = p.s.hp; if (G.players[i] !== p) G.players[i].hp = G.players[i].s.hp; } }
-  else if (f === 'eq') { const s = SV; const gone = new Set(a.gone); s.items = s.items.filter(t => !gone.has(t.id)); for (const t of s.items) t.k = a.lock.includes(t.id) ? 1 : 0; for (const h of HEROK) if (a.eq[h]) { s.eq[h] = {}; for (const [sl] of SLOTS) { const v = a.eq[h][sl]; if (v === -1 && sl === 'weapon' || Number.isInteger(v) && s.items.some(t => t.id === v && BASE[t.b].slot === sl)) s.eq[h][sl] = v; } } s.stones = Math.max(0, s.stones + (a.st | 0)); s.coins = Math.max(0, s.coins + (a.co | 0)); if (a.kit) s.kit = cleanSave({ ...s, kit: a.kit }).kit; N.own = 1; if (mine) N.nsv = 1; if (p) recalc(p); }
+  else if (f === 'sv') { let s; try { s = cleanSave(a); } catch (e) { return; } s.coop = false; s.shop = mine ? a.shop : null; if (mine) N.pq.shift(); const old = N.sv[i].p[0]; N.sv[i] = SV = s; if (mine) N.nsv = 1; if (N.fs) N.fs[i] = 1; if (G.scene === 'base' && p) { if (old !== s.p[0]) { const q = makePlayer(i, s.p[0]); q.x = p.x; q.y = p.y; q.face = p.face; G.players[i] = q; pfx('poof', q.x, q.y); sfx('blink', q.x); } else recalc(p); p.hp = p.s.hp; if (G.players[i] !== p) G.players[i].hp = G.players[i].s.hp; } }
+  else if (f === 'eq') { eqDo(SV, a); N.own = 1; if (mine) { N.nsv = 1; N.pq.shift(); } if (p) recalc(p); }
   else if (hasK(NACT, f)) NACT[f](p, a, mine);
+}
+function netLaunch(g) { // 出發:兩邊用同一個種子蓋出一樣的地圖
+  const N = NET, F = { startRun, startTower, startDay }, v = g.a.map(q => q === true ? q : Math.floor(+q) || 0); if (!hasK(F, g.k)) return false; N.run0 = g; N.day = g.d; N.seed = g.s; N.rn = 0; netReset(); if (g.k === 'startRun') startRun(clamp(v[0] || 0, 0, STAGES.length - 1), clamp(v[1] || 0, 0, DIFF.length - 1), !!v[2]); else if (g.k === 'startTower') startTower(clamp(v[0] || 1, 1, 9999)); else startDay(); return true;
+}
+const ONCE = { chest: 1, altar: 1, fountain: 1, cage: 1, crate: 1, barrel: 1, slots: 1 }; // 打開、打破之後就沒有的東西
+function netSnap() { // 開房間的那台記下打到哪裡
+  const R = G.run, N = NET; if (!N.run0 || !G.map) return null; const q = {}; for (const k in R) { const t = typeof R[k]; if (t === 'boolean' || t === 'string' || t === 'number' && isFinite(R[k])) q[k] = R[k]; } if (!R.endless && q.cl && G.room.state === 'active') q.cl--; // 這一間要重打,不能算兩次
+  return netCopy2({ g: N.run0, q, f: R.tower ? R.tower.f : 0, it: R.items, C: G.map.rooms.map(r => r.state === 'clear' ? 2 : r.seen ? 1 : 0), cur: G.map.rooms.indexOf(G.room), P: G.players.map(p => ({ sk: p.sk, pas: p.pas, run: p.run, pd: p.pd || 0, ult: p.ult, dmg: p.dmg, kills: p.kills, grow: p.grow || 0, hp: p.down ? 0 : p.hp / p.s.hp })), O: G.props.filter(o => ONCE[o.k] && !o.gone && !o.used).map(o => [o.k, o.x | 0, o.y | 0]), A: G.allies.filter(o => o.k === 'comp').map(o => [o.h, o.p ? o.p.i : 0]) });
+}
+function netResume(a) { // 蓋出同一張地圖,打過的房間還是打過的,技能都還在
+  const N = NET; if (!netLaunch(a.g)) return; for (const s of N.sv) s.stat.runs = Math.max(0, s.stat.runs - 1); const R = G.run, m = G.map; if (R.tower) towerGo(a.f); for (const k in a.q) R[k] = a.q[k]; R.items = a.it; R.lvf = []; R.ask = 0; timers.length = 0; G.picks = [];
+  if (!R.tower && !R.endless) {
+    m.rooms.forEach((r, i) => { if (a.C[i]) r.seen = true; if (a.C[i] === 2 && r.state !== 'clear') { r.state = 'clear'; sealDone(r); setDoors(r, false); } }); const same = (o, q) => q[0] === o.k && q[1] === (o.x | 0) && q[2] === (o.y | 0);
+    for (const o of G.props.slice()) if (ONCE[o.k] && !a.O.some(q => same(o, q))) { const i = m.rooms.findIndex(r => inRoom(r, o)); if (a.C[i] === 2) rmProp(o); } for (const q of a.O) if (q[0] === 'chest' && !G.props.some(o => same(o, q))) addProp('chest', q[1], q[2], {});
+    const r = m.rooms[a.cur] || m.rooms[0], [x, y, room] = tpSpot(r); G.room = room; G.players.forEach((p, i) => { const h = a_(room, r); p.x = x + (h ? i ? 34 : -34 : 0); p.y = y + (h ? 0 : i ? 34 : -34); });
+  }
+  G.players.forEach((p, i) => asP(p, () => { const s = a.P[i]; p.sk = s.sk; p.pas = s.pas || {}; p.run = s.run; p.grow = s.grow; ownW(p); recalc(p); ownW(p); p.pd = s.pd; p.ult = s.ult; p.dmg = s.dmg; p.kills = s.kills; p.hp = p.s.hp * clamp(s.hp || 0, 0.3, 1); p.inv = 2.5; warmShots(p); }));
+  G.allies = a.A.filter(q => HEROES[q[0]]).map(([h, i]) => ({ k: 'comp', h, x: G.players[i].x - 50, y: G.players[i].y + 20, p: G.players[i], cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 })); needFx(); G.banner = null; G.toasts.length = 0; toast('重新對齊好了,從這裡繼續!', '#6fe87a', 4);
 }
 const hasK = (o, k) => Object.prototype.hasOwnProperty.call(o, k), NACT = {}; // 兩個人之間的互動,在 78_nettogether.js
 function netAsk(k, a) { // 想出發:先問隊友
@@ -10275,22 +10299,27 @@ P.netask = () => {
   else { btn('yes', 380, 370, 290, 100, '出發!', () => { netSay('go', { k: q.k, a: q.a, s: Math.random() * 4294967296 | 0, d: dayKey() }); G.ui = null; resetUI(); }, { c: '#4caf50', size: 34 }); btn('back', 690, 370, 210, 100, '等一下', () => { netSay('no'); G.ui = null; resetUI(); }, { c: '#51466e', size: 26 }); }
 };
 // 選單裡改的是一份複本,關掉選單才一起換上,兩邊才會在同一格改變
-function netWork() { const N = NET, s = N.sv[N.me]; if (SV === s) { N.w0 = JSON.stringify(s); SV = JSON.parse(N.w0); } }
+function eqDo(s, a) { // 出發之後在背包改的東西:只套用改了什麼,打到一半撿到的才不會不見
+  const gone = new Set(a.gone); s.items = s.items.filter(t => !gone.has(t.id)); for (const t of s.items) t.k = a.lock.includes(t.id) ? 1 : 0; for (const h of HEROK) if (a.eq[h]) { s.eq[h] = {}; for (const [sl] of SLOTS) { const v = a.eq[h][sl]; if (v === -1 && sl === 'weapon' || Number.isInteger(v) && s.items.some(t => t.id === v && BASE[t.b].slot === sl)) s.eq[h][sl] = v; } }
+  s.stones = Math.max(0, s.stones + (a.st | 0)); s.coins = Math.max(0, s.coins + (a.co | 0)); if (a.kit) s.kit = cleanSave({ ...s, kit: a.kit }).kit;
+}
+const netCopy2 = s => JSON.parse(JSON.stringify(s)), netNow = () => { const N = NET; let s = netCopy2(N.sv[N.me]); for (const [f, a] of N.pq) if (f === 'sv') s = netCopy2(a); else eqDo(s, a); return s; }; // 我的存檔,加上已經送出、還沒生效的改動
+function netWork() { const N = NET; if (!N.w0) { SV = netNow(); N.w0 = JSON.stringify(SV); N.wr = G.scene === 'run'; } }
+function netPut2(f, a) { NET.pq.push([f, a]); netSay(f, a); }
 function netSync(off) { // off:連線要結束了,直接套用
-  const N = NET, s = N.sv[N.me]; if (SV === s || !N.w0) return; const j = JSON.stringify(SV); if (j === N.w0) { SV = s; N.w0 = ''; return; } if (off) { N.w0 = ''; N.sv[N.me] = SV; return; } const o = JSON.parse(N.w0); N.w0 = ''; N.nsv = 0;
-  if (G.scene !== 'run') { netSay('sv', JSON.parse(j)); return; } const ids = new Set(SV.items.map(t => t.id)), eq = {}; for (const h of HEROK) if (JSON.stringify(SV.eq[h]) !== JSON.stringify(o.eq[h])) eq[h] = SV.eq[h];
-  netSay('eq', { gone: o.items.filter(t => !ids.has(t.id)).map(t => t.id), lock: SV.items.filter(t => t.k).map(t => t.id), eq, st: SV.stones - o.stones, co: SV.coins - o.coins, ...JSON.stringify(SV.kit) === JSON.stringify(o.kit) ? {} : { kit: SV.kit } });
+  const N = NET, run = N.wr, w = N.w0, S = SV; N.w0 = ''; let c = null; if (w && JSON.stringify(S) !== w) { if (!run) c = ['sv', netCopy2(S)]; else { const o = JSON.parse(w), ids = new Set(S.items.map(t => t.id)), eq = {}; for (const h of HEROK) if (JSON.stringify(S.eq[h]) !== JSON.stringify(o.eq[h])) eq[h] = S.eq[h]; c = ['eq', { gone: o.items.filter(t => !ids.has(t.id)).map(t => t.id), lock: S.items.filter(t => t.k).map(t => t.id), eq, st: S.stones - o.stones, co: S.coins - o.coins, ...JSON.stringify(S.kit) === JSON.stringify(o.kit) ? {} : { kit: S.kit } }]; } }
+  if (off) { if (c) N.pq.push(c); SV = N.sv[N.me] = netNow(); N.pq = []; return; } if (w) SV = N.sv[N.me]; if (c) { N.nsv = 0; netPut2(...c); }
 }
 function netUITick(raw) { // 每一幀:選單和場上的事情對上
-  const N = NET, p = ME(); if (!p) return; if (N.resv && !G.ui) { N.resv = 0; netSay('sv', JSON.parse(JSON.stringify(N.sv[N.me]))); } if (N.nsv && !G.ui) { N.nsv = 0; SV = N.sv[N.me]; saveGame(); }
-  if (G.ui && G.ui !== 'netask' && G.ui !== 'netwait') { if (G.ui === 'save' || G.ui === 'importok' || G.ui === 'title') { G.ui = null; ui.stack = []; toast('連線的時候不能換存檔', '#ffb53d'); } else if (G.ui === 'heroes' || G.ui === 'pause' || G.ui === 'bag' || G.ui === 'shop' || G.ui === 'smith' || G.ui === 'tree' || G.ui === 'book' || G.ui === 'stage' || G.ui === 'kit' || G.ui === 'giant') netWork(); } else if (!G.ui) netSync();
+  const N = NET, p = ME(); if (!p) return; if (N.resv && !G.ui) { N.resv = 0; netPut2('sv', netCopy2(N.sv[N.me])); } if (N.snap && N.fs[0] && N.fs[1]) { netSay('back', N.snap); N.snap = null; N.bkT = N.T; } if (N.nsv && !N.w0) { N.nsv = 0; SV = N.sv[N.me]; saveGame(); }
+  if (G.ui && G.ui !== 'netask' && G.ui !== 'netwait') { if (G.ui === 'save' || G.ui === 'importok' || G.ui === 'title') { G.ui = null; ui.stack = []; toast('連線的時候不能換存檔', '#ffb53d'); } else if (G.ui === 'heroes' || G.ui === 'pause' || G.ui === 'bag' || G.ui === 'shop' || G.ui === 'smith' || G.ui === 'tree' || G.ui === 'book' || G.ui === 'stage' || G.ui === 'kit' || G.ui === 'giant' || G.ui === 'tower') netWork(); } else if (!G.ui) netSync();
   if (N.ask) { if (!G.ui && !(N.ask.i !== N.me && p.sel) || G.ui === 'result') openUI('netask'); else if (G.ui !== 'netask' && N.ask.i !== N.me && !N.asked) toast('隊友想出發!關掉這一頁來回答', '#ffe14d', 5); N.asked = 1; } else N.asked = 0;
-  if (!G.ui && !N.ask && G.scene === 'run' && G.run && G.run.over) { if ((N.rsT = (N.rsT || 0) + raw) > 0.6) netSolo(() => openUI('result')); } else N.rsT = 0; // 隊友說先等一下:回到結算畫面
+  if (!G.ui && !N.ask && G.scene === 'run' && G.run && G.run.over && G.run.ups) { if ((N.rsT = (N.rsT || 0) + raw) > 0.6) netSolo(() => openUI('result')); } else N.rsT = 0; // 隊友說先等一下:回到結算畫面
   if (N.wantLv && !G.ui) { N.wantLv = 0; if (p.sel && p.pd) netSolo(() => openUI('levelup')); }
   const o = OPT.atk + OPT.skill; if (o !== N.lop) { if (N.lop) netSay('opt', { atk: OPT.atk, skill: OPT.skill, hard: OPT.hard }); N.lop = o; }
 }
 // 兩邊每半秒對一次結果
-function netCheck(T) { const N = NET, a = N.hs[0], b = N.hs[1]; for (const [t, h] of a) { if (b.has(t)) { if (b.get(t) !== h) { N.bad++; N.bad1 = N.bad1 || t; if (N.bad > 3 && !N.me && !N.fixT) { N.fixT = T; netSay('fix', NRND() * 4294967296 | 0); } } b.delete(t); a.delete(t); } else if (T - t > 1200) a.delete(t); } for (const t of b.keys()) if (T - t > 1200) b.delete(t); }
+function netCheck(T) { const N = NET, a = N.hs[0], b = N.hs[1]; for (const [t, h] of a) { if (b.has(t)) { if (b.get(t) !== h) { N.bad++; N.bad1 = N.bad1 || t; if (N.bad > 3 && !N.me && !N.fixT) { N.fixT = T; N.bkN = N.bkT && T - N.bkT < 1500 ? (N.bkN || 0) + 1 : 0; netSay('fix', [NRND() * 4294967296 | 0, N.bkN < 3 ? 1 : 0]); } } b.delete(t); a.delete(t); } else if (T - t > 1200) a.delete(t); } for (const t of b.keys()) if (T - t > 1200) b.delete(t); }
 function netUI() { toast('連線成功!和 ' + HEROES[NET.sv[1 - NET.me].p[0]].n + ' 在同一張地圖', '#6fe87a', 5); sfx('win'); }
 
 // ===== 77_netlink.js =====
@@ -10626,7 +10655,7 @@ function onBlur() { if (G.scene !== 'title') saveGame(); if (G.scene === 'run' &
 G.t0 = 0; let lastT = 0;
 function hotkeys() {
   if (pressed.KeyM) { OPT.mute = !OPT.mute; saveOpt(); toast(OPT.mute ? '已靜音(按 M 打開)' : '聲音已打開'); } if (pressed.KeyF) fullscreen();
-  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB) openUI('bag', { p: ui.hero });
+  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 && !NET ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB) openUI('bag', { p: ui.hero });
 }
 function frame(ts) {
   requestAnimationFrame(frame); if (lock30() && ts - lastT > 0 && ts - lastT < 26) return; const raw = clamp((ts - lastT) / 1000 || 0, 0, 1); lastT = ts;

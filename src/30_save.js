@@ -67,6 +67,7 @@ function wakeWin() { // 改回這個視窗玩:別的視窗有新進度就讀新�
   const t = lget(SAVE_KEY); takeWin(); clearInput(); if (AC && AC.state === 'suspended') AC.resume();
   if (t && t !== lastS) { SV = loadGame() || SV; toTitle(); loadSay(); } else { ui.focus = null; onBlur(); }
 }
+const SVS = () => NET && NSIM ? NET.sv : [SV], statUp = k => { for (const s of SVS()) s.stat[k]++; }; // 一起打的進度:連線時兩個人的存檔都要記
 function saveGame() { const S = NET && (NSIM || G.scene === 'run') ? NET.sv[NET.me] : SV; if (!S || !winMine()) return; const p = packSave(S); /* 連線時只存自己的,不會存到隊友的 */ if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }
 function loadGame() { // 讀得出來就另外留一份;壞掉的先收起來不丟掉,改用留著的那份
   const t = lget(SAVE_KEY); let s = null; loadMsg = '';
