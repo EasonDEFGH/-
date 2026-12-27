@@ -9,12 +9,14 @@ const inUI = () => !!G.ui;
 // ---------- 特效等級 ----------
 const FXL = [{ parts: 90, nums: 10, glow: 0, res: 0.7, cap: 60, n: '低' }, { parts: 260, nums: 14, glow: 1, res: 0.9, cap: 85, n: '中' }, { parts: 650, nums: 18, glow: 1, res: 1, cap: 110, n: '高' }];
 let Q = FXL[2], autoL = 2, autoRes = 1, perfN = 0, perfS = 0, goodT = 0, lastDrop = 0, fpsShow = 60;
-function applyFx() { if (OPT.fx === 'auto') { Q = FXL[autoL]; setRes(autoRes); } else { Q = FXL[+OPT.fx]; setRes(Q.res); } }
+let smL = 1; const lock30 = () => OPT.sm; // 順暢:每秒固定 30 張,特效最多到「中」,還是太慢就降到「低」
+function applyFx() { if (OPT.sm) { Q = FXL[smL]; setRes(Q.res); } else if (OPT.fx === 'auto') { Q = FXL[autoL]; setRes(autoRes); } else { Q = FXL[+OPT.fx]; setRes(Q.res); } }
 const keepAuto = () => { OPT.al = autoL; OPT.ar = autoRes; saveOpt(); }; // 記住這台電腦適合的畫質,下次一開場就順
 function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降特效,再降解析度
   if (raw > 0.5) { perfN = perfS = 0; return; }
   perfN++; perfS += raw; if (perfS < 1.2) return;
   const avg = perfS / perfN; fpsShow = 1 / avg; perfN = perfS = 0;
+  if (OPT.sm) { if (avg > 1 / 26 && smL && !inUI()) { smL = 0; applyFx(); } return; }
   if (OPT.fx !== 'auto' || inUI()) return;
   if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoL > 1) autoL--; else if (autoRes > 0.8 && PNL.length > 1) autoRes = 0.7; else if (autoL > 0) autoL--; else return; applyFx(); keepAuto(); }
   else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 1) autoL++; else if (autoRes < 1) autoRes = 1; else if (autoL < 2) autoL++; else return; applyFx(); keepAuto(); } }
