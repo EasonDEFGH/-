@@ -58,8 +58,8 @@ function drawOwnFx(f, k) { // 畫新的攻擊特效(k:剩下的時間比例)
 }
 
 // ---------- 新職業的大招 ----------
-function dense(p, R = 480) { let b = null, bs = -1; for (const e of G.en) if (!e.dead && dist(e, p) < R) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : p.aim == null ? null : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
-const anyFoe = (p, R) => { const l = G.en.filter(e => !e.dead && dist(e, p) < R); return l.length ? pick(l) : null; };
+function dense(p, R = 480) { let b = null, bs = -1; for (const e of foeL(e => dist(e, p) < R)) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : p.aim == null ? null : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
+const anyFoe = (p, R) => { const l = foeL(e => dist(e, p) < R); return l.length ? pick(l) : null; };
 const spray = (p, n, iv, fn) => { for (let i = 0; i < n; i++) later(i * iv, () => { if (!p.down) fn(i); }); };
 const ULT = {
   priest(p, A, am) { for (const q of G.players) { if (q.down) reviveP(q, 0.5); heal(q, q.s.hp * 0.35); } haloAt(p, 210); burst(p.x, p.y - 20, 18, ['#ffe27a', '#fff', '#ffc93c'], 300, 9, 0.7); spray(p, 9, 0.18, i => { const big = i === 8, e = big ? dense(p, 620) : anyFoe(p, 620) || { x: p.x + rand(-240, 240), y: p.y + rand(-180, 180) }; holySlam(p, e.x, e.y, (big ? 44 : 22) * am, (big ? 150 : 84) * am, A * (big ? 11.2 : 7), big); }); },

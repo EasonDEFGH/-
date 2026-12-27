@@ -98,11 +98,13 @@ function endlessTick(dt) {
   if (!G.boss && Math.floor(t / 150) > R.bossN) { R.bossN++; spawnBoss(STAGES[(R.bossN - 1) % STAGES.length].boss, r.cx, r.cy, 0.6); } else if (!G.boss) music('fight');
 }
 function endRun(win) {
-  const R = G.run; if (!R || R.over) return; if (R.won) win = true; /* 頭目已經打倒:從暫停離開也算過關 */ R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => {
-    bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = []; for (const p of G.players) R.ups[p.i] = [p.h, asP(p, () => gainHeroXp(p.h, xp))]; if (R.endless) { R.best = SVS().map(s => R.t > s.best); for (const s of SVS()) { s.best = Math.max(s.best, R.t); s.stat.endless = Math.max(s.stat.endless, R.t); } }
-    if (win && R.daily) dayWin(R); if (win && !R.tower) { R.first = SVS().some(s => !s.clear[R.diff][R.stage]); for (const s of SVS()) s.clear[R.diff][R.stage] = 1; const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); for (const s of SVS()) s.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
-  });
+  const R = G.run; if (!R || R.over) return; if (R.won) win = true; /* 頭目已經打倒:從暫停離開也算過關 */ R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => { if (R.fin) R.fin(); }); R.fin = () => {
+    R.fin = null; bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = []; for (const p of G.players) R.ups[p.i] = [p.h, asP(p, () => gainHeroXp(p.h, xp))]; if (R.endless) { R.best = SVS().map(s => R.t > s.best); for (const s of SVS()) { s.best = Math.max(s.best, R.t); s.stat.endless = Math.max(s.stat.endless, R.t); } }
+    if (win && R.daily) dayWin(R); if (win && !R.tower) { runClear(R); const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); for (const s of SVS()) s.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
+  };
 }
+function runClear(R) { if (R.first !== undefined) return; R.first = SVS().some(s => !s.clear[R.diff][R.stage]); for (const s of SVS()) s.clear[R.diff][R.stage] = 1; } // 頭目一倒就記下過關:還在撿東西的時候網頁被關掉,也不會白打
+function runFin() { const R = G.run; if (!R) return; if (R.won && !R.over) endRun(true); if (R.fin) R.fin(); } // 獎勵還沒發就要離開(連線斷掉、重新對齊):先發完
 const stageOpen = (i, d, s = SV) => (d === 0 || s.clear[d - 1][4]) && (i === 0 || s.clear[d][i - 1]);
 
 // ---------- 每幀更新 ----------
@@ -122,6 +124,7 @@ function updateCam(dt) {
 
 // ---------- 畫世界 ----------
 let FRN = 0; // 畫到第幾格:有些特效一格只要貼一次
+const zPad = o => 140 + Math.max(o.big || 0, (o.r || 0) * 1.7, 90); // 看得到的範圍要算大一點,不然走到畫面邊邊會整個突然不見
 function renderWorld() {
   const c = G.cam, m = G.map, z = c.z * (1 + (c.pz || 0)), sx = c.sh ? rand(-c.sh, c.sh) : 0, sy = c.sh ? rand(-c.sh, c.sh) : 0, main = X, aw = VW / z * ART, ah = VH / z * ART, W = Math.ceil(aw) + 2, H = Math.ceil(ah) + 2;
   if (WC.width < W || WC.height < H) { WC.width = Math.max(W, Math.ceil(VW / 0.78 * ART) + 2); WC.height = Math.max(H, Math.ceil(VH / 0.78 * ART) + 2); }
@@ -132,16 +135,16 @@ function renderWorld() {
   prewarm(m, Math.floor(L / S), Math.floor(R / S), Math.floor(T / S), Math.floor(B / S));
   dramaDark(W, H); X.lineJoin = 'round'; X.lineCap = 'round'; const D = [];
   for (const o of G.props) { if (!vis(o, 160)) continue; if (o.flat || o.k in TRAPS) { const s = prop(o.k === 'spikes' ? (o.up ? 'spikes1' : 'spikes0') : o.up && ART_P[o.k + '1'] ? o.k + '1' : o.k); if (o.k === 'spikes' && !o.up && o.t % 3.2 > 1.6) { prect(o.x - 28, o.y - 32, 56, 34, 'rgba(255,60,60,.28)'); } if (TRAPS[o.k] && !o.up && o.t % 3.2 > 1.6) ds(glow(TRAPS[o.k], 32), o.x, o.y - 16); ds(s, o.x, o.y, 1, o.sq > 0 ? 0.6 + Math.abs(0.3 - o.sq) : 1); } else D.push([o.y, 0, o]); }
-  drawTrl(vis); drawGoalLow(); wbFor(drawGoo, WGND, vis); const wet = G.zones.filter(o => o.k === 'wet' && vis(o, o.big)); if (wet.length) wbFor(() => wbuf(1, () => { for (const o of wet) o.dr(o); }), WWET); // 地上的水灘一次貼完
-  for (const o of G.zones) if (o.k !== 'wet' && vis(o, o.big)) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else wbFor(drawZone, o); } wbFor(drawSlabs, WSLB); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) if (!NET || p.i === NET.me) drawRange(p);
+  drawTrl(vis); drawGoalLow(); wbFor(drawGoo, WGND, vis); const wet = G.zones.filter(o => o.k === 'wet' && vis(o, zPad(o))); if (wet.length) wbFor(() => wbuf(1, () => { for (const o of wet) o.dr(o); }), WWET); // 地上的水灘一次貼完
+  for (const o of G.zones) if (o.k !== 'wet' && vis(o, zPad(o))) { if (o.k === 'torn' || o.tall) D.push([o.y + 10, 6, o]); else wbFor(drawZone, o); } wbFor(drawSlabs, WSLB); for (const o of G.tele) drawTele(o); if (G.scene === 'run' && !G.ui) for (const p of G.players) if (!NET || p.i === NET.me) drawRange(p);
   for (const s of G.spawns) if (vis(s)) { const k = 1 - s.t / 0.7; X.globalAlpha = 0.75; pel(s.x, s.y, 20 * k + 6, 11 * k + 3, '#3a1a5a', '#a86dff'); X.globalAlpha = 1; }
-  for (const q of G.picks) if (vis(q)) D.push([q.y, 1, q]); for (const e of G.en) if (vis(e, 160)) D.push([e.y, 2, e]); for (const a of G.allies) D.push([a.y, 3, a]); for (const p of G.players) D.push([p.y, 4, p]);
+  for (const q of G.picks) if (vis(q)) D.push([q.y, 1, q]); for (const e of G.en) if (vis(e, e.boss ? 340 + (e.z || 0) : 260)) D.push([e.y, 2, e]); for (const a of G.allies) D.push([a.y, 3, a]); for (const p of G.players) D.push([p.y, 4, p]);
   for (const r of m.rooms) if (r.state === 'active' || r.lock) for (const d of r.doors) { for (let j = 0; j < d[3]; j++) for (let i = 0; i < d[2]; i++) D.push([(d[1] + j + 1) * TILE - 6, 5, { x: (d[0] + i + 0.5) * TILE, y: (d[1] + j + 1) * TILE }]); }
   for (const f of G.fx) if (LOW[f.key]) wbFor(drawFx, f);
   D.sort((a, b) => a[0] - b[0]); const sh = shadowS(); for (const [, k, o] of D) wbFor(DRAW[k], o, sh); if (GFLY.length) gFlyDraw(); for (const f of G.fx) if (f.k === 'frame' && !f.c) snapPhoto(f);
   if (G.air) { const a = G.air; X.globalAlpha = 0.5; ds(sh, a.x, a.y, 1.3); X.globalAlpha = 1; ds(prop('chute'), a.x, a.y - a.z - 52); ds(prop('airdrop'), a.x, a.y - a.z); }
-  drawGoalTop(); if (G.map.lockN) drawLocks(vis); drawTails(); const wv = G.shots.filter(b => b.dr === drawWave6 && vis(b)); if (wv.length) wbuf(1, () => wv.forEach(drawWave6));
-  for (const b of G.shots) if (vis(b)) { if (b.dr) { if (b.dr !== drawWave6) wbFor(b.dr, b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
+  drawGoalTop(); if (G.map.lockN) drawLocks(vis); drawTails(); const wv = G.shots.filter(b => b.dr === drawWave6 && vis(b, 300)); if (wv.length) wbuf(1, () => wv.forEach(drawWave6));
+  for (const b of G.shots) if (vis(b, b.dr || b.sc > 1 ? 300 : 110)) { if (b.dr) { if (b.dr !== drawWave6) wbFor(b.dr, b); continue; }  ds(bspr(b.sp), b.x, b.y, FLIP[b.sp] && b.up && b.vx < 0 ? -b.sc : b.sc, b.sc, b.up ? 0.001 : b.rot); }
   for (const b of G.es) if (vis(b)) { if (Q.glow) ds(glow(b.sp === 'evilice' || b.sp === 'iceball' ? '#6fd6ff' : b.sp === 'webb' ? '#ffffff' : '#ff3d6e'), b.x, b.y, b.r / 18); ds(bspr(b.sp), b.x, b.y, b.sc || 1, b.sc || 1, b.rot || 0.001); }
   for (const l of G.lobs) { if (isDrop(l)) { const k = Math.min(1, l.t / l.T); X.globalAlpha = 0.25 + 0.5 * k; ds(sh, l.x1, l.y1 + (l.dy === undefined ? DROPY[l.sp] || 0 : l.dy) + 4, l.wd ? l.wd / 24 * (0.4 + 0.6 * k) : (0.5 + 1.5 * k) * Math.max(1, l.sc), l.wd ? 2.6 : undefined); X.globalAlpha = 1; } if (l.h) { X.globalAlpha = 0.5; ds(sh, l.x, l.y + (l.h > 100 ? 14 : 0), 0.6); X.globalAlpha = 1; } ds(bspr(l.sp), l.x, l.y - l.z, l.sc, l.sc, l.h && l.sc < 1.5 ? l.t * 9 : l.h || l.spin ? Math.round(l.t * (l.spin || 9) * 12 / TAU) * TAU / 12 || 0.001 : l.rot || -0.9); }
   drawFxAll(W, H);

@@ -204,7 +204,7 @@ function holyX(x, y, s) { // 小十字架:金邊白心,下面比較長
   const a = Math.round(x * ART + WTX), b = Math.round(y * ART + WTY), h = 3 + s * 2, w = 1 + s; wPix(); X.fillStyle = '#ff9a2e'; X.fillRect(a - 1, b - h * 2 - 1, 4, h * 2 + 2); X.fillRect(a - w - 1, b - h * 1.4 - 1 | 0, w * 2 + 4, 4); X.fillStyle = '#fff'; X.fillRect(a, b - h * 2, 2, h * 2); X.fillRect(a - w, b - h * 1.4 | 0, w * 2 + 2, 2); wBase();
 }
 function haloAt(p, r) { // 牧師腳下的金色光環,跟著人走
-  zone({ x: p.x, y: p.y, r: 0, T: 1.9, k: 'halo', big: r, up(z) { z.x = p.x; z.y = p.y; }, dr(z) {
+  zone({ x: p.x, y: p.y, r: 0, T: 1.9, k: 'halo', big: r + 700, up(z) { z.x = p.x; z.y = p.y; }, dr(z) {
     const g = ease_(z.t / 0.25) * (1 - ease_((z.t - 1.6) / 0.3)), R = r * g, a0 = z.t * 0.9, P = (a, m) => [z.x + Math.cos(a) * R * m, z.y + Math.sin(a) * R * m * 0.8]; if (R < 4) return; X.globalAlpha = 1;
     if (z.t < 0.75) drawHoly(z.x, z.y, 48, 1 - z.t / 0.75, z.t);
     pel(z.x, z.y, R, R * 0.8, null, '#ffc93c', 3); pel(z.x, z.y, R * 0.93, R * 0.744, null, '#fff6cf', 1); pel(z.x, z.y, R * 0.6, R * 0.48, null, '#ffc93c', 1);

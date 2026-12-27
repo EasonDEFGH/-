@@ -18,8 +18,8 @@ function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降特效,再降
   const avg = perfS / perfN; fpsShow = 1 / avg; perfN = perfS = 0;
   if (OPT.sm) { if (avg > 1 / 26 && smL && !inUI()) { smL = 0; applyFx(); } return; }
   if (OPT.fx !== 'auto' || inUI()) return;
-  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoL > 1) autoL--; else if (autoRes > 0.8 && PNL.length > 1) autoRes = 0.7; else if (autoL > 0) autoL--; else return; applyFx(); keepAuto(); }
-  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 1) autoL++; else if (autoRes < 1) autoRes = 1; else if (autoL < 2) autoL++; else return; applyFx(); keepAuto(); } }
+  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t0; if (autoL > 1) autoL--; else if (autoRes > 0.8 && PNL.length > 1) autoRes = 0.7; else if (autoL > 0) autoL--; else return; applyFx(); keepAuto(); }
+  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t0 - lastDrop > 40) { goodT = 0; if (autoL < 1) autoL++; else if (autoRes < 1) autoRes = 1; else if (autoL < 2) autoL++; else return; applyFx(); keepAuto(); } }
 }
 
 // ---------- 粒子與特效 ----------
@@ -144,6 +144,10 @@ function eachNear(x, y, r, fn) { // fn 回傳 true 可中止
 // ---------- 場景物件 ----------
 function addProp(k, x, y, o = {}) { const p = Object.assign({ k, x, y, r: 20, art: k, t: rand(0, 9), h: 40 }, PROPS[k] || {}, o); G.props.push(p); if (p.solid) G.solids.push(p); return p; }
 function rmProp(p) { p.gone = true; G.solids = G.solids.filter(s => s !== p); }
+const KEEPP = { cage: 1, airdrop: 1, chest: 1 };
+function clearAt(r, bad, all) { // 空出目標或樓梯要用的地方(bad:哪裡不能有東西)。夥伴的籠子、空投、寶箱搬到旁邊,不能清掉
+  for (const o of G.props) { if (o.goal || o.gone || !all && !o.solid || !bad(o)) continue; if (!KEEPP[o.k]) { rmProp(o); continue; } for (let i = 0; i < 40; i++) { const q = freeSpot(r, 110, 80); if (bad(q)) continue; o.x = q.x; o.y = q.y; pfx('poof', o.x, o.y - 14); break; } }
+}
 const PROPS = {
   crate: { solid: 1, r: 22, hp: 1, brk: 1, h: 44, lab: '木箱' }, barrel: { solid: 1, r: 19, hp: 1, brk: 1, h: 48, lab: '爆炸桶', verb: '踢出去', use(p, o) { kickBarrel(p, o); } },
   chest: { solid: 1, r: 25, h: 46, lab: '寶箱', verb: '打開', can: o => !o.open, use(p, o) { openChest(p, o); } },

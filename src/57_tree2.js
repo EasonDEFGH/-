@@ -47,7 +47,7 @@ function treeDmg(e, d, p, o, big) { // 打中時的加成
   if (e.burnT > 0 && e.slowT > 0) m += treeLv('melt') * 5; if (e.boss && treeLv('endk')) m += 30 * (1 - e.hp / e.mhp); d *= 1 + m / 100;
   if (e.slT > G.t && !o.ch) { d *= 1.6 + treeTm('lull') * 0.2; e.slT = 0; e.stunT = Math.min(e.stunT || 0, 0.12); burst(e.x, e.y - e.h, 6, ['#bfe8ff', '#fff'], 160, 6, 0.35); } return d;
 }
-function treeHit(e, d, p, o, cr) {
+function treeHit(e, d, p, o, cr, d0) {
   const g = G.t; let l; if (o.kb) e.kp = p; if (e.ch && e.ch.T > g && !o.ch) e.ch.q += d;
   if (inTree()) {
     if (d && (l = treeLv('tburn'))) { e.burn = Math.max(e.burn || 0, d * 0.06 * l); e.burnT = 2.5; e.dotP = p; } if ((l = treeLv('tfrz'))) { e.slowT = Math.max(e.slowT || 0, 1.6); if (!e.boss && chance(l * 0.05)) freeze(e, 1); }
@@ -60,7 +60,7 @@ function treeHit(e, d, p, o, cr) {
   }
   if ((l = treeLv('para')) && (p.s.thunder > 0 || o.el === 'thunder') && !e.boss && !e.still && chance(l * 0.03)) e.stunT = Math.max(e.stunT || 0, 0.5);
   if (o.np) return; treeOn(p, 'hit', e, d, o, cr);
-  if ((l = treeLv('shadowh')) && chance(l * 0.08)) { const a = (o.a || 0) + Math.PI; later(0.14, () => { if (e.dead) return; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.4, r: 50 + e.r * 0.6, T: 0.2, s: randi(0, 9), P: slP('purple') }); burst(e.x, e.y - e.h * 0.4, 7, ['#c99aff', '#7a3af0', '#fff'], 260, 8, 0.35); hitEnemy(e, d * 0.7, p, { np: 1, a, kb: 40 }); }); }
+  if ((l = treeLv('shadowh')) && chance(l * 0.08)) { const a = (o.a || 0) + Math.PI; later(0.14, () => { if (e.dead) return; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.4, r: 50 + e.r * 0.6, T: 0.2, s: randi(0, 9), P: slP('purple') }); burst(e.x, e.y - e.h * 0.4, 7, ['#c99aff', '#7a3af0', '#fff'], 260, 8, 0.35); hitEnemy(e, d0 * 0.9, p, { np: 1, a, kb: 40 }); }); }
   if (treeLv('onech') && !e.boss && !e.elite && !e.still && chance(0.01)) { e.hp = 0; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.45, r: 84 + e.r, T: 0.3, s: randi(0, 9), P: slP('red') }); shok(e.x, e.y - e.h * 0.3, 70 + e.r, ['#c81e3a', '#ff7a8a', '#fff'], 0.32, 18); }
 }
 function treeKill(e, p) {
@@ -68,7 +68,7 @@ function treeKill(e, p) {
   if (e.burnT > 0 && (l = treeLv('spread')) && treeLim()) { const R = 90 + l * 25, b = Math.max(e.burn, A * 0.25); shok(x, y - 6, R, ['#f0481c', '#ff9a2e', '#ffe98a'], 0.3, 16); eachNear(x, y, R, q => { if (q === e) return; q.burn = Math.max(q.burn || 0, b); q.burnT = 2.5; q.dotP = p; }); }
   if (e.poiT > 0 && (l = treeLv('venom')) && treeLim()) later(0.05, () => { popX(x, y - 10, 70, 'green', 1); sfx('splat', x); eachNear(x, y, 86, q => { hitEnemy(q, A * 0.9 * l, p, { np: 1, nc: 1, el: 'poison' }); }); });
   if (e.freezeT > 0 && (l = treeLv('shatter')) && treeLim()) later(0.03, () => { iceBreak(x, y, 0.85); sfx('ice', x); eachNear(x, y, 96, q => { hitEnemy(q, A * 0.9 * l, p, { np: 1, nc: 1, el: 'ice' }); }); });
-  const v = Math.min(-e.hp, A * 8); if (treeLv('overk') && v > A * 0.4 && treeLim()) later(0.06, () => { const q = nearestEnemy(x, y, 180); if (!q) return; fxAdd({ k: 'beam', x, y: y - 14, a: Math.atan2(q.y - q.h * 0.4 - y + 14, q.x - x), r: Math.hypot(q.x - x, q.y - y), w: 9, c: '#ff5a7a', T: 0.16 }); hitEnemy(q, v, p, { np: 1, nc: 1 }); });
+  const v = Math.min(-e.hp, A * 8); if (treeLv('overk') && v > A * 0.4 && treeLim()) later(0.06, () => { const q = nearestEnemy(x, y, 180); if (!q) return; fxAdd({ k: 'beam', x, y: y - 14, a: Math.atan2(q.y - q.h * 0.4 - y + 14, q.x - x), r: Math.hypot(q.x - x, q.y - y), w: 9, c: '#ff5a7a', T: 0.16 }); hitEnemy(q, v, p, { np: 1, nc: 1, raw: 1 }); });
   if (!e.elite && !e.boss) return; for (const q of alive()) { if (tLv(q, 'trophy')) q.trT = 15; if (tLv(q, 'bossheal')) heal(q, q.s.hp * (e.boss ? 0.3 : 0.1)); }
   if (treeLv('goldrain')) for (let i = 0; i < 14; i++) later(0.2 + i * 0.07, () => { const u = x + rand(-150, 150), w = y + rand(-110, 110); if (!solidPx(u, w)) G.picks.push({ k: 'coin', x: u, y: w, vx: 0, vy: 0, z: 260, vz: -60, v: 1, t: 0 }); });
 }

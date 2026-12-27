@@ -90,7 +90,7 @@ Object.assign(SK2, {
   poppr(p, o) { // 派對拉炮:砰!一大把彩帶把前面的敵人轟飛
     if (!o.near(300, o.P) || !o.T('poppr', o.S ? 3.6 : 5)) return; const c = drawAt(p, o, 300), a0 = angTo(p, c), n = o.S ? 8 : o.l > 4 ? 3 : o.l > 2 ? 2 : 1, R = (245 + o.l * 9) * o.am, d = o.A * (1.75 + 0.39 * o.l);
     for (let i = 0; i < n; i++) then(p, i * (o.S ? 0.07 : 0.15), () => { const a = a0 + (o.S ? i * TAU / 8 : (i - (n - 1) / 2) * 0.8), cs = Math.cos(a), sn = Math.sin(a), x = p.x + cs * 34, y = p.y - 24 + sn * 28; sfx('kstart', x); fxAdd({ k: 'cnf5', x, y, a, r: R, T: 0.62, s: randi(0, 99) }); fxAdd({ k: 'spike', x: x + cs * 26, y: y + sn * 26, r: 92, T: 0.15, s: randi(0, 9), P: slP('conf') }); if (!o.S || i % 2 === 0) pfx('poppr', x, y + 10, 1.15, 1.15, cs < 0 ? 1 : 0); burst(x, y, 9, CONF5, 460, 9, 0.6, 0, 500); if (!i) shake(4);
-      eachNear(p.x, p.y - 10, R, e => { const q = Math.atan2(e.y - e.h * 0.3 - y, e.x - x); if (Math.abs(angDiff(a, q)) < 0.52 || dist(e, p) < 44) hitEnemy(e, d, p, { np: 1, a, kb: 340, stun: 0.25 }); }); hitProps(p.x + cs * R * 0.5, p.y + sn * R * 0.5, R * 0.5, p); });
+      eachNear(p.x, p.y - 10, R, e => { const q = Math.atan2(e.y - e.h * 0.3 - p.y + 24, e.x - p.x) /* 從身體算:很近的也打得到 */; if (Math.abs(angDiff(a, q)) < 0.52 || dist(e, p) < 44) hitEnemy(e, d, p, { np: 1, a, kb: 340, stun: 0.25 }); }); hitProps(p.x + cs * R * 0.5, p.y + sn * R * 0.5, R * 0.5, p); });
   },
   icrys(p, o) { // 冰晶塔:一直射冰錐,最後整座碎開
     if (!o.near(440, o.P) || !o.T('icrys', o.S ? 5.4 : 7)) return; const n = o.S ? 3 : o.l > 3 ? 2 : 1, T = 3.7, r = (120 + o.l * 6) * o.am, d = o.A * (0.7 + 0.155 * o.l);
