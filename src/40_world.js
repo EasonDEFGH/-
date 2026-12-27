@@ -113,20 +113,22 @@ function moveEnt(e, dx, dy, r, noSolid) {
   return hitWall;
 }
 // 房間裡有牆的時候,怪物會繞過去:從目標那一格往外數步數,每隻往步數比較少的格子走。目標換格子才重算
-let navOn = false, navR = null; const NV = { x: 0, y: 0, d: 0 }, NAVF = new Map();
+let navOn = false, navR = null, navG = -1, navS = 0; const NV = { x: 0, y: 0, d: 0 }, NAVF = new Map();
 const sight = (x, y, x1, y1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x), Math.abs(y1 - y)) / 30), a = (x1 - x) / n, b = (y1 - y) / n; for (let i = 1; i < n; i++) if (solidPx(x + a * i, y + b * i)) return false; return true; };
 function navField(r, x, y) {
-  if (navR !== r) { navR = r; NAVF.clear(); } const tx = clamp(Math.floor(x / TILE) - r.tx, 0, r.w - 1), ty = clamp(Math.floor(y / TILE) - r.ty, 0, r.h - 1), k = ty * r.w + tx; let F = NAVF.get(k); if (F) return F; if (NAVF.size > 8) NAVF.delete(NAVF.keys().next().value);
-  F = new Int16Array(r.w * r.h).fill(999); const q = [k]; F[k] = 0; for (let i = 0; i < q.length; i++) { const c = q[i], cx = c % r.w, cy = c / r.w | 0; for (let j = 0; j < 4; j++) { const nx = cx + (j === 0) - (j === 1), ny = cy + (j === 2) - (j === 3), n = ny * r.w + nx; if (nx < 0 || ny < 0 || nx >= r.w || ny >= r.h || F[n] < 999 || !G.map.t[(r.ty + ny) * G.map.w + r.tx + nx]) continue; F[n] = F[c] + 1; q.push(n); } } NAVF.set(k, F); return F;
+  if (navG !== G.t) { navG = G.t; let s = 0; for (const o of G.solids) s += o.x * 3 + o.y; if (s !== navS) { navS = s; NAVF.clear(); } } if (navR !== r) { navR = r; NAVF.clear(); } const tx = clamp(Math.floor(x / TILE) - r.tx, 0, r.w - 1), ty = clamp(Math.floor(y / TILE) - r.ty, 0, r.h - 1), k = ty * r.w + tx; let F = NAVF.get(k); if (F) return F; if (NAVF.size > 8) NAVF.delete(NAVF.keys().next().value);
+  // 樹和箱子擋住的格子(B)最後才走:有別的路就繞開,不會夾在牆和樹中間來回打轉
+  const B = new Uint8Array(r.w * r.h), late = []; for (const o of G.solids) { const X = o.x - r.x, Y = o.y - r.y, R = o.r + 20, j1 = Math.min(r.h - 1, Math.floor((Y + R) / TILE)), i1 = Math.min(r.w - 1, Math.floor((X + R) / TILE)); for (let j = Math.max(0, Math.floor((Y - R) / TILE)); j <= j1; j++) for (let i = Math.max(0, Math.floor((X - R) / TILE)); i <= i1; i++) { const a = (i + 0.5) * TILE - X, b = (j + 0.5) * TILE - Y; if (a * a + b * b < R * R) B[j * r.w + i] = 1; } }
+  F = new Int16Array(r.w * r.h).fill(999); const q = [k]; F[k] = 0; for (let i = 0; i < q.length || late.length; i++) { if (i >= q.length) { const n = late.shift(); if (F[n] < 999) { i--; continue; } let v = 999; for (const o of [n - 1, n + 1, n - r.w, n + r.w]) if (o >= 0 && o < F.length && !(Math.abs(o % r.w - n % r.w) > 1)) v = Math.min(v, F[o]); F[n] = v + 3; q.push(n); } const c = q[i], cx = c % r.w, cy = c / r.w | 0; for (let j = 0; j < 4; j++) { const nx = cx + (j === 0) - (j === 1), ny = cy + (j === 2) - (j === 3), n = ny * r.w + nx; if (nx < 0 || ny < 0 || nx >= r.w || ny >= r.h || F[n] < 999 || !G.map.t[(r.ty + ny) * G.map.w + r.tx + nx]) continue; if (B[n]) { late.push(n); continue; } F[n] = F[c] + 1; q.push(n); } } NAVF.set(k, F); return F;
 }
 function navDir(e, p) { // 直直走會撞牆才傳回 true,方向放在 NV
-  if (!((e.nvT || 0) > G.t)) { e.nvT = G.t + rand(0.12, 0.2); const dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy) || 1, a = -dy / l * 19, b = dx / l * 15; e.nvB = !(sight(e.x + a, e.y + b, p.x + a, p.y + b) && sight(e.x - a, e.y - b, p.x - a, p.y - b)); } if (!e.nvB) return false;
+  if (!((e.nvT || 0) > G.t)) { e.nvT = G.t + rand(0.12, 0.2); const dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy) || 1, a = -dy / l * 19, b = dx / l * 15; e.nvB = !(sight(e.x + a, e.y + b, p.x + a, p.y + b) && sight(e.x - a, e.y - b, p.x - a, p.y - b)); } if (!e.nvB && !(e.nvF > G.t)) return false;
   const r = G.room, F = navField(r, p.x, p.y), cx = Math.floor(e.x / TILE) - r.tx, cy = Math.floor(e.y / TILE) - r.ty, f = (x, y) => x < 0 || y < 0 || x >= r.w || y >= r.h ? 999 : F[y * r.w + x]; let b = f(cx, cy), bx = 0, by = 0; if (b === 0) return false;
   for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j) continue; let v = f(cx + i, cy + j); if (v === 999) continue; if (i && j) { if (f(cx + i, cy) === 999 || f(cx, cy + j) === 999) continue; v += 0.4; } if (v < b) { b = v; bx = i; by = j; } } if (!bx && !by) return false;
   const x = (r.tx + cx + bx + 0.5) * TILE - e.x, y = (r.ty + cy + by + 0.5) * TILE - e.y, l = Math.hypot(x, y) || 1; NV.x = x / l; NV.y = y / l; NV.d = b; return true;
 }
 function freeSpot(r, m = 90, away = 0) { // 房間裡的空位
-  let q; for (let i = 0; i < 40; i++) { q = { x: rand(r.x + m, r.x + r.pw - m), y: rand(r.y + m, r.y + r.ph - m) }; if (roomy(q.x, q.y, 40) && G.props.every(p => Math.hypot(p.x - q.x, p.y - q.y) > (p.r || 20) + 44) && G.players.every(p => dist(p, q) > away) && Math.abs(q.x - r.cx) + Math.abs(q.y - r.cy) > 40) return q; } return q;
+  let q, b = null; for (let i = 0; i < 40; i++) { q = { x: rand(r.x + m, r.x + r.pw - m), y: rand(r.y + m, r.y + r.ph - m) }; if (!roomy(q.x, q.y, 40)) continue; b = q; if (G.props.every(p => Math.hypot(p.x - q.x, p.y - q.y) > (p.r || 20) + 44) && G.players.every(p => dist(p, q) > away) && Math.abs(q.x - r.cx) + Math.abs(q.y - r.cy) > 40) return q; } return b || q; // 找不到完全空的位置,就用一個不在牆裡的
 }
 // 敵人空間格,加速碰撞搜尋
 const grid = new Map(), GC = 96;
