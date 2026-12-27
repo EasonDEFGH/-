@@ -634,7 +634,7 @@ Object.assign(SBANK, {
 const SNB = {}, SX = { v: 1, heat: 0, t: 0, n: 0, x: 0, r: 0, tm: 0, te: 0 }, SFX = {}, SMAP = {}; let SCX = null, sndVerb = null, sndTame = null;
 const b64u = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 function sndLoad() { // 分批解開,不會卡住畫面
-  const K = Object.keys(SBANK); let i = 0; const go = () => { for (let n = 0; n < 5 && i < K.length; n++) { const k = K[i++]; try { AC.decodeAudioData(b64u(SBANK[k]), b => { const d = b.getChannelData(0); let o = 0; while (o < d.length && Math.abs(d[o]) < 0.006) o++; SNB[k] = { b, o: Math.max(0, o / b.sampleRate - 0.003) }; }, () => {}); } catch (e) { /* 這一段解不開就用原本的 */ } } if (i < K.length) setTimeout(go, 20); }; go();
+  const K = Object.keys(SBANK); let i = 0; const go = () => { for (let n = 0; n < 5 && i < K.length; n++) { const k = K[i++]; try { const P = AC.decodeAudioData(b64u(SBANK[k]), b => { const d = b.getChannelData(0); let o = 0; while (o < d.length && Math.abs(d[o]) < 0.006) o++; SNB[k] = { b, o: Math.max(0, o / b.sampleRate - 0.003) }; }, () => {}); if (P && P.catch) P.catch(() => {}); } catch (e) { /* 這一段解不開就用原本的 */ } } if (i < K.length) setTimeout(go, 20); }; go();
 }
 function sndGraph() { // 壓縮器慢一點才動作,打擊的第一下才會保留;最後一關防止爆音
   const cp = (t, k, r, a, l) => { const c = AC.createDynamicsCompressor(); c.threshold.value = t; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = l; return c; };
@@ -2634,7 +2634,7 @@ function atlas(size, max, full) {
   const A = { pages: [], put(w, h, draw) { // draw(g, x, y):把圖畫進分到的位置
     if (w + 2 > size || h + 2 > size) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), 0, 0); return { c, x: 0, y: 0, w, h }; }
     let P = null, S = null; for (const q of A.pages) { for (const s of q.sh) if (s.h >= h + 1 && s.h <= h * 1.35 + 6 && s.x + w + 1 <= size) { P = q; S = s; break; } if (!S && q.top + h + 1 <= size) { P = q; S = { y: q.top, h: Math.min(size - q.top, Math.ceil((h + 1) / 4) * 4), x: 0 }; q.top += S.h; q.sh.push(S); } if (S) break; }
-    if (!S) { if (max && A.pages.length >= max) { for (const q of A.pages) { q.g.clearRect(0, 0, size, size); q.sh = []; q.top = 0; } full(); } else { const c = document.createElement('canvas'); c.width = c.height = size; A.pages.push({ c, g: c.getContext('2d'), sh: [], top: 0 }); } return A.put(w, h, draw); }
+    if (!S) { if (max && A.pages.length >= max) { for (const q of A.pages) { q.g.clearRect(0, 0, size, size); q.sh = []; q.top = 0; } full(); } else { const c = document.createElement('canvas'); c.width = c.height = size; c.addEventListener('contextrestored', gpuBack); A.pages.push({ c, g: c.getContext('2d'), sh: [], top: 0 }); } return A.put(w, h, draw); }
     const x = S.x, y = S.y; S.x += w + 1; draw(P.g, x, y); return { c: P.c, x, y, w, h };
   } }; return A;
 }
@@ -3655,7 +3655,8 @@ const hasUndo = () => { try { return !!localStorage.getItem(SAVE_BAK); } catch (
 
 // 設定和存檔分開存(每台電腦不同)
 const OPT = { fx: 'auto', sm: false, sfx: 0.6, mus: 0.35, mute: false, shake: true, labels: true, atk: 'auto', skill: 'manual', hard: 'normal', al: 2, ar: 1 };
-function loadOpt() { try { const o = JSON.parse(localStorage.getItem('monster-brawl-opt') || '{}'); for (const k in OPT) if (typeof o[k] === typeof OPT[k]) OPT[k] = o[k]; } catch (e) { } syncOpt(); }
+function loadOpt() { try { const o = JSON.parse(localStorage.getItem('monster-brawl-opt') || '{}'); for (const k in OPT) if (typeof o[k] === typeof OPT[k]) OPT[k] = o[k]; } catch (e) { }
+  const ok = (k, L, d) => { if (!L.includes(OPT[k])) OPT[k] = d; }; ok('fx', ['auto', '0', '1', '2'], 'auto'); ok('al', [0, 1, 2], 2); ok('atk', ['auto', 'manual'], 'auto'); ok('skill', ['auto', 'manual'], 'manual'); if (!HARD[OPT.hard]) OPT.hard = 'normal'; OPT.ar = clamp(OPT.ar, 0.5, 1); OPT.sfx = clamp(OPT.sfx, 0, 1); OPT.mus = clamp(OPT.mus, 0, 1); syncOpt(); } // 值不對就用預設的
 function syncOpt() { VOL.sfx = OPT.sfx; VOL.mus = OPT.mus; VOL.mute = OPT.mute; applyVol(); }
 function saveOpt() { syncOpt(); try { localStorage.setItem('monster-brawl-opt', JSON.stringify(OPT)); } catch (e) { } }
 
@@ -4655,9 +4656,9 @@ function updateAllies(dt) {
 
 // ---------- 敵人 ----------
 function spawnEnemy(kind, x, y, o = {}) {
-  const d = EN[kind], R = G.run, lv = R ? R.lv : 1, hd = hard(), el = o.elite || !o.mini && !d.still && d.dmg && R && !(R.t < 45) && chance(hd.elite + (hasMod('elite') ? 0.1 : 0)), e = { kind, def: d, x, y, r: d.r, h: d.r * 2.6, spd: d.spd * rand(0.95, 1.22) * (R ? R.spdMul * (1 + R.tf * 0.35) : 1) * hd.spd, dmg: d.dmg * enemyDmgMul(lv) * hd.dmg * (R ? R.mk : 1), fly: d.fly, heavy: d.heavy, still: d.still, kx: 0, ky: 0, flash: 0, t: rand(0, 5), st: 0, cd: rand(0.8, 2.4), ac: 0, face: 1, sc: 1, ld: Math.random() * hd.lead, bt: G.t }; // ld:往玩家前方幾秒的位置包抄、bt:什麼時候出現的
+  const d = EN[kind], R = G.run, lv = R ? R.lv : 1, hd = hard(), el = o.elite || !o.mini && !o.smB && !d.still && d.dmg && R && !(R.t < 45) && chance(hd.elite + (hasMod('elite') ? 0.1 : 0)), e = { kind, def: d, x, y, r: d.r, h: d.r * 2.6, spd: d.spd * rand(0.95, 1.22) * (R ? R.spdMul * (1 + R.tf * 0.35) : 1) * hd.spd, dmg: d.dmg * enemyDmgMul(lv) * hd.dmg * (R ? R.mk : 1), fly: d.fly, heavy: d.heavy, still: d.still, kx: 0, ky: 0, flash: 0, t: rand(0, 5), st: 0, cd: rand(0.8, 2.4), ac: 0, face: 1, sc: 1, ld: Math.random() * hd.lead, bt: G.t }; // ld:往玩家前方幾秒的位置包抄、bt:什麼時候出現的
   e.hp = d.hp * enemyHpMul(lv) * (R ? R.hpMul * R.hk : 1) * hd.hp; if (el) { e.elite = pick(['巨大', '疾速', '鐵壁', '召喚']); e.hp *= 9 * (e.elite === '巨大' ? 1.4 : 1); e.sc = e.elite === '巨大' ? 1.9 : 1.55; e.r *= e.sc * 0.92; e.h *= e.sc; e.dmg *= 1.4; e.spd *= e.elite === '疾速' ? 1.55 : 0.92; } if (o.mini) { e.mini = 1; e.sc = 0.62; e.r *= 0.65; e.h *= 0.65; e.hp *= 0.35; e.spd *= 1.25; }
-  e.mhp = e.hp; if (R && R.mods) modFoe(e); G.en.push(e); return e;
+  e.mhp = e.hp; if (o.smB) e.smB = o.smB; if (R && R.mods) modFoe(e); G.en.push(e); return e; // smB:被哪一隻叫出來的(一隻最多叫 8 隻,叫出來的不會再叫)
 }
 function queueSpawn(kind, x, y, o) { G.spawns.push({ kind, x, y, t: 0.7, o }); }
 function enemyShoot(e, p) { const D = Math.hypot(p.x - e.x, p.y - e.y) / 235 * 200 * (e.ld > 0.3 ? 0.85 : 0), a = Math.atan2(p.y + (p.gy || 0) * D - 20 - (e.y - e.h * 0.4), p.x + (p.gx || 0) * D - e.x); eshot(e.x, e.y - e.h * 0.4, a, 235, e.dmg, e.def.shot, 2.6, 9, { spin: e.def.shot === 'bone' ? 11 : 0 }); }
@@ -4682,7 +4683,7 @@ function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under |
 function aiStep(e, p, dt) {
   let d = Math.hypot(p.x - e.x, p.y - e.y) || 1; const ai = e.def.ai, k = e.ld && d > 80 ? Math.min(e.ld * 212, (d - 80) * 0.9) : 0, dx = p.x + (k && p.gx || 0) * k - e.x, dy = p.y + (k && p.gy || 0) * k - e.y, D = Math.hypot(dx, dy) || 1, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let ux = dx / D, uy = dy / D; if (navOn && navDir(e, p)) { ux = NV.x; uy = NV.y; d = Math.max(d, NV.d * TILE + 200); } let vx = ux * S, vy = uy * S; e.cd -= dt * hard().act * (1 + tuf() * 0.5);
   if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
-  if (e.elite === '召喚' && (e.sm = (e.sm || 3) - dt) <= 0) { e.sm = 6; if (G.en.length < Q.cap) for (let i = 0; i < 3; i++) queueSpawn(e.kind, e.x + rand(-60, 60), e.y + rand(-50, 50)); } if (e.elite === '鐵壁' && (e.sm = (e.sm || 2) - dt) <= 0) { e.sm = 6; e.shieldT = 2.2; }
+  if (e.elite === '召喚' && (e.sm = (e.sm || 3) - dt) <= 0) { e.sm = 6; if (G.en.length < Q.cap && G.en.filter(q => q.smB === e && !q.dead).length < 6) for (let i = 0; i < 3; i++) queueSpawn(e.kind, e.x + rand(-60, 60), e.y + rand(-50, 50), { smB: e }); } if (e.elite === '鐵壁' && (e.sm = (e.sm || 2) - dt) <= 0) { e.sm = 6; e.shieldT = 2.2; }
   if (ai === 'none') return; if (ai === 'nest') { if (e.cd <= 0) { const ez = clamp(((e.nsT = (e.nsT || 0) + 1.7) - 50) / 70, 0, 1); /* 太久沒打掉:巢穴會自己變弱 */ if (ez && !G.tower) e.hp = Math.min(e.hp, e.mhp * (1 - 0.75 * ez)); e.cd = 1.7 * (1 + ez); if (G.en.length < Q.cap * (0.8 - 0.45 * ez)) { const a = rand(0, TAU); spawnEnemy(pick(G.map.th.en), e.x + Math.cos(a) * 44, e.y + Math.sin(a) * 34); } } return; }
   if (ai === 'fly') { const w = Math.sin(e.t * 5) * S * 0.75; vx += -uy * w; vy += ux * w; }
   else if (ai === 'leap') { if (e.st > 0) { e.st -= dt; vx = vy = 0; if (e.st <= 0) { e.lp = 0.42; e.lx = ux * 430; e.ly = uy * 430; } } else if (e.lp > 0) { e.lp -= dt; vx = e.lx; vy = e.ly; } else if (d < 210 && e.cd <= 0) { e.cd = rand(2.2, 3.4); e.st = 0.4; } }
@@ -5279,7 +5280,7 @@ Object.assign(MV2, {
 Object.assign(BS2, {
   dive(e, dt, dm) { // 飛上去 → 預告一條線 → 從房間一邊衝到另一邊
     const r = G.room; if (!r) { e.z = e.air = e.under = 0; e.tm = 0; return; }
-    if (e.dq === 'up') { e.air = 1; e.under = 1; e.z = (e.z || 0) + 1100 * dt; if (e.z < 520) return; const p = nearestPlayer(e.x, e.y); if (!p) return; const s = e.dn % 2 ? 1 : -1, y = clamp(p.y, r.y + 110, r.y + r.ph - 70), x = s > 0 ? r.x + 50 : r.x + r.pw - 50, ty = clamp(y + rand(-130, 130), r.y + 110, r.y + r.ph - 70), y0 = clamp(2 * y - ty, r.y + 110, r.y + r.ph - 70); e.x = x; e.y = y0; e.dL = r.pw - 100; e.da = Math.atan2(ty - y0, s * e.dL); e.dL = Math.hypot(ty - y0, e.dL); tele({ s: 'line', x, y: y0, a: e.da, len: e.dL, w: 128, T: e.dT, by: e }); sfx('warn'); e.dq = 'wait'; e.dw = e.dT; return; }
+    if (e.dq === 'up') { e.air = 1; e.under = 1; e.z = (e.z || 0) + 1100 * dt; if (e.z < 520) return; const p = nearestPlayer(e.x, e.y); if (!p) return; const s = e.dn % 2 ? 1 : -1, y = clamp(p.y, r.y + 110, r.y + r.ph - 70), x = s > 0 ? r.x + 50 : r.x + r.pw - 50, ty = clamp(y + rand(-130, 130), r.y + 110, r.y + r.ph - 70), y0 = clamp(2 * y - ty, r.y + 110, r.y + r.ph - 70); e.x = x; e.y = y0; e.dL = r.pw - 100; e.da = Math.atan2(ty - y0, s * e.dL); e.dL = Math.hypot(ty - y0, e.dL); if (e.dn === 1) e.dL = Math.min(e.dL, Math.abs(p.x - x) / Math.abs(Math.cos(e.da)) + 170); /* 最後一下落在玩家旁邊,近戰才打得到 */ tele({ s: 'line', x, y: y0, a: e.da, len: e.dL, w: 128, T: e.dT, by: e }); sfx('warn'); e.dq = 'wait'; e.dw = e.dT; return; }
     if (e.dq === 'wait') { e.dw -= dt; e.z = 520 * clamp(e.dw / 0.22, 0, 1); if (e.dw <= 0) { e.dq = 'go'; e.air = e.under = 0; e.z = 0; e.dg = 0; sfx('b_wing'); } return; }
     const v = 1250 * dt; e.dg += v; e.x += Math.cos(e.da) * v; e.y += Math.sin(e.da) * v; e.z = 0; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, p.y - 8 - e.y) < 74) hurt(p, dm * 0.9, '俯衝'); hitProps(e.x, e.y - 20, 60, G.players[0]); for (let i = 0; i < 3; i++) part(e.x + rand(-40, 40), e.y - rand(0, 90), -Math.cos(e.da) * 260, rand(-60, 60), 0.35, 11, pick(['#8ff4ff', '#fff', '#3a78e8']));
     if (e.dg >= e.dL) { shake(9); if (--e.dn > 0) { e.dq = 'up'; e.dT *= 0.94; } else { e.tm = 0; const c = near2(e, e); e.x = c.x; e.y = c.y; } } },
@@ -7001,7 +7002,7 @@ const DRAW = [
   (q, sh) => { const b = q.z ? 0 : Math.sin(G.t * 4 + q.x) * 3; if (Q.glow || q.k === 'item') { X.globalAlpha = 0.6; ds(sh, q.x, q.y + 6, q.k === 'item' ? 0.8 : 0.42); X.globalAlpha = 1; } if (q.k === 'item') { const c = RAR[q.it.r].c; if (q.it.r >= 2 && !fxDraw('beam' + q.it.r, q.x, q.y + 4, q.t || G.t)) { X.globalAlpha = 0.35; X.fillStyle = c; const h = 60 + q.it.r * 26; X.fillRect(q.x - 9, q.y - h, 18, h); X.fillRect(q.x - 4, q.y - h, 8, h); X.globalAlpha = 1; } if (Q.glow) ds(glow(c), q.x, q.y - 14 - q.z, 1.1); ds(itemIcon(BASE[q.it.b].kind, q.it.b), q.x, q.y - 18 - q.z + b, 0.72); } else ds(kspr(q.k), q.x, q.y - 10 - q.z + b); },
   (e, sh) => { const z = e.z || 0; if (e.frogT > G.t && drawFrog(e, sh)) return; if (e.under && !z) { const q = Math.sin(e.t * 22) * 2; pel(e.x, e.y - 3, e.r * 1.15 + q, e.r * 0.52, MOUND[G.map.th.deco] || '#8a6a4a', OUT, 1); pel(e.x - e.r * 0.3, e.y - 8, e.r * 0.45, e.r * 0.16, 'rgba(255,255,255,.35)'); return; } X.globalAlpha = 0.8; ds(sh, e.x, e.y, (e.boss ? 3.3 : e.r / 17) * (z ? 1 - Math.min(0.5, z / 500) : 1)); X.globalAlpha = 1; const f = Math.floor(e.t * (e.boss ? 3 : e.fly ? 9 : 6)) % 2, key = (e.pose || e.kind) + f; let s = e.boss ? bossSpr(e.kind, f) : enSpr(e.pose || e.def.art, f, e.def.c, e.pose || e.kind);
     if (e.elite) { pel(e.x, e.y, e.r * 1.25, e.r * 0.62, null, '#ff4ad0', 2); } if (e.flash > 0) s = tinted('en' + key, s, e.boss ? '#fffffe' : '#ffffff', e.boss ? 0.25 : 0.75); else if (e.stone > G.t) s = tinted('en' + key, s, 'stone', 1); else if (e.freezeT > 0) s = tinted('en' + key, s, '#6fd0ff', 0.6);
-    const fl = e.fly && !e.boss ? 10 + Math.sin(e.t * 6) * 4 : 0, sq = e.st > 0 && e.def.ai === 'leap' ? 0.7 : 1; if (e.alpha) X.globalAlpha = e.alpha; const gv = e.gvT > G.t ? 0.52 + Math.sin(G.t * 30) * 0.04 : 1; const r5 = e.sp5 || 0, h5 = r5 ? 28 * e.sc : 0; ds(s, e.x + (caged(e) ? Math.sin(G.t * 34 + e.x) * 2.6 : 0) - h5 * Math.sin(r5), e.y - z - fl - h5 + h5 * Math.cos(r5), e.sc * e.face * (2 - sq) * (gv < 1 ? 1.24 : 1), e.sc * sq * gv, e.slip > 0 ? Math.min(1.5, (1.1 - e.slip) * 8) * e.face : r5); X.globalAlpha = 1;
+    const fl = e.fly && !e.boss ? 10 + Math.sin(e.t * 6) * 4 : 0, sq = e.st > 0 && e.def.ai === 'leap' ? 0.7 : 1; if (e.alpha) X.globalAlpha = e.alpha; const gv = e.gvT > G.t ? 0.52 + Math.sin(G.t * 30) * 0.04 : 1; const r5 = e.sp5 || 0, h5 = r5 ? 28 * e.sc : 0; ds(s, e.x + (caged(e) ? Math.sin(G.t * 34 + e.x) * 2.6 : 0) + (e.shk || 0) - h5 * Math.sin(r5), e.y - z - fl - h5 + h5 * Math.cos(r5), e.sc * e.face * (2 - sq) * (gv < 1 ? 1.24 : 1), e.sc * sq * gv, e.slip > 0 ? Math.min(1.5, (1.1 - e.slip) * 8) * e.face : r5); X.globalAlpha = 1;
     if (e.shieldT > 0) { { const q = e.boss ? 105 : e.r * 1.6; pel(e.x, e.y - e.h * 0.42, q, q, null, '#6fd6ff', 2); } } if (!e.boss && e.hp < e.mhp && (e.elite || e.heavy || Q.glow)) { const w = e.elite ? 70 : e.r * 1.8, y = e.y - e.h - (e.elite ? 40 : 26) - fl - z; prect(e.x - w / 2, y, w, e.elite ? 7 : 5, '#3a2438', OUT); prect(e.x - w / 2, y, w * clamp(e.hp / e.mhp, 0, 1), e.elite ? 7 : 5, e.elite ? '#ff4ad0' : '#ff5a62'); } if (e.stx > G.t) treeFoeFx(e); },
   (a, sh) => { ds(sh, a.x, a.y, 0.9); if (a.k === 'turret') { drawTurret(a); return; } if (a.k === 'sun') { const q = Math.min(1, a.t * 3), u = a.swT > 0 ? 1.08 : 1; ds(bspr('sunfl'), a.x, a.y - 42 * q * u, u * a.face, q * u, Math.sin(G.t * 3) * 0.05 || 0.001); return; } if (a.k === 'snow') { ds(icon('snowman'), a.x, a.y - 26 + (a.swT > 0 ? 3 : 0), 1.05, 1.05 + Math.sin(G.t * 5) * 0.03); return; } X.globalAlpha = a.k === 'clone' ? 0.72 : 1; ds(heroSpr(a.h, a.walk ? 1 + Math.floor(a.walk) % 4 : 0), a.x, a.y, a.face * 0.85, 0.85); drawHeld(a, a.wid, a.x, a.y - 20, 0.62); X.globalAlpha = 1; },
   (p, sh) => { if (p.rz > 0) { drawRevive(p, sh); return; } if (p.tf || p.gi) { drawGiant(p, sh); return; } const L = p.lk, k = p.air > 0 ? Math.sin((1 - p.air / p.airT) * Math.PI) : 0, y = p.y - k * 120 - L.y, face = L.f ? -p.face : p.face; ds(sh, p.x, p.y, 1 - k * 0.4); const col = p.i ? '#5cb4ff' : '#ff8a5a'; pel(p.x, p.y, 23, 11, null, col, 1); if (p.down) { ds(heroSpr(p.h, 0, 2), p.x, p.y - 10, 1, 1, 1.45); if (p.rev > 0) { prect(p.x - 32, p.y - 62, 64, 9, '#3a2438', OUT); prect(p.x - 32, p.y - 62, 64 * p.rev, 9, '#6fe87a'); } return; }
@@ -9492,7 +9493,7 @@ function hudC(id, sig, x, y, w, h, fn) {
   }
   X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(C.c, 0, 0, W, H, x0, y0, W, H); X.setTransform(m); X.lineWidth = C.lw; X.strokeStyle = C.ss;
 }
-const gpx = (w, k) => Math.round((w / upx() - 2) * clamp(k, 0, 1)); // 血條有幾格:格數一樣就不用重畫
+const gpx = (w, k) => Math.round((w / upx() - 2) * clamp(k, 0, 1)) + (k < 1 ? '' : 'f'); // 血條有幾格、是不是全滿(沒滿的右邊有一條亮線):一樣就不用重畫
 // 技能鈕:單人排在右下角(像手機遊戲),雙人排在各自的血條下面
 function padBtn(x, y, r, ic, key, left, full, c, o = {}) {
   if (left <= 0 && o.busy) { padDraw(x, y, r, ic, key, left, full, c, o); return; } // 轉圈圈的:每格都不一樣
@@ -9882,6 +9883,19 @@ function cmdOpen(now) { if (cmdOn) return; if (!cmdBox) cmdBuild(); cmdOn = true
 function cmdClose() { if (!cmdOn) return; cmdOn = false; cmdIn.blur(); cmdBox.style.display = 'none'; clearInput(); scrollTo(0, 0); }
 function cmdKey(c) { const p = G.players[0]; if (cmdOn) return true; if (c !== 'Backquote' && (c !== 'Slash' || SV.coop && G.scene !== 'title' || !G.ui && p && (p.near || p.nearItem))) return false; cmdOpen(); return true; }
 function cmdTap(o) { if (G.scene !== 'base' || G.ui || o.sx > 286 || o.sy > 62) return; const t = performance.now(); cmdTaps = cmdTaps.filter(q => t - q < 2500); if (cmdTaps.push(t) >= 5) { cmdTaps = []; cmdOpen(1); } }
+
+// ===== 79_gpu.js =====
+// ---------- 顯示卡重開(老電腦常見):存起來的圖會全部變空白,要自動重畫 ----------
+let gpuT = 0;
+function redrawAll() { // 把所有存起來的圖丟掉,下一次要用時就會重畫
+  pixGen++; SPA.pages.length = FXA.pages.length = 0; digC.clear(); for (const s of sprCache.values()) if (s.hi) s.hi = null;
+  textCache.clear(); UIC.clear(); HUDC.clear(); crC.clear(); inkC.clear(); ICB.clear(); BP.R = 0; TBG = null; CLOUDS.length = 0;
+  for (const d in OUTSKY) delete OUTSKY[d]; if (G.map) G.map.chunks.clear();
+  for (const k in FXC) delete FXC[k]; for (const k in FXOWN) delete FXOWN[k]; fxIn.length = 0; fxJ = null; fxJobs = Object.keys(PFX.LIST); needFx(); // 特效在背景重算,算好以前先不畫
+  resize();
+}
+function gpuBack() { clearTimeout(gpuT); gpuT = setTimeout(redrawAll, 120); } // 每張畫布會各通知一次,等一下再一起重畫
+for (const c of [cv, WC]) { c.addEventListener('contextlost', () => onBlur()); c.addEventListener('contextrestored', gpuBack); }
 
 // ===== 80_main.js =====
 // ---------- 主迴圈 ----------

@@ -3,7 +3,7 @@
 const SNB = {}, SX = { v: 1, heat: 0, t: 0, n: 0, x: 0, r: 0, tm: 0, te: 0 }, SFX = {}, SMAP = {}; let SCX = null, sndVerb = null, sndTame = null;
 const b64u = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 function sndLoad() { // 分批解開,不會卡住畫面
-  const K = Object.keys(SBANK); let i = 0; const go = () => { for (let n = 0; n < 5 && i < K.length; n++) { const k = K[i++]; try { AC.decodeAudioData(b64u(SBANK[k]), b => { const d = b.getChannelData(0); let o = 0; while (o < d.length && Math.abs(d[o]) < 0.006) o++; SNB[k] = { b, o: Math.max(0, o / b.sampleRate - 0.003) }; }, () => {}); } catch (e) { /* 這一段解不開就用原本的 */ } } if (i < K.length) setTimeout(go, 20); }; go();
+  const K = Object.keys(SBANK); let i = 0; const go = () => { for (let n = 0; n < 5 && i < K.length; n++) { const k = K[i++]; try { const P = AC.decodeAudioData(b64u(SBANK[k]), b => { const d = b.getChannelData(0); let o = 0; while (o < d.length && Math.abs(d[o]) < 0.006) o++; SNB[k] = { b, o: Math.max(0, o / b.sampleRate - 0.003) }; }, () => {}); if (P && P.catch) P.catch(() => {}); } catch (e) { /* 這一段解不開就用原本的 */ } } if (i < K.length) setTimeout(go, 20); }; go();
 }
 function sndGraph() { // 壓縮器慢一點才動作,打擊的第一下才會保留;最後一關防止爆音
   const cp = (t, k, r, a, l) => { const c = AC.createDynamicsCompressor(); c.threshold.value = t; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = l; return c; };

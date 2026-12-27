@@ -10,7 +10,7 @@ function atlas(size, max, full) {
   const A = { pages: [], put(w, h, draw) { // draw(g, x, y):把圖畫進分到的位置
     if (w + 2 > size || h + 2 > size) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), 0, 0); return { c, x: 0, y: 0, w, h }; }
     let P = null, S = null; for (const q of A.pages) { for (const s of q.sh) if (s.h >= h + 1 && s.h <= h * 1.35 + 6 && s.x + w + 1 <= size) { P = q; S = s; break; } if (!S && q.top + h + 1 <= size) { P = q; S = { y: q.top, h: Math.min(size - q.top, Math.ceil((h + 1) / 4) * 4), x: 0 }; q.top += S.h; q.sh.push(S); } if (S) break; }
-    if (!S) { if (max && A.pages.length >= max) { for (const q of A.pages) { q.g.clearRect(0, 0, size, size); q.sh = []; q.top = 0; } full(); } else { const c = document.createElement('canvas'); c.width = c.height = size; A.pages.push({ c, g: c.getContext('2d'), sh: [], top: 0 }); } return A.put(w, h, draw); }
+    if (!S) { if (max && A.pages.length >= max) { for (const q of A.pages) { q.g.clearRect(0, 0, size, size); q.sh = []; q.top = 0; } full(); } else { const c = document.createElement('canvas'); c.width = c.height = size; c.addEventListener('contextrestored', gpuBack); A.pages.push({ c, g: c.getContext('2d'), sh: [], top: 0 }); } return A.put(w, h, draw); }
     const x = S.x, y = S.y; S.x += w + 1; draw(P.g, x, y); return { c: P.c, x, y, w, h };
   } }; return A;
 }

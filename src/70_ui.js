@@ -226,7 +226,7 @@ function hudC(id, sig, x, y, w, h, fn) {
   }
   X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(C.c, 0, 0, W, H, x0, y0, W, H); X.setTransform(m); X.lineWidth = C.lw; X.strokeStyle = C.ss;
 }
-const gpx = (w, k) => Math.round((w / upx() - 2) * clamp(k, 0, 1)); // 血條有幾格:格數一樣就不用重畫
+const gpx = (w, k) => Math.round((w / upx() - 2) * clamp(k, 0, 1)) + (k < 1 ? '' : 'f'); // 血條有幾格、是不是全滿(沒滿的右邊有一條亮線):一樣就不用重畫
 // 技能鈕:單人排在右下角(像手機遊戲),雙人排在各自的血條下面
 function padBtn(x, y, r, ic, key, left, full, c, o = {}) {
   if (left <= 0 && o.busy) { padDraw(x, y, r, ic, key, left, full, c, o); return; } // 轉圈圈的:每格都不一樣
