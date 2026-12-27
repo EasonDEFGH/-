@@ -51,10 +51,10 @@ function touchHUD(W, H) {
   const round = (x, y, r, ic, label, c, k, sc = 1) => { X.lineWidth = 4; X.strokeStyle = c; rr(X, x - r, y - r, r * 2, r * 2, r, 'rgba(74,58,104,.85)'); if (ic) ds(icon(ic), x, y - (label ? 6 : 0), r / 33 * sc); if (label) txt(label, x, y + r - 9, 17, '#fff'); add(x, y, r, k); };
   const py = run ? 142 : 34, px = run ? 292 : 320, pr = 28; X.lineWidth = 3; X.strokeStyle = OUT; for (const [i, k] of ['KeyP', 'KeyB'].entries()) { const x = px + i * 74; rr(X, x - pr, py - pr, pr * 2, pr * 2, pr, 'rgba(36,28,52,.88)'); if (i) ds(icon('bag'), x, py, 0.72); else { X.fillStyle = '#fff'; X.fillRect(x - 11, py - 12, 8, 24); X.fillRect(x + 3, py - 12, 8, 24); } add(x, py, pr, k); }
   if (p && (p.gi || p.tf)) { // 巨人:沒有衝刺,技能鈕換成巨人的招式
-    if (p.near || p.nearItem) round(...T.act, p.nearItem ? 'bag' : 'gift', p.nearItem ? '換上' : '互動', '#ffe14d', 'TAct'); T.sk.forEach(([x, y], i) => { if (manSkill()) add(x, y, 42, 'TSk' + i); }); add(...T.ult, 'TUlt'); if (G.run && G.run.pend) add(...pickPos(W, H), 'TPick'); add(...T.atk, 'TAtk'); if (keys.TAtk && pressed.TAtk && !manAtk()) toast('普攻現在是自動,到「暫停 → 設定」可以改手動', '#ffe9a8');
+    if (p.mt) round(...T.act, ...MACT[p.mt], 'TAct', 0.86); else if (p.near || p.nearItem) round(...T.act, p.nearItem ? 'bag' : 'gift', p.nearItem ? '換上' : '互動', '#ffe14d', 'TAct'); T.sk.forEach(([x, y], i) => { if (manSkill()) add(x, y, 42, 'TSk' + i); }); add(...T.ult, 'TUlt'); if (G.run && G.run.pend) add(...pickPos(W, H), 'TPick'); add(...T.atk, 'TAtk'); if (keys.TAtk && pressed.TAtk && !manAtk()) toast('普攻現在是自動,到「暫停 → 設定」可以改手動', '#ffe9a8');
   } else if (p && !p.down) {
     const dc = Math.max(0, p.dashCd); X.globalAlpha = dc > 0 ? 0.5 : 1; round(...T.dash, 'dash', '衝刺', dc > 0 ? '#6b6480' : '#6fd6ff', 'TDash'); X.globalAlpha = 1;
-    if (p.near || p.nearItem) round(...T.act, p.nearItem ? 'bag' : 'gift', p.nearItem ? '換上' : '互動', '#ffe14d', 'TAct');
+    if (p.mt === 'save' || p.mt && !p.near && !p.nearItem) round(...T.act, ...MACT[p.mt], 'TAct', 0.86); else if (p.near || p.nearItem) round(...T.act, p.nearItem ? 'bag' : 'gift', p.nearItem ? '換上' : '互動', '#ffe14d', 'TAct');
     if (run) { T.sk.forEach(([x, y], i) => { if (manSkill() && slots(p)[i]) add(x, y, 42, 'TSk' + i); }); treeSlots(p).forEach((k, i) => { if (k) add(T.tk[i][0], T.tk[i][1], 29, 'TTk' + i); }); add(...T.ult, 'TUlt'); if (G.run.pend) add(...pickPos(W, H), 'TPick'); } add(...T.atk, 'TAtk');
     if (keys.TAtk && pressed.TAtk && !manAtk()) toast('普攻現在是自動,到「暫停 → 設定」可以改手動', '#ffe9a8');
   }

@@ -1,3 +1,108 @@
 // ---------- 連線:看得到對方、兩個人的互動 ----------
-function netHUD() { netSolo(drawHUD); }
-function netMove(p, dt) { }
+const NPC = ['#ff8a5a', '#5cb4ff'], heroP = p => slP(HUE[p.h] || 'gold'), other = p => G.players[1 - p.i], isBig = p => !!(p.gi || p.tf), calmNow = () => G.scene === 'base' || !G.run || !G.run.endless && G.room && G.room.state !== 'active';
+const moji_ = (g, c = '#ffd23a') => { el(g, 0, 0, 27, 27, c); el(g, -10, -12, 8, 5, 'rgba(255,255,255,.55)', 0); }, palm_ = (g, x, y, s, f) => { g.save(); g.translate(x, y); g.scale(s * f, s); for (const [u, h] of [[-14, 26], [-5, 32], [4, 30], [13, 24]]) rr(g, u - 4, -h, 9, h + 4, 4, '#ffd9a8'); rr(g, -19, -6, 37, 26, 8, '#ffd9a8'); po(g, [16, 2, 28, -10, 32, -4, 18, 14], '#ffd9a8'); g.fillStyle = '#ffd9a8'; g.fillRect(-15, -6, 30, 12); g.restore(); };
+Object.assign(ART_I, {
+  e_smile: g => { moji_(g); for (const x of [-10, 10]) ln(g, [x - 5, -4, x, -10, x + 5, -4], OUT, 4); g.beginPath(); g.moveTo(-14, 4); g.quadraticCurveTo(0, 26, 14, 4); g.closePath(); g.fillStyle = '#8a2438'; g.fill(); g.stroke(); el(g, 0, 14, 6, 4, '#ff7a8a', 0); },
+  e_cry: g => { moji_(g); for (const x of [-10, 10]) { ln(g, [x - 5, -8, x + 5, -8], OUT, 4); rr(g, x - 4, -4, 8, 22, 4, '#6fd0ff', 2); } ln(g, [-7, 14, 0, 9, 7, 14], OUT, 4); },
+  e_angry: g => { moji_(g, '#ff6a4a'); ln(g, [-16, -13, -5, -6], OUT, 5); ln(g, [16, -13, 5, -6], OUT, 5); for (const x of [-9, 9]) el(g, x, -1, 3.5, 4, OUT, 0); ln(g, [-9, 13, 0, 8, 9, 13], OUT, 4); },
+  e_like: g => { rr(g, -26, -4, 14, 28, 3, '#3a7bd0'); rr(g, -12, -6, 34, 9, 4, '#ffd9a8'); rr(g, -12, 1, 36, 9, 4, '#ffd9a8'); rr(g, -12, 8, 34, 9, 4, '#ffd9a8'); rr(g, -12, 15, 30, 9, 4, '#ffd9a8'); po(g, [-12, -4, -4, -27, 5, -28, 8, -20, 4, -4], '#ffd9a8'); g.fillStyle = '#ffd9a8'; g.fillRect(-12, -5, 15, 26); },
+  e_love: g => { heart(g, 0, 2, 27, '#ff4a6a'); el(g, -12, -9, 6, 5, '#ffc4d0', 0); },
+  e_here: g => { ln(g, [-15, 28, -15, -28], OUT, 9); ln(g, [-15, 26, -15, -27], '#e8d8b0', 4); po(g, [-13, -27, 24, -15, -13, -2], '#ff4a5a'); el(g, -15, 27, 13, 5, '#ffe14d'); },
+  e_five: g => { for (const a of [-2.5, -1.9, -1.24, -0.64]) ln(g, [Math.cos(a) * 24, Math.sin(a) * 24 + 4, Math.cos(a) * 34, Math.sin(a) * 34 + 4], '#ffe14d', 5); palm_(g, 0, 10, 0.86, 1); },
+  e_throw: g => { g.save(); g.rotate(0.62); for (const y of [-12, 1, 14]) ln(g, [-32, y, -16 - Math.abs(y - 1) * 0.3, y], '#ffe14d', 5); rr(g, -12, -9, 22, 19, 5, '#5cb4ff'); rr(g, -20, -8, 10, 7, 3, '#3a5a9a'); rr(g, -20, 3, 10, 7, 3, '#3a5a9a'); rr(g, 8, -14, 15, 6, 3, '#ffd9a8'); rr(g, 8, 9, 15, 6, 3, '#ffd9a8'); el(g, 17, 0, 11, 11, '#ffd9a8'); g.restore(); },
+  e_go: g => { el(g, 10, -10, 11, 11, '#ffd9a8'); rr(g, 1, 3, 19, 20, 6, '#5cb4ff'); for (const y of [-12, 2, 16]) ln(g, [-27, y, -8, y], '#ffe14d', 5); },
+  crownx: g => { po(g, [-22, 14, -24, -12, -11, 0, 0, -20, 11, 0, 24, -12, 22, 14], '#ffd23a'); rr(g, -22, 10, 44, 9, 2, '#ff9a1a'); for (const x of [-12, 0, 12]) el(g, x, 14, 3, 3, x ? '#5cd0ff' : '#ff4a5a', 0); } });
+ART_B.meal = [66, 66, g => ART_I.food(g)];
+const EMO = { smile: 'gem', love: 'heal', like: 'coin', cry: 'slip', angry: 'warn', here: 'legend' }, WHL = [['smile'], ['love'], ['like'], ['meal', '丟補包', 'mealCd', 20], ['cry'], ['angry'], ['here'], ['join', '找隊友', 'joinCd', 10]];
+// 每個人每一格:被推開、擊掌、能對隊友做什麼
+const netFar = () => [...G.lobs].filter(l => l.mq);
+function netMove(p, dt) {
+  for (const k of ['hf', 'hfT', 'hfCd', 'thCd', 'mealCd', 'joinCd', 'rvT']) if (p[k] > 0) p[k] -= dt; if (p.emo && (p.emo.t -= dt) <= 0) p.emo = null; for (const l of G.lobs) if (l.mq === p) { l.x1 = p.x; l.y1 = p.y; }
+  if (p.kx || p.ky) { moveEnt(p, p.kx * dt, p.ky * dt, p.r); const f = Math.exp(-5.5 * dt); p.kx *= f; p.ky *= f; if (Math.abs(p.kx) + Math.abs(p.ky) < 24) p.kx = p.ky = 0; }
+  const q = other(p), S = NET.sumo; p.mt = ''; if (!q || p.down || p.rz > 0) return; const d = dist(p, q);
+  if (S && S.st === 2 && p.dashCd > 0.6) p.dashCd = 0.6;
+  if (p.dashT > 0 && p.bmp !== p.dashId && !q.down && !(q.air > 0) && !isBig(q) && calmNow() && d < 42) { p.bmp = p.dashId; const v = S && S.st === 2 ? 700 : 420, a = S && S.st === 2 && d > 4 ? angTo(p, q) : Math.atan2(p.dy, p.dx); q.kx = Math.cos(a) * v; q.ky = Math.sin(a) * v; p.dashT = Math.min(p.dashT, 0.03); q.dashT = 0; ringFx((p.x + q.x) / 2, (p.y + q.y) / 2 - 24, 60, '#fff', 0.25, 5); burst((p.x + q.x) / 2, (p.y + q.y) / 2 - 24, 8, ['#fff', '#ffe14d'], 260, 7, 0.35); sfx('bounce'); } // 衝刺撞隊友:把他推開
+  if (q.down) { if (d < (isBig(p) ? 130 : 70)) p.mt = 'save'; }
+  else if (!p.near && !p.nearItem && d < 64 && !isBig(p) && !isBig(q) && !(q.air > 0) && !(p.air > 0) && !(q.rz > 0) && !(S && S.st)) p.mt = calmNow() && !(p.hfCd > 0) ? 'five' : !(p.thCd > 0) && !p.hf ? 'throw' : '';
+  if (p.mt && anyPressed(KM[p.i].act)) { if (p.mt === 'five') { if (q.hf > 0) highFive(p, q); else { p.hf = 2.4; sfx('swing'); } } else if (p.mt === 'throw') mateThrow(p, q); }
+}
+function netTick(dt) { const N = NET; if (N.cbT > 0) N.cbT -= dt; sumoTick(dt); }
+function highFive(p, q) { // 擊掌:兩個人一起變強一下子
+  const x = (p.x + q.x) / 2, y = (p.y + q.y) / 2 - 46; for (const o of [p, q]) { o.hf = 0; o.hfCd = 14; o.hfT = 20; } p.face = q.x > p.x ? 1 : -1; q.face = -p.face; sfx('hit'); sfx('x_clap'); vfx(() => { fxAdd({ k: 'spike', x, y, r: 78, T: 0.26, s: randi(0, 9), P: slP('gold') }); ringFx(x, y, 84, '#ffe14d', 0.35, 6); burst(x, y, 14, ['#fff', '#ffe14d', ...NPC], 360, 8, 0.6, 0, 700); }); if (G.run) for (const o of [p, q]) num(o.x, o.y - 96, '攻擊提升!', '#ffe14d', 1);
+}
+function mateThrow(p, q) { // 把隊友丟出去,落地砸一大片
+  const t = G.run && p.aimT && !p.aimT.dead && dist(p, p.aimT) < 460 ? p.aimT : null, a = t ? angTo(p, t) : p.mx || p.my ? Math.atan2(p.my, p.mx) : p.face > 0 ? 0 : Math.PI, D = t ? clamp(dist(p, t), 130, 440) : 330, T = 0.6;
+  p.thCd = G.run ? 7 : 2.5; q.air = q.airT = T; q.avx = Math.cos(a) * D / T; q.avy = Math.sin(a) * D / T; q.inv = Math.max(q.inv, 1.1); q.thr = p; q.dashT = 0; q.hold = null; p.face = Math.cos(a) < 0 ? -1 : 1; q.face = p.face; p.swT = 0; sfx('swing'); sfx('kjmp'); burst(q.x, q.y, 8, ['#fff6e0', '#dcc79c'], 200, 8, 0.4);
+}
+function mateLand(q) {
+  const p = q.thr; q.thr = null; const run = G.scene === 'run', r = run ? 175 : 90; if (!run) { sfx('crate'); slamFx(q.x, q.y, 80, HUE[q.h] || 'gold'); hitProps(q.x, q.y, 50, q); return; }
+  slamFx(q.x, q.y, r, HUE[q.h] || 'gold', { big: 1 }); shake(7); sfx('klas'); sfx('u2'); const d = (p.s.atk + q.s.atk) * 3.2; eachNear(q.x, q.y, r, e => { hitEnemy(e, d, p, { a: angTo(q, e), kb: 420, np: 1 }); if (!e.boss) e.stunT = Math.max(e.stunT || 0, 0.7); }); hitProps(q.x, q.y, r * 0.6, q);
+}
+Object.assign(NACT, {
+  emo(p, k) { if (!p || !EMO[k]) return; p.emo = { k, t: 2.8, T: 2.8 }; sfx(EMO[k]); if (k === 'here') { for (const z of G.zones) if (z.k === 'flag' && z.by === p) z.t = z.T; const c = NPC[p.i]; zone({ x: p.x, y: p.y, r: 0, T: 12, k: 'flag', by: p, tall: 1, big: 90, up() { }, dr(z) { const q = Math.min(1, z.t * 6, (z.T - z.t) * 4), u = (G.t * 0.8) % 1; X.globalAlpha = (1 - u) * q; pel(z.x, z.y, 16 + u * 46, (16 + u * 46) * 0.55, null, c, 2); X.globalAlpha = 1; ds(icon('e_here'), z.x + 10 * q, z.y - 26 * q, q); } }); } },
+  meal(p) { const q = p && other(p); if (!q || !G.run || p.down || q.down || p.mealCd > 0) return; p.mealCd = 20; lob(p.x, p.y - 30, q.x, q.y, clamp(dist(p, q) / 700, 0.45, 1.1), 'meal', () => { if (q.down) return; heal(q, q.s.hp * 0.35); sfx('heal'); pfx('rise', q.x, q.y); burst(q.x, q.y - 30, 12, ['#6fe87a', '#fff', '#ffd9a8'], 260, 8, 0.6); }, 150, 0.9); G.lobs[G.lobs.length - 1].mq = q; sfx('swing'); p.face = q.x < p.x ? -1 : 1; },
+  join(p) { const q = p && other(p), S = NET.sumo; if (!q || p.down || p.joinCd > 0 || isBig(p) || p.air > 0 || p.rz > 0 || dist(p, q) < 150 || S && S.st) return; p.joinCd = 10; pfx('poof', p.x, p.y); p.x = q.x; p.y = q.y + 2; p.dashT = 0; p.kx = p.ky = 0; p.inv = Math.max(p.inv, 0.9); pfx('poof', p.x, p.y); ringFx(p.x, p.y, 90, NPC[p.i], 0.35, 6); sfx('kwarp'); } });
+// ---------- 合體大招:隊友放大招之後馬上接著放,多出一顆兩個人一起砸下去的大星星 ----------
+const CBW = 4;
+function netUlt(p) { // 剛放完大招
+  const N = NET, q = other(p); p.utT = G.t; if (!q || q.down || p.down || N.cbT > 0 || !(q.utT > 0) || G.t - q.utT > CBW || dist(p, q) > 900) return; N.cbT = 12; p.utT = q.utT = 0; for (const o of [p, q]) o.inv = Math.max(o.inv, 1.2); later(0.55, () => comboUlt(q, p));
+}
+const comboOk = p => { const q = NET && other(p); return !!(q && q.utT > 0 && G.t - q.utT < CBW && !(NET.cbT > 0) && ultOk(p) && dist(p, q) <= 900); };
+function comboUlt(p, q) {
+  const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2; let T = G.en.find(e => e.boss && !e.dead && Math.hypot(e.x - mx, e.y - my) < 560), bn = -1; if (!T) for (const e of G.en) { if (e.dead || e.under || Math.hypot(e.x - mx, e.y - my) > 380) continue; let n = 0; eachNear(e.x, e.y, 190, () => { n++; }); if (n > bn) { bn = n; T = e; } }
+  const x = T ? T.x : mx, y = T ? T.y : my, A = heroP(p), B = heroP(q), H = 205, t1 = 0.6, t2 = 1.02, t3 = 1.16, R = 300, d = (p.s.atk + q.s.atk) * 9, S = [p, q].map((o, i) => ({ x: o.x, y: o.y - 40, C: i ? B : A }));
+  for (const o of [p, q]) { o.inv = Math.max(o.inv, 1.5); powerUp(o); } sfx('kwarp'); later(0.5, () => { sfx('x_tada'); }); eachNear(x, y, 330, e => { if (e.boss) e.slowT = Math.max(e.slowT || 0, 1.6); else if (!e.still) e.stunT = Math.max(e.stunT || 0, 1.3); });
+  const at = (s, i, t) => { const u = clamp(t / t1, 0, 1), e = u * u * (3 - 2 * u), a = i * Math.PI + u * 7, w = Math.sin(u * Math.PI) * 90; return [lerp(s.x, x, e) + Math.cos(a) * w, lerp(s.y, y - H, e) + Math.sin(a) * w * 0.6 - Math.sin(u * Math.PI) * 40]; };
+  zone({ x, y, r: 0, T: t3, k: 'combo', tall: 1, big: 900, up() { }, dr(z) { const t = z.t; if (t < t1 + 0.12) S.forEach((s, i) => { const P = []; for (let j = 12; j >= 0; j--) { const v = t - j * 0.018; if (v > 0) P.push(...at(s, i, Math.min(v, t1))); } const h = at(s, i, Math.min(t, t1)); if (P.length > 6) trailDraw(P, h[0], h[1], 260, 15, [s.C[0], s.C[2], s.C[1]]); pel(h[0], h[1], 17, 17, s.C[2]); pel(h[0], h[1], 11, 11, s.C[0]); });
+    if (t > t1 - 0.05) { const g = clamp((t - t1 + 0.05) / 0.3, 0, 1), f = clamp((t - t2) / (t3 - t2), 0, 1), Y = y - H * (1 - f * f) - 34, r = (26 + 74 * ease_(g)) * (1 + 0.05 * Math.sin(t * 40)), a = t * 5; wbuf(1, () => { const cx = x * ART + WTX, cy = Y * ART + WTY, Q2 = r * ART; for (let i = 0; i < 8; i++) { const b = i * TAU / 8 - t * 1.4, l = Q2 * (1.35 + 0.35 * Math.sin(t * 22 + i * 2)), w = Q2 * 0.13; ppoly([cx - Math.sin(b) * w, cy + Math.cos(b) * w, cx + Math.cos(b) * l, cy + Math.sin(b) * l, cx + Math.sin(b) * w, cy - Math.cos(b) * w], i & 1 ? A[1] : B[1]); } const st = (k, c, s) => { const P = []; for (let i = 0; i < 10; i++) { const b = a + i * Math.PI / 5, q = Q2 * k * (i & 1 ? 0.5 : 1); P.push(cx + Math.cos(b) * q, cy + Math.sin(b) * q); } ppoly(P, c); }; st(1.12, '#2a1838'); st(1, A[2]); st(0.82, B[1]); st(0.6, '#fff3b8'); st(0.34, '#fff'); }); if (!f) { const u = (t * 2.4) % 1; X.globalAlpha = 0.9 * (1 - u); pel(x, y, R * (1 - u * 0.7), R * 0.6 * (1 - u * 0.7), null, u > 0.5 ? A[1] : B[1], 2); X.globalAlpha = 1; } else for (let i = -3; i <= 3; i++) prect(x + i * 24 - 2, Y - 150 - Math.abs(i) * 14, 4, 110, i & 1 ? A[1] : B[1]); } } });
+  later(t3, () => { slamFx(x, y, R, 'gold', { hv: 1 }); sfx('b_quake'); sfx('u3'); sfx('u_firework'); vfx(() => { for (const [i, C] of [[0, A], [1, B]]) { fxAdd({ k: 'spike', x, y, r: R * (1.05 - i * 0.3), T: 0.34 + i * 0.1, s: randi(0, 9), P: C }); later(i * 0.09, () => ringFx(x, y, R * (1.15 - i * 0.2), C[1], 0.5, 9)); } boomX(x, y - 20, 170); burst(x, y - 20, 26, [A[1], B[1], '#fff', '#ffe14d'], 620, 11, 0.8, 0, 900); }); eachNear(x, y, R, e => { hitEnemy(e, d * (dist(e, { x, y }) < 130 ? 1.25 : 1), dist(e, p) < dist(e, q) ? p : q, { a: Math.atan2(e.y - y, e.x - x), kb: 520, np: 1, ult: 1 }); }); hitProps(x, y, R * 0.8, p);
+    for (let i = 0; i < 10; i++) { const o = i & 1 ? q : p, a = i * TAU / 10; later(0.12, () => shoot(o, x, y - 22, a, 520, { d: o.s.atk * 3, sp: 'starb', r: 14, sc: 1.15, spin: 12, pierce: 4, life: 0.75, np: 1, tc: i & 1 ? [B[0], B[2]] : [A[0], A[2]] })); } });
+}
+// ---------- 基地的擂台:用衝刺把對方撞出去,先得三分的人戴皇冠 ----------
+function netBase() { const r = G.room, S = NET.sumo = { x: r.x + 1575, y: r.y + 1130, R: 150, s: [0, 0], st: 0, t: 1, w: -1 }; NET.cbT = 0; zone({ x: S.x, y: S.y, r: 0, T: 1e9, k: 'sumo', big: 220, up() { }, dr: drawSumo }); }
+const sumoIn = (S, p, m = 0) => pw((p.x - S.x) / (S.R + m), 2) + pw((p.y - S.y) / (S.R * 0.72 + m), 2) < 1;
+function sumoTick(dt) {
+  const S = NET.sumo, P = G.players; if (!S || G.scene !== 'base' || P.length < 2) return; S.t -= dt; const set = () => P.forEach((p, i) => { p.x = S.x + (i ? 62 : -62); p.y = S.y; p.face = i ? -1 : 1; p.kx = p.ky = p.dashT = p.air = p.walk = 0; p.thr = null; });
+  if (S.st === 0) { if (S.t <= 0 && P.every(p => sumoIn(S, p, -24) && !(p.air > 0))) { S.st = 1; S.t = 3; S.s = [0, 0]; for (const p of P) p.crown = 0; sfx('ok'); } }
+  else if (S.st === 1) { set(); const n = Math.ceil(S.t); if (n !== S.n) { S.n = n; if (n > 0) sfx('kstep'); } if (S.t <= 0) { S.st = 2; S.t = 30; sfx('kstart'); ringFx(S.x, S.y, S.R, '#ffe14d', 0.4, 6); } }
+  else if (S.st === 2) { const [a, b] = P, d = dist(a, b); if (d < 30) { const q = d > 1 ? angTo(a, b) : 0, m = (30 - d) / 2; moveEnt(b, Math.cos(q) * m, Math.sin(q) * m, b.r); moveEnt(a, -Math.cos(q) * m, -Math.sin(q) * m, a.r); }
+    const o = P.filter(p => !sumoIn(S, p, 6)), k = o.length === 1 ? 1 - o[0].i : o.length || S.t <= 0 ? -1 : null; if (k !== null) { if (k >= 0) { S.s[k]++; const l = o[0]; vfx(() => { burst(l.x, l.y - 10, 12, ['#fff6e0', '#dcc79c'], 260, 9, 0.5); ringFx(P[k].x, P[k].y - 24, 70, '#ffe14d', 0.35, 6); }); sfx('khit'); sfx('coin'); } S.w = k; S.st = k >= 0 && S.s[k] >= 3 ? 4 : 3; S.t = S.st === 4 ? 2.6 : 1.1; if (S.st === 4) { P[k].crown = 1; sfx('win'); pfx('confetti', P[k].x - 40, P[k].y); pfx('confetti', P[k].x + 40, P[k].y, 1, 0, 1); } } }
+  else if (S.st === 3) { if (S.t <= 0) { S.st = 1; S.t = 2; S.n = 0; } }
+  else if (S.t <= 0) { S.st = 0; S.t = 2.5; P.forEach((p, i) => { p.x = S.x + (i ? 40 : -40); p.y = S.y - S.R * 0.72 - 44; }); }
+}
+function drawSumo() {
+  const S = NET && NET.sumo; if (!S) return; const R = S.R, V = 0.72, n = 20, hot = S.st === 2; pel(S.x, S.y + 7, R + 22, (R + 22) * V, '#7a5230', OUT, 1); pel(S.x, S.y, R + 22, (R + 22) * V, '#c8925a', OUT, 1); pel(S.x, S.y, R + 4, (R + 4) * V, '#f2d9a0'); pel(S.x, S.y, R - 8, (R - 8) * V, '#e6c484'); for (let i = 0; i < n; i++) { const a = (i + 0.5) * TAU / n; pel(S.x + Math.cos(a) * (R + 5), S.y + Math.sin(a) * (R + 5) * V, 11, 7.5, i & 1 ? '#fff6e0' : hot && G.t * 8 % 2 < 1 ? '#ffe14d' : '#e8453a', OUT, 1); }
+  for (const s of [-1, 1]) prect(S.x + s * 40 - 4, S.y - 22, 8, 44, s < 0 ? NPC[0] : NPC[1], OUT);
+}
+function drawSumoTop() { // 比分和倒數
+  const S = NET && NET.sumo; if (!S || G.scene !== 'base') return; if (!S.st) { const me = ME(); if (me && Math.hypot(me.x - S.x, me.y - S.y) < 330) txt('擂台:兩個人都站上來,用衝刺把對方撞出去', S.x, S.y - S.R * 0.72 - 44, 19, '#ffe14d'); return; }
+  for (const i of [0, 1]) for (let j = 0; j < 3; j++) { const u = S.x + (i ? 1 : -1) * (62 + j * 38), v = S.y - S.R * 0.72 - 58; X.lineWidth = 3; X.strokeStyle = NPC[i]; rr(X, u - 16, v - 16, 32, 32, 16, 'rgba(38,28,54,.9)'); if (j < S.s[i]) ds(icon('star'), u, v, 0.44); }
+  if (S.st === 1 && S.t > 0) txt(String(Math.ceil(S.t)), S.x, S.y - 104, 64, '#ffe14d'); else if (S.st === 2 && S.t > 29.2) txt('開始!', S.x, S.y - 104, 48, '#6fe87a');
+}
+// ---------- 畫在場上的:名牌、表情、擊掌的手、皇冠 ----------
+function netLabels(vis) {
+  const me = ME(), q = MATE(); if (!q) return; drawSumoTop();
+  for (const p of G.players) { const h = isBig(p) ? 540 : 94, y = p.y - h - (p.air > 0 ? Math.sin((1 - p.air / p.airT) * Math.PI) * 120 : 0); if (!vis(p, 200)) continue; if (p.crown) ds(icon('crownx'), p.x, y + 8, 0.56);
+    if (p.hf > 0) ds(icon('e_five'), p.x, y - 16 + Math.sin(G.t0 * 12) * 5, 0.8); if (p.emo) { const e = p.emo, k = Math.min(1, (e.T - e.t) * 7, e.t * 6), b = (e.T - e.t) < 0.25 ? 1.15 : 1, u = p.x + 34, v = y - 26; X.lineWidth = 3; X.strokeStyle = OUT; const s = 31 * k * b; if (s > 4) { rr(X, u - s, v - s, s * 2, s * 2, 10, '#fff'); po(X, [u - s * 0.7, v + s - 2, u - s * 0.75, v + s + 13 * k, u - s * 0.15, v + s - 2], '#fff'); X.fillStyle = '#fff'; X.fillRect(u - s * 0.66, v + s - 5, s * 0.5, 5); ds(icon('e_' + e.k), u, v, 0.82 * k * b); } }
+    if (p === q && !p.down) { txt('隊友', p.x, y - (p.crown ? 26 : 0), 18, NPC[p.i]); if (p.hp < p.s.hp * 0.95 && !isBig(p)) { X.fillStyle = OUT; X.fillRect(p.x - 28, y + 11, 56, 9); X.fillStyle = p.hp < p.s.hp * 0.3 ? '#ff4a4a' : '#6fe87a'; X.fillRect(p.x - 26, y + 13, 52 * clamp(p.hp / p.s.hp, 0, 1), 5); } } }
+  if (q.down) { txt(me.mt === 'save' ? me.rvT > 0 ? '正在救……' : '按住「互動」救他' : '隊友倒地了!', q.x, q.y - 94, 20, '#ff6472'); } else if (me.mt) { const five = me.mt === 'five'; if (me.hf > 0) txt('等隊友也擊掌……', (me.x + q.x) / 2, q.y - 156, 18, '#ffe14d'); else bubble(q.x, q.y - (five && q.hf > 0 ? 148 : 128) - (q.emo ? 60 : 0), keyName(me).act, five ? '擊掌' : '把隊友丟出去', five ? '#ffe14d' : '#fff'); }
+}
+// ---------- 畫面上的:隊友狀態、方向、表情選單 ----------
+const MACT = { save: ['heal', '救隊友', '#6fe87a'], five: ['e_five', '擊掌', '#ffe14d'], throw: ['e_throw', '丟隊友', '#ffb53d'] };
+function netHUD() { netSolo(drawHUD); mateHUD(); }
+function mateHUD() {
+  const N = NET, q = MATE(), me = ME(); if (!q || !me) return; const HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS, x = 14, y = TOUCH ? 176 : H - 128, w = 236, h = 56, c = NPC[q.i], ur = G.run && ultOk(q), hp = clamp(q.hp / q.s.hp, 0, 1), face = heroSpr(q.h, 0, q.down ? 2 : 0), bk = Math.sin(G.t0 * 9) > 0;
+  hudC('mate', [sprId(face), Math.round(hp * 86), q.down, ur, G.run ? Math.round(q.ult / ultMax(q) * 43) : 0, isBig(q), q.down && bk].join(), x - 4, y - 4, w + 8, h + 8, () => { box(x, y, w, h, 'rgba(36,28,52,.88)', 12); X.lineWidth = 3; X.strokeStyle = c; rr(X, x + 5, y + 5, 46, 46, 8, q.down ? '#6a2438' : '#51466e'); X.save(); X.beginPath(); X.rect(x + 7, y + 7, 42, 42); X.clip(); ds(face, x + 28, y + 62, 0.72); X.restore(); if (q.down) { gauge(x + 60, y + 7, w - 70, 42, 0, '#ff3a4a'); txt('倒地了!快去救', x + 60 + (w - 70) / 2, y + 29, 20, bk ? '#ff6472' : '#fff'); } else { gauge(x + 60, y + 7, w - 70, G.run ? 24 : 42, hp, hp < 0.3 ? '#ff3a4a' : '#ff5a62'); if (G.run) gauge(x + 60, y + 34, w - 70, 15, 1 - clamp(q.ult / ultMax(q), 0, 1), ur ? '#e0a020' : '#7a48c8'); } });
+  if (q.emo) { const k = Math.min(1, (q.emo.T - q.emo.t) * 7, q.emo.t * 6); ds(icon('e_' + q.emo.k), x + 28, y + 28, 0.8 * k); }
+  if (!G.ui) { mateArrow(q, W, H, c); for (const z of G.zones) if (z.k === 'flag' && z.by === q) edgeArrow(z, c, W, H); }
+  if (me.down && !G.ui) { txt('你倒下了!隊友可以救你', W / 2, H * 0.3, 34, '#ff6472'); if (me.rev > 0) gauge(W / 2 - 130, H * 0.3 + 30, 260, 24, me.rev, '#6fe87a'); }
+  if (G.run && !G.ui && comboOk(me)) { const u = (G.t0 * 1.6) % 1, T = TOUCH ? touchPad(W, H).ult : null; if (T) for (const [i, v] of [[0, u], [1, (u + 0.5) % 1]]) { X.globalAlpha = 1 - v; X.lineWidth = 6; X.strokeStyle = NPC[i]; X.beginPath(); X.arc(T[0], T[1], T[2] + 6 + v * 26, 0, TAU); X.stroke(); } X.globalAlpha = 1; X.lineWidth = 3; X.strokeStyle = OUT; txt(TOUCH ? '快放大招!一起合體' : '快按 Q!一起合體', W / 2, H * 0.24, 36, bk ? '#ffe14d' : '#fff'); }
+  if (N.wait > 0.8 && G.ui !== 'netwait') { box(W / 2 - 120, 60, 240, 44, 'rgba(36,28,52,.92)', 14); txt('等隊友連線中……', W / 2, 83, 22, '#ffe14d'); }
+  if (G.ui || G.run && G.run.over) { N.wh = 0; return; } const bx = x + w + 14 + 28, by = y + 28; padBtn(bx, by, 28, icon('e_smile'), TOUCH ? '' : 'H', 0, 1, N.wh ? '#fff' : '#ffe14d'); const tap = (bx, by, r, k) => { if (TOUCH) TBTN.push({ x: bx, y: by, r, k }); return pressed[k] || !TOUCH && mouse.click && Math.hypot(mouse.fx * W - bx, mouse.fy * H - by) < r + 5; };
+  if (tap(bx, by, 28, 'NWh') || pressed.KeyH) { N.wh = N.wh ? 0 : 1; sfx('ui'); N.whT = G.t0; return; } if (!N.wh) return; if (G.t0 - N.whT > 9) { N.wh = 0; return; }
+  const x0 = bx + 28 + 24, y0 = TOUCH ? y - 6 : y - 128, S = 86; box(x0, y0, S * 4 + 12, S * 2 + 30, 'rgba(28,20,40,.9)', 14); WHL.forEach(([k, lab, cd, full], i) => { const u = x0 + 6 + S * (i % 4 + 0.5), v = y0 + 6 + S / 2 + (i > 3 ? S + 10 : 0) - (lab ? 6 : 0), left = cd ? Math.max(0, me[cd] || 0) : 0, bad = k === 'meal' && !G.run; X.globalAlpha = bad ? 0.35 : 1; padBtn(u, v, 32, icon(k === 'meal' ? 'food' : k === 'join' ? 'e_go' : 'e_' + k), lab || '', left, full || 1, lab ? '#6fd6ff' : '#ffe14d'); X.globalAlpha = 1; if (tap(u, v, 32, 'NE' + i)) { N.wh = 0; if (bad) toast('出發之後才能丟補包', '#ffe14d'); else if (left > 0) toast('還要等一下', '#ffb53d'); else if (k === 'join' && dist(me, q) < 150) toast('隊友就在旁邊', '#6fe87a'); else if (G.t0 - (N.emT || 0) > 0.5) { N.emT = G.t0; if (lab) netSay(k); else netSay('emo', k); } } });
+}
+function mateArrow(q, W, H, c) { // 隊友不在畫面裡:邊邊出現他的頭像和方向
+  const z = G.cam.z / hudScale(), x = W / 2 + (q.x - G.cam.x) * z, y = H / 2 + (q.y - 30 - G.cam.y) * z; if (x > 10 && x < W - 10 && y > 10 && y < H + 10) return; const px = clamp(x, 62, W - 62), py = clamp(y, px < 390 ? 292 : px > W - 340 ? 236 : 128, H - 84), a = Math.atan2(y - py, x - px), bk = q.down && Math.sin(G.t0 * 9) > 0; ds(uiArrow(bk ? '#ff4a5a' : c), px + Math.cos(a) * 42, py + Math.sin(a) * 42, 0.9, 0.9, a + Math.PI / 2 || 0.001);
+  X.lineWidth = 4; X.strokeStyle = bk ? '#ff4a5a' : c; rr(X, px - 27, py - 27, 54, 54, 27, q.down ? '#6a2438' : '#51466e'); X.save(); X.beginPath(); X.arc(px, py, 24, 0, TAU); X.clip(); ds(heroSpr(q.h, 0, q.down ? 2 : 0), px, py + 36, 0.74); X.restore(); if (q.emo) ds(icon('e_' + q.emo.k), px, py, 0.8); X.strokeStyle = OUT; X.lineWidth = 3;
+}

@@ -76,5 +76,5 @@ P.net = () => {
 function netLost() { if (NET) { NET.lost = 1; NET.wait = 99; } }
 function netBye() { const N = NET; if (!N) return; const L = N.link; N.link = null; if (L) { L.on = {}; L.say({ k: 'bye' }); setTimeout(() => L.close(), 400); } }
 P.netwait = () => { // 隊友沒有回應
-  const N = NET; if (!N || !N.lost && N.wait < 1) { G.ui = null; resetUI(); return; } dim(0.5); panel(310, 190, 660, 330, N.lost ? '斷線了' : '等隊友'); txt(N.lost ? '和隊友的連線斷了' : N.away ? '隊友切到別的畫面了' : '收不到隊友的消息', 640, 268, 30, '#ffe14d'); txt(N.lost ? '進度都有存,可以自己繼續玩' : '隊友回來就會自動繼續', 640, 316, 23); btn('solo', 350, 370, 280, 84, '自己繼續玩', () => { netBye(); netEnd(true); if (G.ui === 'netwait') { G.ui = null; resetUI(); } }, { c: '#4caf50', size: 27 }); btn('quit', 650, 370, 280, 84, '回標題', () => toTitle(), { c: '#51466e', size: 27 });
+  const N = NET; if (!N || !N.lost && N.wait < 1) { G.ui = null; resetUI(); return; } dim(0.5); panel(310, 190, 660, 330, N.lost ? '斷線了' : '等隊友'); txt(N.lost ? '和隊友的連線斷了' : N.away ? '隊友切到別的畫面了' : '收不到隊友的消息', 640, 268, 30, '#ffe14d'); txt(N.lost ? '進度都有存,可以自己繼續玩' : '隊友回來就會自動繼續', 640, 316, 23); btn('solo', 350, 370, 280, 84, '自己繼續玩', () => { NET.bye = 'solo'; }, { c: '#4caf50', size: 27 }); btn('quit', 650, 370, 280, 84, '回標題', () => toTitle(), { c: '#51466e', size: 27 });
 };

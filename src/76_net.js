@@ -22,15 +22,15 @@ function netWrap() {
   set({ part, burst, fxAdd, num, dnum, sfx, ply, spr, needFx, music, dieSnd, resize, tinted, hitFx, blast, boomX, boltFx, poofFx, puffFx, powerUp, craterAt, wetAt, tailEnd, gSpike, gFling, gAsm, gNuke, gBolt, trlTick, gFlyTick }, (k, f) => netPut(k, nvis(f)));
   set({ slamFx }, (k, f) => netPut(k, function (x, y, r, c, o) { if (NSIM && o && o.hv) hitstop(r > 170 ? 0.07 : 0.045, r > 170 ? 0.05 : 0.03); return vfx(() => f(x, y, r, c, o)); })); set({ hitstop }, (k, f) => netPut(k, function (t, z) { if (NSIM) f(t, z); })); // 頓一下會讓整個世界變慢,兩邊要一起頓
   set({ pfx }, (k, f) => netPut(k, function (key, x, y, sc, T, fl) { if (!NSIM) return f(key, x, y, sc, T, fl); if (key === 'slamL') { slamFx(x, y, 190 * (sc || 1), 'gold', { hv: 1 }); return true; } vfx(() => f(key, x, y, sc, T, fl) || burst(x, y - 16, 8, ['#fff', '#ffe98a', '#bfeaff'], 220, 8, 0.4)); return true; })); // 特效圖還沒準備好的手機,也要當成有放
-  set({ hitEnemy, kill, fire, castUlt, startRevive, reviveP, goDown, takeSkill, updateGiant }, (k, f) => netPut(k, nctx(f, { hitEnemy: 2, kill: 1 }[k] || 0)));
+  set({ hitEnemy, kill, fire, startRevive, reviveP, goDown, takeSkill, updateGiant }, (k, f) => netPut(k, nctx(f, { hitEnemy: 2, kill: 1 }[k] || 0)));
   set({ recalc }, (k, f) => netPut(k, noff(nctx(f, 0)))); set({ collect }, (k, f) => netPut(k, nctx(f, 1))); set({ placePlayers }, (k, f) => netPut(k, noff(f)));
   set({ hurt }, (k, f) => netPut(k, function (p) { const h = G.hit, c = NET.c; netCx(p.i); try { return f.apply(this, arguments); } finally { netCx(c); if (p.i !== NET.me) G.hit = h; } }));
   set({ toast, banner }, (k, f) => netPut(k, function () { if (!NSIM || NET.pl < 0 || NET.pl === NET.me) return f.apply(this, arguments); })); // 隊友自己的提示不要跳在我這裡
-  set({ leash }, k => netPut(k, () => { })); set({ updateCam }, (k, f) => netPut(k, nvis(dt => netSolo(() => f(dt)))));
+  set({ leash }, k => netPut(k, () => { })); set({ updateCam }, (k, f) => netPut(k, nvis(dt => netSolo(() => { const p = G.players[0], q = MATE1; if (p && p.down && q && !q.down) G.players[0] = q; try { f(dt); } finally { G.players[0] = p; } })))); set({ castUlt }, (k, f) => netPut(k, nctx(p => { const r = f(p); if (r) netUlt(p); return r; }, 0)));
   set({ addItem }, (k, f) => netPut(k, function (it) { const r = f(it); if (NSIM && !NET.own) { const c = NET.c; netCx(1 - c); try { f(JSON.parse(JSON.stringify(it))); } finally { netCx(c); } } return r; })); // 撿到的裝備兩個人都有一份
   set({ openUI }, (k, f) => netPut(k, function (n, a) { if (!NSIM) return f(n, a); if (n === 'merchant') stockMerchant(a.o); if (n === 'result' || n === 'levelup' || NET.c === NET.me) NET.uiq.push([n, a]); }));
-  set({ startRun, startTower, startDay }, (k, f) => netPut(k, function (...a) { if (!NSIM) return netAsk(k, a); NET.uiq.push([null]); return f(...a); })); set({ enterBase }, (k, f) => netPut(k, function () { if (!NSIM) return netSay('home'); NET.uiq.push([null]); return f(); }));
-  set({ toTitle }, (k, f) => netPut(k, function () { netBye(); netEnd('title'); return toTitle(); })); set({ endRun }, (k, f) => netPut(k, function (w) { return NSIM ? f(w) : netSay('quit'); })); set({ travelTo }, (k, f) => netPut(k, function (r) { return NSIM ? f(r) : netSay('tp', r.id); })); set({ setHard }, (k, f) => netPut(k, function (v) { return NSIM ? f(v) : netSay('hard', v); }));
+  set({ startRun, startTower, startDay }, (k, f) => netPut(k, function (...a) { if (!NSIM) return netAsk(k, a); NET.uiq.push([null]); return f(...a); })); set({ enterBase }, (k, f) => netPut(k, function () { if (!NSIM) return netSay('home'); NET.uiq.push([null]); f(); netBase(); }));
+  set({ toTitle }, (k, f) => netPut(k, function () { NET.bye = 'title'; })); set({ endRun }, (k, f) => netPut(k, function (w) { return NSIM ? f(w) : netSay('quit'); })); set({ travelTo }, (k, f) => netPut(k, function (r) { return NSIM ? f(r) : netSay('tp', r.id); })); set({ setHard }, (k, f) => netPut(k, function (v) { return NSIM ? f(v) : netSay('hard', v); }));
 }
 // 函式宣告可以直接換掉;名字固定寫在這裡,不用 eval
 function netPut(k, f) {
@@ -46,11 +46,13 @@ function netPut(k, f) {
 }
 function netUnwrap() { for (const k in NWRAP) { netPut(k, NWRAP[k]); delete NWRAP[k]; } }
 // 畫自己的畫面時,暫時當成只有自己一個人(狀態列、按鈕、選單、鏡頭都用單人的樣子)
+let MATE1 = null;
 function netSolo(fn) {
-  const P = G.players, p = P[NET.me], R = G.run, r = G.room; if (!p) return fn(); const i = p.i, pd = R && R.pend; G.players = [p]; if (R) R.pend = p.pd || 0;
+  const P = G.players, p = P[NET.me], R = G.run; MATE1 = P[1 - NET.me]; const r = G.room; if (!p) return fn(); const i = p.i, pd = R && R.pend; G.players = [p]; if (R) R.pend = p.pd || 0;
   if (G.scene === 'run' && r && r.state !== 'active' && G.map) { const q = G.map.rooms.find(q => q.seen && inRoom(q, p)); if (q) G.room = q; }
   try { return fn(); } finally { if (G.players.length === 1 && G.players[0] === p) G.players = P; if (R) R.pend = pd; if (G.room !== r && G.run === R) G.room = r; p.i = i; }
 }
+function netTrim(o) { let n = 0, f = -1; for (let i = 0; i < G.zones.length; i++) if (!G.zones[i].vis === !o.vis && G.zones[i].k !== 'sumo') { n++; if (f < 0) f = i; } if (n > 70) G.zones.splice(f, 1); } // 太多就丟掉最舊的;只看畫面的和遊戲用的分開數,不然兩支手機會丟掉不一樣的
 // ---------- 開始和結束 ----------
 const netOpt = o => ({ atk: o.atk === 'manual' ? 'manual' : 'auto', skill: o.skill === 'auto' ? 'auto' : 'manual', hard: HARD[o.hard] ? o.hard : 'normal', shake: true, labels: true, sm: false });
 const netSave = (s, own) => { const c = cleanSave(JSON.parse(JSON.stringify(s))); c.coop = false; c.shop = own ? s.shop : null; return c; }; // 兩邊都用整理過的存檔算,欄位才會一樣
@@ -88,7 +90,7 @@ function netStep(dt) {
   N.T++; if (NET !== N) return; if (T % 30 === 0) { const h = netHash(); N.hs[0].set(T, h); netCheck(T); }
 }
 function netHash() { let h = NET.seed ^ NET.rn; const v = x => { h = Math.imul(h ^ (x * 64 | 0), 16777619); }; for (const p of G.players) { v(p.x); v(p.y); v(p.hp); v(p.ult * 9); } for (const e of G.en) { v(e.x); v(e.y); v(e.hp); } v(G.shots.length); v(G.picks.length); v(G.run ? G.run.kills : 0); return h >>> 0; }
-function netTurn(p, dt) { const N = NET; if (!p) { N.pl = -1; netCx(0); return; } netCx(p.i); N.pl = p.i; netMove(p, dt); updatePlayer(p, dt); N.pl = -1; }
+function netTurn(p, dt) { const N = NET; if (!p) { N.pl = -1; netCx(0); netTick(dt); return; } netCx(p.i); N.pl = p.i; netMove(p, dt); updatePlayer(p, dt); N.pl = -1; }
 // ---------- 自己的按鍵 ----------
 function netLocal() { // 這一格我按了什麼
   const N = NET, p = ME(), I = { b: 0, x: 0, y: 0, u: 0, v: 0, n: N.cq.length }; if (G.ui || cmdOn || document.hidden || N.ask) { I.b = 1 << 25 | (G.ui ? 1 << 27 : 0); N.pp = {}; N.can = 0; return I; }
@@ -102,7 +104,7 @@ const netReady = () => { const N = NET, o = 1 - N.me, I = N.inp[o][N.T % NBUF], 
 // 說一件事(選技能、買東西、出發……):排在下一個還沒送出的按鍵後面,兩邊會在同一格做
 function netSay(f, a) { const N = NET; if (!N || N.cq.length > 65000) return; N.cq.push(1); N.cmd[N.me].push([f, a]); if (N.link) N.link.say({ k: 'c', i: N.cq.length - 1, f, a }); }
 function netFrame(raw) { // 每一幀:看時間到了幾格,就算幾格
-  const N = NET; for (const k in pressed) N.pp[k] = 1; const now = performance.now() / 1000; let ahead = 0; if (N.rt) { ahead = N.T - (N.rT + (Math.min(now - N.rt, 0.3) + N.rtt / 2) * N.hz); } const dt = 1 / N.hz; N.acc = Math.min(N.acc + raw * (1 - clamp(ahead * 0.02, -0.03, 0.1)), dt * 5); let n = 0;
+  const N = NET; if (N.bye) { const b = N.bye; netBye(); netEnd(b); if (b === 'title') toTitle(); return; } for (const k in pressed) N.pp[k] = 1; const now = performance.now() / 1000; let ahead = 0; if (N.rt) { ahead = N.T - (N.rT + (Math.min(now - N.rt, 0.3) + N.rtt / 2) * N.hz); } const dt = 1 / N.hz; N.acc = Math.min(N.acc + raw * (1 - clamp(ahead * 0.02, -0.03, 0.1)), dt * 5); let n = 0;
   while (N.acc >= dt * 0.999 && n < 5 && NET === N) { netMake(); if (!netReady()) { N.acc = Math.min(N.acc, dt * 1.5); break; } netStep(dt); N.acc -= dt; n++; }
   if (NET !== N) return; if (!N.lost) N.wait = n ? 0 : N.wait + (N.acc >= dt * 0.999 ? raw : 0); if (N.link) N.link.tick(now); if (N.wait > (N.away ? 1.5 : 5) && G.ui !== 'netwait') { ui.stack = []; openUI('netwait'); }
   const d = clamp(Math.ceil((N.rtt / 2 + (N.jit || 0) * 1.6) * N.hz + 0.6), 2, 12); if (d > N.D) { N.D++; N.dt = 0; } else if (d < N.D && (N.dt = (N.dt || 0) + raw) > 3) { N.D--; N.dt = 0; } netUITick(raw); // 按鍵晚幾格生效:網路快就少等,慢就多等
