@@ -50,7 +50,7 @@ function treeDmg(e, d, p, o, big) { // 打中時的加成
 function treeHit(e, d, p, o, cr, d0) {
   const g = G.t; let l; if (o.kb) e.kp = p; if (e.ch && e.ch.T > g && !o.ch) e.ch.q += d;
   if (inTree()) {
-    if (d && (l = treeLv('tburn'))) { e.burn = Math.max(e.burn || 0, d * 0.06 * l); e.burnT = 2.5; e.dotP = p; } if ((l = treeLv('tfrz'))) { e.slowT = Math.max(e.slowT || 0, 1.6); if (!e.boss && chance(l * 0.05)) freeze(e, 1); }
+    if (d && (l = treeLv('tburn'))) { e.burn = Math.max(e.burn || 0, d * 0.06 * l * (1 + p.s.dot / 100)); e.burnT = 2.5; e.dotP = p; } if ((l = treeLv('tfrz'))) { e.slowT = Math.max(e.slowT || 0, 1.6); if (!e.boss && chance(l * 0.05)) freeze(e, 1); }
     if ((l = treeLv('tshock')) && !e.boss && !e.still && chance(l * 0.06)) e.stunT = Math.max(e.stunT || 0, 0.7); if ((l = treeLv('tslow'))) e.slowT = Math.max(e.slowT || 0, 1 + l * 0.6);
     if (treeLv('tpen')) foeT(e, 'tpT', 4); if (treeLv('tduel')) foeT(e, 'wkT', 4); if ((l = treeLv('tlife'))) p.lsP = Math.min((p.lsP || 0) + Math.min(d * 0.002 * l, p.s.hp * 0.005), p.s.hp * 0.03);
   }
