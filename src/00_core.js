@@ -12,7 +12,7 @@ const d2 = (a, b) => pw(a.x - b.x, 2) + pw(a.y - b.y, 2);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const fmt = n => { n = Math.round(n); return n >= 1e8 ? (n / 1e8).toFixed(1) + '億' : n >= 1e5 ? (n / 1e4).toFixed(1) + '萬' : String(n); };
+const fmt = n => { n = Math.round(n); return n >= 1e8 ? (Math.floor(n / 1e7) / 10).toFixed(1) + '億' : n >= 1e5 ? (Math.floor(n / 1e3) / 10).toFixed(1) + '萬' : String(n); }; // 直接去掉尾數:差一點才買得起時,不能看起來剛好夠
 const mmss = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 function weighted(list, w) {
   let s = 0; for (const x of list) s += w(x);
