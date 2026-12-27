@@ -215,6 +215,9 @@ function gLeap(p, dt) { // 整座山砸下來:蹲下、跳到畫面外、砸在�
 // ---------- 操作 ----------
 const gSk = p => GIANTS[GHERO[p.h]].sk, gHas = k => gLv(k) > 0, gShape = k => GSK[k] === GSK.g_rocks && gLv(k) > 4 ? Object.assign({}, GSK[k], { as: [-0.48, -0.24, 0, 0.24, 0.48] }) : GSK[k];
 const gBusy = p => { const s = p.gs; return s.jp >= 0 || s.st >= 0 && s.st < 0.42 || s.rk >= 0 && s.rk < 0.5 || s.sw >= 0 && s.sw < (s.sb ? 0.76 : 0.46); };
+// 踩和掃真的打得到的地方:踩的中心在大腳下面;手貼著地面掃,正後面掃不到
+const gIn = (k, dx, dy, r = 0) => k === 'g_stomp' ? Math.hypot(dx - 62, dy * 1.2) < GSK[k].c + r : dy >= -110 && Math.hypot(dx, dy * 1.2) < GSK[k].c + r;
+const gArea = (p, k) => { const L = [], R = GSK[k].c, o = k === 'g_stomp' ? 62 : 0; for (let i = 0; i < 48; i++) { const a = i * TAU / 48, y = Math.sin(a) * R / 1.2; L.push(p.x + o + Math.cos(a) * R, p.y + (o ? y : Math.max(-110, y))); } return L; };
 function gDo(p, k, A) { // 放一招
   const s = p.gs, l = gLv(k); if (!l || p.gcd[k] > 0) return false; if (gBusy(p)) { s.q = { k, A, t: G.t + 0.7 }; return true; } s.at = -1; s.q = null; p.gcd[k] = gCdOf(p, k); s.wait = G.t + 0.7;
   if (k === 'g_stomp') { s.st = 0; s.sm = 1; } else if (k === 'g_sweep') { s.sw = 0; s.lean = 0; s.sb = l > 4; s.si = Math.cos(A.a) > 0 ? 1 : 0; gHit('arm'); } else if (k === 'g_rocks') { s.rk = 0; s.ra = A.a; gHit('arm'); } else { s.jp = 0; [s.jx, s.jy] = gClear(p, A.x, A.y); s.x0 = p.x; s.y0 = p.y; } return true;
@@ -223,7 +226,7 @@ function gInput(p, K, dt, fight) {
   for (const k in p.gcd) if (p.gcd[k] > 0) p.gcd[k] -= dt; const s = p.gs, solo = G.players.length === 1, man = manSkill(), begin = (k, ks) => { if (anyPressed(ks)) p.hold = { k, ks, m: solo && G.t - (G.mUse || -9) < 2, x: mouse.fx, y: mouse.fy }; };
   if (solo && mouse.down) G.mUse = G.t; if (s.q && !gBusy(p)) { const q = s.q; s.q = null; if (q.t > G.t) gDo(p, q.k, q.A); }
   if (man) gSk(p).forEach((k, i) => { if (gHas(k)) begin(k, K.sk[i]); else if (anyPressed(K.sk[i])) { sfx('no'); toast('「' + GNODE[k].n + '」還沒學會,到基地的技能樹解鎖', '#ff8a8a', 2); } });
-  if ((!man || p.botSk) && fight && !gBusy(p) && G.t > s.wait) for (const k of ['g_drop', 'g_rocks', 'g_stomp', 'g_sweep']) { if (!gHas(k) || p.gcd[k] > 0) continue; const S = GSK[k], e = nearestEnemy(p.x, p.y, (S.c || S.R) * 0.85); if (!e) continue; const T = S.R ? dense(p, S.R) : e; gDo(p, k, { x: T.x, y: T.y, a: Math.atan2(T.y - p.y, T.x - p.x) }); break; }
+  if ((!man || p.botSk) && fight && !gBusy(p) && G.t > s.wait) for (const k of ['g_drop', 'g_rocks', 'g_stomp', 'g_sweep']) { if (!gHas(k) || p.gcd[k] > 0) continue; const S = GSK[k], e = S.c ? G.en.find(e => !e.dead && !e.under && gIn(k, e.x - p.x, e.y - p.y, -10)) : nearestEnemy(p.x, p.y, S.R * 0.85); if (!e) continue; const T = S.R ? dense(p, S.R) : e; gDo(p, k, { x: T.x, y: T.y, a: Math.atan2(T.y - p.y, T.x - p.x) }); break; }
   begin('ult', K.ult); const H = p.hold; if (!H) return; if (solo && Math.hypot(mouse.fx - H.x, mouse.fy - H.y) > 0.012) H.m = true;
   if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; } if (anyKey(H.ks)) return; p.hold = null;
   if (H.k === 'ult') { if (s.ask > G.t) gOut(p); else { s.ask = G.t + 1.8; toast('再按一次就變回人', '#ffe14d', 1.6); sfx('ui'); } return; }
