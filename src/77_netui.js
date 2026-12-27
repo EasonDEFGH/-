@@ -22,13 +22,14 @@ function netHook(L) {
   NU.link = L; L.on = {
     open() { NU.st = 'room'; NU.t = 0; NU.busy = 0; camOff(); if (NU.rel) { NU.rel.close(); NU.rel = null; } L.say({ k: 'hi', v: BUILD, sv: netMine(), opt: netOpt(OPT) }); sfx('win'); },
     msg(m) { if (NU.link !== L || NET) return; if (m.k === 'ver') netFail('ver'); else if (m.k === 'full') netFail('full'); else if (m.k === 'lob' && Array.isArray(m.P)) { NU.lob = { P: m.P.filter(h => HEROES[h]).slice(0, NMAX), me: m.me | 0, run: m.run ? 1 : 0 }; } else if (m.k === 'go' && m.g && Number.isInteger(m.i) && m.i >= 0 && m.i < NMAX && Array.isArray(m.g.L)) netBegin(m.i, m.g, L, m.h | 0); },
-    lost() { if (NU.link !== L || NET) return; if (NU.st === 'room') netFail('gone'); else if (NU.off && NU.tries++ < 8) netReply().catch(() => netFail('bad')); else netFail('net'); }, // 等太久,對方還沒收到回覆:重做一份
+    lost() { if (NU.link !== L || NET) return; if (NU.st === 'room') { const q = NU.lob; if (q && q.run && q.me > 2 && /^\d{6}$/.test(NU.no)) netFind(roomNext(NU.no)); /* 他們還在打,換下一個人帶頭:去找新的房號 */ else netFail('gone'); } else if (NU.off && NU.tries++ < 8) netReply().catch(() => netFail('bad')); else netFail('net'); }, // 等太久,對方還沒收到回覆:重做一份
   };
 }
 function netBegin(me, g, L, hub) { const mine = NU.mine; NU.link = null; nuClear('menu'); try { netStart(me, g, mine); } catch (e) { console.error(e); if (NET) netEnd(false); L.close(); netFail('bad'); return; } netPlug(hub, L); NET.hub = hub; for (const j of g.L) if (j !== me && j !== hub && (g.T || j < me)) netMesh(j); }
 // ---------- 開房間的人 ----------
 let ROOM = null; // { no 房號, rel 轉接站, qs QR 碼, G 來敲門的人:{ id, u, src, c, L 線路, hi 存檔, h 角色, t } }
-function roomOpen() { const no = String(netRnd6()); ROOM = { no, rel: null, qs: qrMake(netURL(no)), G: [], id: 0, used: new Set() }; if (relCan()) { ROOM.rel = new NetRelay(no, 'h'); ROOM.rel.on = roomGuest; } } // QR 碼只放房號,格子大比較好掃
+const roomNext = no => String(100000 + (+no * 7 + 346789) % 900000); // 帶頭的人離開後,下一個人開的房號:大家都算得出來,斷線的人才找得到路回來
+function roomOpen(no = String(netRnd6())) { ROOM = { no, rel: null, qs: qrMake(netURL(no)), G: [], id: 0, used: new Set() }; if (relCan()) { ROOM.rel = new NetRelay(no, 'h'); ROOM.rel.on = roomGuest; } } // QR 碼只放房號,格子大比較好掃
 function roomClose() { const R = ROOM; ROOM = null; if (!R) return; if (R.rel) R.rel.close(); for (const g of R.G) g.L.close(); if (R.tw) R.tw.close(); }
 const roomIn = () => ROOM ? ROOM.G.filter(g => g.hi) : [];
 function roomKnock(L, u, src) { // 有人來敲門
@@ -48,7 +49,7 @@ function roomStart() { // 人到齊了,開始
   nuClear('menu'); try { netStart(0, g, my); } catch (e) { console.error(e); if (NET) netEnd(false); for (const q of I) q.L.close(); netFail('bad'); return; } I.forEach((q, i) => netPlug(i + 1, q.L)); NET.hub = 0;
 }
 function roomTick(raw) { // 連線之後:帶頭的人讓房間一直開著,在基地的時候放人進來
-  const N = NET, R = ROOM; if (!netBoss()) return; if (!R) { if (N.T > 90) roomOpen(); return; } if (R.rel && R.rel.taken) { roomClose(); return; } if (R.rel && R.rel.up && N.no !== R.no) { N.no = R.no; netTell({ k: 'room', no: R.no }); }
+  const N = NET, R = ROOM; if (!netBoss()) return; if (!R) { if (N.T > 90) roomOpen(N.no && !N.nk ? roomNext(N.no) : undefined); return; } if (R.rel && R.rel.taken) { N.nk = 1; roomClose(); return; } if (R.rel && R.rel.up && N.no !== R.no) { N.no = R.no; netTell({ k: 'room', no: R.no }); }
   const run = G.scene !== 'base'; if (R.run !== run) { R.run = run; roomShow(); } for (const g of R.G) { if ((g.t += raw) > 20) { g.L.close(); R.G = R.G.filter(q => q !== g); return; } if (!g.hi || g.q) continue; if (run || N.ask) { if (!g.b) { g.b = 1; toast(HEROES[g.h].n + ' 想加入,回基地就會進來', '#6fd6ff', 4); } continue; } const u = R.G.filter(q => q.q).map(q => q.i), i = [0, 1, 2, 3].find(i => !N.L.includes(i) && !u.includes(i)); if (i === undefined) continue; g.q = 1; g.i = i; netSay('add', { i, u: g.id, s: VRND() * 4294967296 | 0, sv: g.hi.sv, opt: g.hi.opt }); }
 }
 function netWelcome(a, T, P, S) { // 新的人進來了:把現在的樣子全部交給他。S 是空的:這次沒進來,等下一次
@@ -129,8 +130,8 @@ P.net = () => {
     const L = NU.lob, dot = '…'.repeat(1 + (NU.t * 2 | 0) % 3), run = L && L.run, s = run ? '他們正在打關卡,一回基地你就會進去' : L ? '等開房間的人按「開始」' + dot : '準備中' + dot; txt(L ? '進到房間了!現在有 ' + L.P.length + ' 個人' : '連上了!', 640, 150, 36, '#6fe87a'); netRow(L ? L.P : [SV.p[0]], L ? L.me : 0, 640 - 380, 210, 760, 220); txt(s, 640, 480, fitS(s, 30, W - 80), '#ffe14d'); btn('back', 500, 560, 280, 80, '離開房間', back, { c: '#c0455a', size: 26 }); return;
   }
   if (st === 'wait' || st === 'send' || st === 'find') {
-    const dot = '…'.repeat(1 + (NU.t * 2 | 0) % 3); if (st === 'find') txt('正在找房間 ' + noFmt(NU.no) + dot, 640, 330, 40, '#ffe14d'); else txt('正在連線' + dot, 640, 330, 40, '#ffe14d'); btn('back', 500, 440, 280, 72, '取消', back, { c: '#51466e', size: 26 });
-    if (st === 'wait' && NU.t > 15) netFail('net'); else if (st === 'send' && NU.t > 6) { NU.st = 'reply'; NU.t = 0; } else if (st === 'find' && NU.rel && (NU.t > 15 || NU.rel.gone > 1)) netFail(NU.rel.up ? 'room' : 'relay'); return;
+    const dot = '…'.repeat(1 + (NU.t * 2 | 0) % 3); if (st === 'find') { txt('正在找房間 ' + noFmt(NU.no) + dot, 640, 300, 40, '#ffe14d'); if (NU.t > 7) { txt('還沒找到,再等一下……', 640, 356, 24, '#fff'); txt('開房間的人要停在遊戲畫面上,房號也要對', 640, 392, 22, '#cfc6e6'); } } else txt('正在連線' + dot, 640, 330, 40, '#ffe14d'); btn('back', 500, 440, 280, 72, '取消', back, { c: '#51466e', size: 26 });
+    if (st === 'wait' && NU.t > 15) netFail('net'); else if (st === 'send' && NU.t > 6) { NU.st = 'reply'; NU.t = 0; } else if (st === 'find' && NU.rel && NU.t > (NU.rel.up ? 45 : 15)) netFail(NU.rel.up ? 'room' : 'relay'); return;
   }
   const lx = x0 + 28, rx = lx + S + 26, rw = x0 + W - 26 - rx;
   if (st === 'host') {
@@ -163,5 +164,5 @@ P.netroom = () => { // 連線之後:再找人加入
 function netBye() { const N = NET; if (!N) return; netTell({ k: 'bye', p: N.me }); for (const K of N.K) if (K) { K.on = {}; K.byed = 1; setTimeout(() => K.close(), 400); } }
 P.netwait = () => { // 隊友沒有回應
   const N = NET; if (!N || !N.lost && N.wait < 1) { G.ui = null; resetUI(); return; } const W = netWho(), many = N.L.length > 2 && !N.lost && W.length < N.L.length - 1, nm = many || N.L.length > 2 && !N.lost ? W.map(i => HEROES[N.sv[i].p[0]].n).join('、') : '隊友', re = N.lost && N.L.length > 2 && N.no && relCan(); dim(0.5); panel(310, 190, 660, 330, N.lost ? '斷線了' : '等隊友'); const s = N.lost ? '和隊友的連線斷了' : nm + (W.some(i => N.away[i]) ? '切到別的畫面了' : '沒有回應'); txt(s, 640, 268, fitS(s, 30, 610), '#ffe14d'); txt(N.lost ? '進度都有存,可以自己繼續玩' : (many ? '他' : '隊友') + '回來就會自動繼續', 640, 316, 23);
-  btn('solo', 350, 370, 280, 84, many ? '不等了,繼續玩' : '自己繼續玩', () => { if (many) { netDrop(W); G.ui = null; resetUI(); N.wait = 1.1; } else NET.bye = 'solo'; }, { c: '#4caf50', size: 27 }); btn('quit', 650, 370, 280, 84, re ? '重新加入' : '回標題', () => { if (re) N.re = N.no; toTitle(); }, { c: re ? '#3a7bd0' : '#51466e', size: 27 });
+  btn('solo', 350, 370, 280, 84, many ? '不等了,繼續玩' : '自己繼續玩', () => { if (many) { netDrop(W); G.ui = null; resetUI(); N.wait = 1.1; } else NET.bye = 'solo'; }, { c: '#4caf50', size: 27 }); btn('quit', 650, 370, 280, 84, re ? '重新加入' : '回標題', () => { if (re) N.re = netBoss() ? roomNext(N.no) : N.no; toTitle(); }, { c: re ? '#3a7bd0' : '#51466e', size: 27 });
 };

@@ -12,6 +12,6 @@ class NetRelay { // me:'h' 開房間的,'g' 加入的
   }
   put(m) { if (this.up && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   say(c, to = this.to) { const q = netUnpack(c); if (!q || !q.sdp) return; const o = q.kind === 1; this.put({ type: o ? 'OFFER' : 'ANSWER', payload: { sdp: { type: o ? 'offer' : 'answer', sdp: q.sdp }, type: 'data', connectionId: this.cid, ...o ? { label: this.cid, reliable: true, serialization: 'json' } : {} }, dst: to }); }
-  sayTill(c, done) { let w = 1500; const go = () => { if (this.dead || done()) return; if (this.up) { this.say(c); w = Math.min(9000, w * 1.5); } this.tm = setTimeout(go, this.up ? w : 150); }; go(); } // 一直送到有回應
+  sayTill(c, done) { let w = 1500; const go = () => { if (this.dead || done()) return; if (this.up) { this.say(c); w = Math.min(4000, w * 1.5); } this.tm = setTimeout(go, this.up ? w : 150); }; go(); } // 一直送到有回應
   close() { this.dead = 1; this.on = null; clearTimeout(this.tm); clearInterval(this.hb); if (this.ws) this.ws.close(); }
 }

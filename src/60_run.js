@@ -58,9 +58,9 @@ function pickTick(R, dt) { // 傳回 true:打開三選一了
   if (!R.ask && calm) { let n = 0; for (const q of G.picks) if (q.k[0] === 'x') { n++; if (q.t > 0.4 && !q.fly) q.fly = nearestPlayer(q.x, q.y); } R.pickT += dt; if (R.pickT > 1.3 && !n || R.pickT > 3) R.ask = 1; } else if (!calm) R.pickT = 0;
   if (!R.ask) return false; R.ask = R.pickT = 0; openUI('levelup'); return true;
 }
-const plN = L => L[Math.min(G.players.length, 4) - 1] || L[0], coopMul = () => plN([1, 1.4, 1.65, 1.85]), coopHp = () => plN([1, 1.25, 1.45, 1.65]), coopBoss = () => plN([1, 1.45, 1.9, 2.3]); // 人越多,怪物越多、血越厚
+const plN = L => L[Math.min(G.players.length, 4) - 1] || L[0], coopMul = () => plN([1, 1.4, 1.65, 1.85]), coopHp = () => plN([1, 1.25, 1.45, 1.65]), coopBoss = () => plN([1, 1.45, 1.9, 2.3]), coopCut = (a, b) => { const h = coopHp() / a, k = coopBoss() / b, R = G.run; if (!R || h === 1) return; R.hpMul *= h; for (const e of G.en) { const m = e.boss ? h * k : h; e.hp *= m; e.mhp *= m; } }; /* 有人離開:場上的怪的血也照剩下的人數減 */ // 人越多,怪物越多、血越厚
 function beginRoom(r) {
-  const R = G.run, th = G.map.th; bagAll(); r.state = 'active'; r.seen = true; G.room = r; r.order = Math.min(6, (R.cl = (R.cl || 0) + 1)); R.hpMul = (1 + r.order * 0.07) * coopHp(); setDoors(r, true);
+  const R = G.run, th = G.map.th; bagAll(); r.state = 'active'; r.seen = true; G.room = r; r.order = Math.min(6, (R.cl = (R.cl || 0) + 1)); R.hpMul = (1 + r.order * 0.07) * coopHp() * (R.hpA || 1); setDoors(r, true);
   for (const p of G.players) if (!inRoom(r, p, 30)) { const q = G.players.find(o => inRoom(r, o, 30)); if (q) { p.x = q.x; p.y = q.y; } } for (const a of G.allies) if (!inRoom(r, a, 10)) { a.x = G.players[0].x; a.y = G.players[0].y; }
   for (const p of G.players) if (p.s.tr.room && !p.down) p.shield = Math.max(p.shield, p.s.tr.room); room48();
   if (r.type === 'boss') { r.goal = 'boss'; later(0.6, () => spawnBoss(th.boss, r.cx, r.cy)); return; }
@@ -91,7 +91,7 @@ function updateRun(dt) {
   if (r.n >= r.total && !cnt) clearRoom(r);
 }
 function endlessTick(dt) {
-  const R = G.run, r = G.room, t = R.t; R.lv = R.base + Math.floor(t / 75); R.hpMul = (1 + (t % 75) / 75 * 0.34) * coopHp(); R.sp = (R.sp || 1) - dt; const cnt = G.en.length + G.spawns.length; if ((R.adT = (R.adT || 20) - dt) <= 0) { R.adT = 20; adapt(); }
+  const R = G.run, r = G.room, t = R.t; R.lv = R.base + Math.floor(t / 75); R.hpMul = (1 + (t % 75) / 75 * 0.34) * coopHp() * (R.hpA || 1); R.sp = (R.sp || 1) - dt; const cnt = G.en.length + G.spawns.length; if ((R.adT = (R.adT || 20) - dt) <= 0) { R.adT = 20; adapt(); }
   if (R.sp <= 0 && cnt < Math.min(Q.cap, 24 + t * 0.12)) { R.sp = Math.max(0.55, 1.35 - t * 0.0012); spawnGroup(r, randi(3, 6)); if (G.map.thT !== Math.floor(t / 100)) { G.map.thT = Math.floor(t / 100); G.map.th = Object.assign({}, G.map.th, { en: STAGES[G.map.thT % STAGES.length].en }); } }
   const m = Math.floor(t / 45); if (m > R.next) { R.next = m; const q = freeSpot(r, 130, 300); queueSpawn(pick(G.map.th.en), q.x, q.y, { elite: 1 }); toast('菁英敵人出現!', '#ff8ad5'); if (m % 2) callAirdrop(r); else { const c = freeSpot(r, 130); addProp('chest', c.x, c.y, { min: 1 }); for (let i = 0; i < 4; i++) { const b = freeSpot(r, 90); addProp(chance(0.7) ? 'crate' : 'barrel', b.x, b.y); } } bagAll(); }
   if (!G.boss && Math.floor(t / 150) > R.bossN) { R.bossN++; spawnBoss(STAGES[(R.bossN - 1) % STAGES.length].boss, r.cx, r.cy, 0.6); } else if (!G.boss) music('fight');

@@ -1,6 +1,6 @@
 // ---------- 連線:大家在同一格一起做的事 ----------
 const nProp = (x, y, k) => G.props.find(o => o.k === k && Math.abs(o.x - x) < 1 && Math.abs(o.y - y) < 1);
-const ALTAR = (o, p) => [['atk', '力量', '最大生命 -20%', '攻擊 +30%', () => { p.run['hp%'] = (p.run['hp%'] || 0) - 20; p.run['atk%'] = (p.run['atk%'] || 0) + 30; recalc(p); p.hp = Math.min(p.hp, p.s.hp); }], ['star', '智慧', '花 ' + 60 * G.run.lv + ' 金幣', '再選一次升級技能', () => { SV.coins -= 60 * G.run.lv; addPend(1, p); G.run.ask = 1; }, () => SV.coins >= 60 * G.run.lv], ['luck', '貪心', '敵人生命 +15%', '掉寶機率變兩倍', () => { G.run.lootMul *= 2; G.run.luck += 20; const q = G.run.hpMul; G.run.hpMul = q * 1.15; }]];
+const ALTAR = (o, p) => [['atk', '力量', '最大生命 -20%', '攻擊 +30%', () => { p.run['hp%'] = (p.run['hp%'] || 0) - 20; p.run['atk%'] = (p.run['atk%'] || 0) + 30; recalc(p); p.hp = Math.min(p.hp, p.s.hp); }], ['star', '智慧', '花 ' + 60 * G.run.lv + ' 金幣', '再選一次升級技能', () => { SV.coins -= 60 * G.run.lv; addPend(1, p); G.run.ask = 1; }, () => SV.coins >= 60 * G.run.lv], ['luck', '貪心', '敵人生命 +15%', '掉寶機率變兩倍', () => { G.run.lootMul *= 2; G.run.luck += 20; G.run.hpA = (G.run.hpA || 1) * 1.15; }]];
 function altarDo(o, p, i) { const w = ALTAR(o, p)[i]; w[4](); o.used = 1; o.lab = '祭壇(用過了)'; sfx('ult'); burst(o.x, o.y - 60, 30, ['#b04dff', '#fff', '#ffe14d'], 320, 8, 0.8); toast('願望實現了:' + w[3], '#d9a8ff'); }
 const addPend = (n, p) => { if (!NET) { G.run.pend += n; return; } for (const q of p ? [p] : G.players) q.pd = (q.pd || 0) + n; }; // 存起來的升級:連線時每個人各有自己的
 const pendAny = R => NET ? G.players.some(p => p.pd) : R.pend;
@@ -20,7 +20,7 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'add') { if (i === N.L[0] && a && typeof a === 'object') (N.adds = N.adds || []).push(a); }
   else if (f === 'out') netOut(a);
   else if (f === 'fix') { // 萬一兩台的結果不一樣:存檔互傳一次,再從目前這一間繼續
-    const go = a[1] && R && !R.over && !R.won; N.snap = go && netBoss() ? netSnap() : null; N.seed = a[0] | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; N.fs = []; for (const m of N.hs) m.clear(); netReset(); if (R && !R.over && !go) endRun(false); enterBase(); toast(go ? '有一點對不起來,正在重新對齊……' : '有一點對不起來,重新對齊好了', '#ffe14d', 3); N.resv = 1;
+    if (N.fxT && N.T - N.fxT < 240) return; N.fxT = N.T; const go = a[1] && R && !R.over && !R.won; N.snap = go && netBoss() ? netSnap() : null; N.seed = a[0] | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; N.fs = []; for (const m of N.hs) m.clear(); netReset(); if (R && !R.over && !go) endRun(false); enterBase(); toast(go ? '有一點對不起來,正在重新對齊……' : '有一點對不起來,重新對齊好了', '#ffe14d', 3); N.resv = 1;
   }
   else if (f === 'back') netResume(a);
   else if (f === 'tp') { const r = G.map && G.map.rooms[a]; if (r && R) travelTo(r); }
@@ -86,11 +86,12 @@ function netUITick(raw) { // 每一幀:選單和場上的事情對上
   if (N.ask) { const mine = N.ask.y.includes(N.me); if (!G.ui && !(!mine && p.sel) || G.ui === 'result') openUI('netask'); else if (G.ui !== 'netask' && !mine && !N.asked) toast('隊友想出發!關掉這一頁來回答', '#ffe14d', 5); N.asked = 1; } else N.asked = 0;
   if (!G.ui && !N.ask && G.scene === 'run' && G.run && G.run.over && G.run.ups) { if ((N.rsT = (N.rsT || 0) + raw) > 0.6) netSolo(() => openUI('result')); } else N.rsT = 0; // 隊友說先等一下:回到結算畫面
   if (N.wantLv && !G.ui) { N.wantLv = 0; if (p.sel && p.pd) netSolo(() => openUI('levelup')); }
+  if (!G.ui && !N.ask && !N.wait && p.sel && p.pd && G.run && !G.run.over) { if ((N.lvT = (N.lvT || 0) + raw) > 0.4) netSolo(() => openUI('levelup')); } else N.lvT = 0; // 選技能的時候被「等隊友」蓋掉了:再打開
   const o = OPT.atk + OPT.skill; if (o !== N.lop) { if (N.lop) netSay('opt', { atk: OPT.atk, skill: OPT.skill, hard: OPT.hard }); N.lop = o; }
 }
 // 每半秒對一次結果,由帶頭的那台負責
 function netCheck(T) {
-  const N = NET, H = N.hs[N.me]; for (const o of N.L) { if (o === N.me) continue; const M = N.hs[o]; for (const [t, h] of M) if (H.has(t)) { M.delete(t); if (H.get(t) !== h) { N.bad++; N.bad1 = N.bad1 || t; if (N.bad > 3 && netBoss() && !N.fixT) { N.fixT = T; N.bkN = N.bkT && T - N.bkT < 1500 ? (N.bkN || 0) + 1 : 0; netSay('fix', [NRND() * 4294967296 | 0, N.bkN < 3 ? 1 : 0]); } } } else if (T - t > 1200) M.delete(t); }
+  const N = NET, H = N.hs[N.me]; for (const o of N.L) { if (o === N.me) continue; const M = N.hs[o]; for (const [t, h] of M) if (H.has(t)) { M.delete(t); if (H.get(t) !== h) { N.bad++; N.bad1 = N.bad1 || t; if (N.bad > (netBoss() ? 3 : 14) && !N.fixT) { /* 帶頭的沒有跟他直接連上就看不到,換看到的人說 */ N.fixT = T; N.bkN = N.bkT && T - N.bkT < 1500 ? (N.bkN || 0) + 1 : 0; netSay('fix', [NRND() * 4294967296 | 0, N.bkN < 3 ? 1 : 0]); } } } else if (T - t > 1200) M.delete(t); }
   for (const t of H.keys()) if (T - t > 1200) H.delete(t);
 }
 function netUI() { const N = NET; toast(N.L.length > 2 ? '連線成功!' + N.L.length + ' 個人在同一張地圖' : '連線成功!和 ' + HEROES[N.sv[N.L.find(i => i !== N.me)].p[0]].n + ' 在同一張地圖', '#6fe87a', 5); sfx('win'); }

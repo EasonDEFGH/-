@@ -17,8 +17,8 @@ function steprr(x, y, w, h, r, f, st) { const k = Math.min(w, h) / 2; pbox(x, y,
 function pcut(x, y, r, k, c) { // 圓鈕冷卻中:從下往上蓋住 k 的比例
   const m = X.getTransform(), W = Math.round(r * 2 * m.a / PN), A = arcIn(W >> 1), top = Math.round(W * (1 - clamp(k, 0, 1))); X.setTransform(PN, 0, 0, PN, Math.round((x - r) * m.a + m.e), Math.round((y - r) * m.d + m.f)); X.fillStyle = c; for (let v = Math.max(1, top); v < W - 1; v++) { const i = Math.max(1, A[Math.min(v, W - 1 - v)] || 0); X.fillRect(i, v, W - i * 2, 1); } X.setTransform(m);
 }
-function pips(x, y, n, c) { // 稀有度:一排小方塊,越稀有越多顆
-  const m = X.getTransform(), w = n * 3 + 1; X.setTransform(PN, 0, 0, PN, Math.round(x * m.a + m.e) - (w * PN >> 1), Math.round(y * m.d + m.f) - PN * 2); X.fillStyle = OUT; X.fillRect(0, 0, w, 4); X.fillStyle = c; for (let i = 0; i < n; i++) X.fillRect(i * 3 + 1, 1, 2, 2); X.fillStyle = '#fff'; for (let i = 0; i < n; i++) X.fillRect(i * 3 + 1, 1, 1, 1); X.setTransform(m);
+function pips(x, y, n, c, W = 1e9) { // 稀有度:一排小方塊,越稀有越多顆。W:格子多寬,放不下就縮小一點
+  const m = X.getTransform(), w = n * 3 + 1, P = Math.max(1, Math.min(PN, Math.floor(W * m.a / w))); X.setTransform(P, 0, 0, P, Math.round(x * m.a + m.e) - (w * P >> 1), Math.round(y * m.d + m.f) - P * 2); X.fillStyle = OUT; X.fillRect(0, 0, w, 4); X.fillStyle = c; for (let i = 0; i < n; i++) X.fillRect(i * 3 + 1, 1, 2, 2); X.fillStyle = '#fff'; for (let i = 0; i < n; i++) X.fillRect(i * 3 + 1, 1, 1, 1); X.setTransform(m);
 }
 function pcross(u, v, x, y, w, c) { const s = upx(), h = Math.round(w / 2) * s; X.fillStyle = c; X.fillRect(Math.min(u, x) - h, Math.min(v, y) - h, Math.abs(u - x) + h * 2, Math.abs(v - y) + h * 2); } // 直的或橫的粗線,w 是幾格粗
 const uiArrow = c => spr('uarrow' + c, 34, 34, g => arrowUp(g, 0, 0, 1.15, c));

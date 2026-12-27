@@ -42,10 +42,10 @@ const treeN = () => treeLv('tcount'), treeP = () => 1 + treeLv('tplace') * 0.1; 
 let tkB = 0, tkT = 0; const treeLim = () => { if (G.t - tkT > 0.15 || G.t < tkT) { tkT = G.t; tkB = 0; } return tkB++ < 5; }; // 連鎖爆炸不要一次太多
 const treeOn = (p, w, ...a) => { for (const k in p.tb) if (p.tb[k] > 0 && TACT[k][w]) { const o = SCX; SCX = 't_' + k; const r = TACT[k][w](p, treeTm(k), ...a); SCX = o; if (r) return r; } return 0; }; // 正在持續的招式要不要插手
 function treeDmg(e, d, p, o, big) { // 打中時的加成
-  let m = 0; if (e.stx > G.t) m += (e.tpT > G.t ? treeLv('tpen') * 2 : 0) + (e.hkT > G.t ? 15 + treeLv('hunt') * 5 : 0) + (e.shT > G.t ? 20 + treeLv('shrink') * 4 : 0);
+  let m = 0; if (e.stx > G.t) m += (e.tpT > G.t ? treeTm('tpen') * 2 : 0) + (e.hkT > G.t ? 15 + treeTm('hunt') * 5 : 0) + (e.shT > G.t ? 20 + treeTm('shrink') * 4 : 0); // 標記是隊友放的也一樣多
   if (inTree()) m += (e.boss ? treeLv('tboss') * 4 : big ? treeLv('telite') * 5 : treeLv('tmob') * 4) + (p.hp < p.s.hp * 0.4 ? treeLv('tlast') * 15 : 0) + (p.tfS === SCX ? treeLv('tfirst') * 20 : 0) + (p.tcN || 0) * treeLv('tcomb') * 5 + (p.thU === SCX ? treeLv('thurt') * 20 : 0);
   if (e.burnT > 0 && e.slowT > 0) m += treeLv('melt') * 5; if (e.boss && treeLv('endk')) m += 30 * (1 - e.hp / e.mhp); d *= 1 + m / 100;
-  if (e.slT > G.t && !o.ch) { d *= 1.6 + treeLv('lull') * 0.2; e.slT = 0; e.stunT = Math.min(e.stunT || 0, 0.12); burst(e.x, e.y - e.h, 6, ['#bfe8ff', '#fff'], 160, 6, 0.35); } return d;
+  if (e.slT > G.t && !o.ch) { d *= 1.6 + treeTm('lull') * 0.2; e.slT = 0; e.stunT = Math.min(e.stunT || 0, 0.12); burst(e.x, e.y - e.h, 6, ['#bfe8ff', '#fff'], 160, 6, 0.35); } return d;
 }
 function treeHit(e, d, p, o, cr) {
   const g = G.t; let l; if (o.kb) e.kp = p; if (e.ch && e.ch.T > g && !o.ch) e.ch.q += d;
