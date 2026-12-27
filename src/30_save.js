@@ -19,15 +19,18 @@ function cleanSave(o) {
   const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k), obj = v => v && typeof v === 'object' ? v : {};
   if (!Array.isArray(o.items)) throw new Error('缺少裝備資料');
   s.coins = int(o.coins, 0, 1e9, 0); s.stones = int(o.stones, 0, 1e7, 0);
+  const one = (it, id) => { // 整理一件裝備
+    const a = (Array.isArray(it.a) ? it.a : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && has(STAT, q[0]) && typeof q[1] === 'number' && isFinite(q[1])).slice(0, 6).map(q => q[2] ? [q[0], clamp(q[1], 0, 5000), 1] : [q[0], clamp(q[1], 0, 5000)]);
+    const q = [...new Set(Array.isArray(it.q) ? it.q : [])].filter(k => typeof k === 'string' && has(TRAIT, k)).slice(0, 3);
+    return { q, ql: (Array.isArray(it.ql) ? it.ql : []).filter(k => q.includes(k)), id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, 60, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 };
+  };
   s.items = []; const ids = new Set();
   for (const it of o.items.slice(0, BAGMAX * 2)) {
     if (!it || typeof it.b !== 'string' || !has(BASE, it.b) || !Number.isInteger(it.id) || it.id < 1 || ids.has(it.id)) continue;
-    ids.add(it.id);
-    const a = (Array.isArray(it.a) ? it.a : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && has(STAT, q[0]) && typeof q[1] === 'number' && isFinite(q[1])).slice(0, 6).map(q => q[2] ? [q[0], clamp(q[1], 0, 5000), 1] : [q[0], clamp(q[1], 0, 5000)]);
-    const q = [...new Set(Array.isArray(it.q) ? it.q : [])].filter(k => typeof k === 'string' && has(TRAIT, k)).slice(0, 3);
-    s.items.push({ q, ql: (Array.isArray(it.ql) ? it.ql : []).filter(k => q.includes(k)), id: it.id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, 60, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 });
+    ids.add(it.id); s.items.push(one(it, it.id));
   }
   for (const it of s.items) growTrait(it); // 舊存檔裡已經強化過的裝備補上被動
+  if (Array.isArray(o.shop) && o.shop.length === 8 && o.shop.every(g => g && typeof g.b === 'string' && has(BASE, g.b))) s.shop = o.shop.map(g => { const it = one(g, 0); it.p = 0; it.q = []; it.k = 0; if (g.sold) it.sold = 1; return it; }); // 商店的商品也要記住,不然關掉重開就整批換掉
   s.nid = Math.max(1, ...[...ids].map(i => i + 1));
   for (const h of HEROK) {
     const L = obj(obj(o.lv)[h]); s.lv[h] = { l: int(L.l, 1, 60, 1), x: int(L.x, 0, 1e7, 0) }; s.own[h] = HEROES[h].cost ? (obj(o.own)[h] ? 1 : 0) : 1; s.eq[h] = bareGear();

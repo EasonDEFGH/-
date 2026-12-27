@@ -30,11 +30,11 @@ function ribCage(p, c, r, d, S) {
 }
 // 美人魚:水母飄來飄去,伸出觸手電人
 function jellyAt(p, x, y, r, d, T, n, sc, ph) {
-  zone({ x, y, r, T, k: 'jelly', p, tall: 1, big: 180, iv: 0.5, up(z, hit, dt) {
+  zone({ x, y, r, T, k: 'jelly', p, tall: 1, big: 180, iv: 0.5, up(z, hit, dt) { if (z.zp > 0) z.zp -= dt;
     if (!z.tg || z.tg.dead || chance(dt * 0.6)) z.tg = nearestEnemy(z.x + rand(-60, 60), z.y + rand(-40, 40), 460); const a = z.tg ? angTo(z, z.tg) : z.t + ph, D = z.tg ? dist(z, z.tg) : 99, v = (D > 46 ? 118 : 24) * (0.55 + 0.45 * Math.sin(z.t * 4 + ph)); z.x += Math.cos(a) * v * dt; z.y += Math.sin(a) * v * dt;
     if (hit && z.t > 0.25) { const L = foes(z.x, z.y, r, n); for (const e of L) { fxAdd({ k: 'zap', x: z.x, y: z.y - 26, x2: e.x, y2: e.y - e.h * 0.4, T: 0.2, w: 9 }); fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.4, r: 46, T: 0.15, s: randi(0, 9), P: BLP }); hitEnemy(e, d, p, { np: 1, el: 'thunder', stun: 0.2 }); } if (L.length) { z.zp = 0.16; fxAdd({ k: 'arcx', x: z.x, y: z.y, r: r * 0.55, T: 0.34, s: randi(0, 99) }); if (chance(0.4)) sfx('zap', z.x); } }
     if (z.T - z.t < 0.06 && !z.end) { z.end = 1; popX(z.x, z.y - 30, 96 * sc, ['dark', 'blue', 'purple', 'pink'][(ph * 2 | 0) % 4], 1); fxAdd({ k: 'arcx', x: z.x, y: z.y, r: r * 0.8, T: 0.5, s: randi(0, 99) }); sfx('zap', z.x); hitC(z.x, z.y, r * 0.7, d * 1.4, p, { el: 'thunder', kb: 160 }); }
-  }, dr(z, k) { const g = Math.min(1, z.t * 4, (z.T - z.t) * 4), y = z.y - 62 + Math.sin(z.t * 3 + ph) * 8; X.globalAlpha = 0.6 * g; ds(shadowS(), z.x, z.y, 0.9); X.globalAlpha = 1; if (z.zp > 0) z.zp -= 0.016; drawJelly(z.x, y, z.t + ph, sc * (0.2 + 0.8 * g), ph * 2 | 0, z.zp); } });
+  }, dr(z, k) { const g = Math.min(1, z.t * 4, (z.T - z.t) * 4), y = z.y - 62 + Math.sin(z.t * 3 + ph) * 8; X.globalAlpha = 0.6 * g; ds(shadowS(), z.x, z.y, 0.9); X.globalAlpha = 1; drawJelly(z.x, y, z.t + ph, sc * (0.2 + 0.8 * g), ph * 2 | 0, z.zp); } });
 }
 // 蒸汽發明家:大蒸汽槌往下砸
 function pistonAt(p, c, r, d) { const x = c.x, y = c.y; tele({ s: 'circle', x, y, r, T: 0.4, own: 1 }); pfx('piston', x, y + 4, clamp(r / 112, 0.8, 1.25), 1.9); sfx('kstart', x); later(0.4, () => { slamFx(x, y, r, 'gold', { big: 1 }); popX(x, y - 12, r * 1.1, 'fire', 1); for (const q of [-1, 1]) later(0.05, () => fxAdd({ k: 'dust', x: x + q * 20, y, r: r * 1.35, T: 0.5, s: randi(0, 99) })); shake(9); hitstop(0.055, 0.035); sfx('kend', x); hitC(x, y, r, d, p, { kb: 150, stun: 0.6 }); for (let i = 0; i < 12; i++) { const q = rand(0, TAU); part(x + Math.cos(q) * 30, y - 6, Math.cos(q) * rand(140, 420), Math.sin(q) * rand(60, 200) - 60, rand(0.35, 0.6), rand(10, 16), pick(['#fff', '#eef4ff', '#dfe9fa']), 0, -140); } }); }
