@@ -13,7 +13,7 @@ function tpSpot(r) { // 傳到哪一點
 }
 function travelTo(r) {
   if (!canTp() || !tpRooms().includes(r)) return; const [x, y, room] = tpSpot(r), puff = () => { for (const p of alive()) { ringFx(p.x, p.y, 84, '#9fe4ff', 0.35, 6); burst(p.x, p.y - 20, 14, ['#fff', '#9fe4ff', '#c9a4ff'], 240, 8, 0.45, 0, -160); } };
-  puff(); sfx('blink'); G.calmT = 0; IRIS = { t: 0, go() { const N = G.players.length > 1; G.players.forEach((p, i) => { p.x = x + (N && a_(room, r) ? (i ? 34 : -34) : 0); p.y = y + (N && !a_(room, r) ? (i ? 34 : -34) : 0); p.tr.length = 0; p.dashT = 0; p.inv = Math.max(p.inv, 0.6); }); for (const a of G.allies) { a.x = x + rand(-40, 40); a.y = y + rand(-30, 30); } G.room = room; G.cam.x = x; G.cam.y = y - 30; puff(); } };
+  puff(); sfx('blink'); G.calmT = 0; IRIS = { t: 0, go() { plSpread(x, y, 34, !a_(room, r)); G.players.forEach(p => { p.tr.length = 0; p.dashT = 0; p.inv = Math.max(p.inv, 0.6); }); for (const a of G.allies) { a.x = x + rand(-40, 40); a.y = y + rand(-30, 30); } G.room = room; G.cam.x = x; G.cam.y = y - 30; puff(); } };
 }
 const a_ = (a, r) => a === r || a.gx === r.gx; // 上下的走道左右並排,左右的走道前後並排
 function irisTick(dt) { const I = IRIS; I.t += dt; if (I.t > 0.24 && !I.done) { I.done = 1; I.go(); sfx('blink'); } if (I.t > 0.6) IRIS = null; }
