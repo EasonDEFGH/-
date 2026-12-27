@@ -245,14 +245,14 @@ function updateGiant(p, dt, K, mx, my) { // 變身中、或已經是巨人的時
   const lock = s.jp >= 0 || s.st >= 0 && s.st < 0.42 || s.rk >= 0 && s.rk < 0.5, v = lock ? 0 : 212 * 0.64 * (1 + (p.s.mspd + 6 * gLv('gn_spd')) / 100) * (p.fast > 0 ? 1.45 : 1) * (p.slow > 0 ? 0.55 : 1) * (fight ? 1 : 1.5) * (s.at >= 0 || s.sw >= 0 ? 0.6 : 1), go = v > 0 && !!(mx || my);
   if (go) { if (mx) p.face = mx > 0 ? 1 : -1; moveEnt(p, mx * v * dt, my * v * dt, p.r, 1); }
   if (s.jp < 0) for (const e of G.en) if (!e.boss && !e.still && !e.under && Math.abs(e.x - p.x) < 62 && Math.abs(e.y - p.y) < 40) { const a = Math.atan2(e.y - p.y, e.x - p.x || 0.01); moveEnt(e, Math.cos(a) * 170 * dt, Math.sin(a) * 170 * dt, e.r); } // 不讓怪物躲在腳底下
-  let bd = 1e9; for (const o of G.props) if (o.use && !(o.can && !o.can(o))) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < 70 && d < bd) { bd = d; p.near = o; } } for (const q of G.picks) if (q.k === 'item' && q.t > 0.4) { const d = Math.hypot(q.x - p.x, q.y - p.y) - 12; if (d < 76 && d < bd) { bd = d; p.nearItem = q; p.near = null; } }
+  let bd = 1e9; for (const o of G.props) if (o.use && !(o.can && !o.can(o))) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < 70 && d < bd) { bd = d; p.near = o; } } for (const q of G.picks) if (q.k === 'item' && !q.gone && q.t > 0.4) { const d = Math.hypot(q.x - p.x, q.y - p.y) - 12; if (d < 76 && d < bd) { bd = d; p.nearItem = q; p.near = null; } }
   if (!p.hold && (anyPressed(K.act) || p.botAct)) { if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); } if (p.gone || G.ui) return;
   inSnd('g_mount', () => { gWalk(p, go, dt, v * Math.hypot(mx, my)); gInput(p, K, dt, fight); if (p.tf) return; gFistTick(p, K, dt, fight); gTick(p, dt); });
 }
 
 // ---------- 畫面和鏡頭 ----------
 function gHuman(p, sh, hot, jx = 0) { // 變身前,人被雷光越照越白
-  const P = GPAL[p.gk], tn = (k, s) => hot ? tinted('hg' + hot + p.gk + k, s, P[hot > 1 ? 0 : 2], hot > 1 ? 0.96 : 0.42) : s; ds(sh, p.x, p.y, 1); pel(p.x, p.y, 23, 11, null, p.i ? '#5cb4ff' : '#ff8a5a', 1); const w = tn('w' + p.wid, weaponSpr(p.wid)), a = p.face > 0 ? -0.7 : Math.PI + 0.7; ds(tn(p.h, heroSpr(p.h, 0)), p.x + jx, p.y, p.face, 1); ds(w, p.x + jx + Math.cos(a) * 12, p.y - 20 + Math.sin(a) * 8, 0.75, 0.75 * p.face, a);
+  const P = GPAL[p.gk], tn = (k, s) => hot ? tinted('hg' + hot + p.gk + k, s, P[hot > 1 ? 0 : 2], hot > 1 ? 0.96 : 0.42) : s; ds(sh, p.x, p.y, 1); pel(p.x, p.y, 23, 11, null, NPC[p.i], 1); const w = tn('w' + p.wid, weaponSpr(p.wid)), a = p.face > 0 ? -0.7 : Math.PI + 0.7; ds(tn(p.h, heroSpr(p.h, 0)), p.x + jx, p.y, p.face, 1); ds(w, p.x + jx + Math.cos(a) * 12, p.y - 20 + Math.sin(a) * 8, 0.75, 0.75 * p.face, a);
 }
 function gCharge(p, t, P) { // 光一條一條被吸進身體裡
   if (t > 0.72) return; wPix(); for (let i = 0; i < 16; i++) { const u = (t * 2.3 + hash(i, 21)) % 1, a = i / 16 * TAU + hash(i, 5), d = 210 * pw(1 - u, 1.4) + 16, l = 46 * (1 - u) + 10, c = Math.cos(a), s = Math.sin(a) * 0.8, w = 3.2 * u + 0.6; if (t < 0.1) continue; const x = gx(p.x + c * d), y = gy(p.y - 26 + s * d); ppoly([x - s * w, y + c * w, x + c * l * ART, y + s * l * ART, x + s * w, y - c * w], P[i % 3 ? 1 : 0]); } wBase();
@@ -260,10 +260,10 @@ function gCharge(p, t, P) { // 光一條一條被吸進身體裡
 function gGhosts(p) { // 被巨人擋住的怪物和隊友:用淡淡的影子畫在上面,才看得到牠們在哪
   const inB = o => o.y < p.y && o.y > p.y - 440 && Math.abs(o.x - p.x) < (o.y > p.y - 150 ? 130 : 220); let n = 0; X.globalAlpha = 0.4;
   for (const e of G.en) if (!e.dead && !e.under && !e.alpha && inB(e) && n++ < 24) ds(tinted('gs' + e.kind, e.boss ? bossSpr(e.kind, 0) : enSpr(e.def.art, 0, e.def.c, e.kind), '#ff5a6a', 1), e.x, e.y - (e.z || 0), e.sc * e.face, e.sc);
-  for (const q of G.players) if (q !== p && !q.down && !gBig(q) && inB(q)) ds(tinted('gs' + q.h, heroSpr(q.h, 0), q.i ? '#5cb4ff' : '#ff8a5a', 1), q.x, q.y, q.face, 1); X.globalAlpha = 1;
+  for (const q of G.players) if (q !== p && !q.down && !gBig(q) && inB(q)) ds(tinted('gs' + q.h, heroSpr(q.h, 0), NPC[q.i], 1), q.x, q.y, q.face, 1); X.globalAlpha = 1;
 }
 function drawGiant(p, sh) {
-  const f = p.tf, P = GPAL[p.gk]; if (!f) { if (G.players.length > 1) pel(p.x, p.y + 4, 150, 44, null, p.i ? '#5cb4ff' : '#ff8a5a', 2); if (gDraw(p, sh, null, p.gs.ht > 0).z < 200) gGhosts(p); return; }
+  const f = p.tf, P = GPAL[p.gk]; if (!f) { if (G.players.length > 1) pel(p.x, p.y + 4, 150, 44, null, NPC[p.i], 2); if (gDraw(p, sh, null, p.gs.ht > 0).z < 200) gGhosts(p); return; }
   if (f.k === 'in') { if (f.t < GT.nuke) { const h = f.t < 0.3 ? 0 : f.t < 0.62 ? 1 : 2, jx = f.t > 0.12 && f.t < 0.62 ? Math.floor(f.t * 30) % 2 ? 2.7 : -2.7 : 0; gCharge(p, f.t, P); gHuman(p, sh, h, jx); } else { const t = f.t - GT.asm; gDraw(p, sh, n => t - GLAND[n]); gRkDraw(p, f, t); } return; }
   const x = p.x; if (f.t < 0.3) p.x += Math.floor(f.t * 34) % 2 ? 2.7 : -2.7; gDraw(p, sh, n => f.br[n] ? -1 : 9, f.t < 0.3 && Math.floor(f.t * 26) % 2); p.x = x; if (f.hop) { const u = Math.min(1, (f.t - 0.9) / 0.52), z = 250 * (1 - u) + 440 * u * (1 - u); ds(sh, x, p.y, 0.5 + 0.5 * u); ds(heroSpr(p.h, 1), x, p.y - z, p.face, 1); }
 }

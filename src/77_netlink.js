@@ -1,4 +1,5 @@
-// ---------- 連線:兩台直接對連(WebRTC) ----------
+// ---------- 連線:兩台之間直接對連(WebRTC) ----------
+// 人多的時候,每兩個人之間都有一條線;還沒接好或接不上的,由別人幫忙轉送。
 // 開房間的人把連線資料畫成 QR 碼給隊友掃,回覆由轉接站(77_netrelay.js)帶回來;沒有網路時,隊友把回覆也畫成 QR 碼給開房間的人掃。只要在同一個 Wi-Fi 或熱點,沒有網際網路也能連
 // 畫 QR 碼(位元組模式、錯誤更正 M)
 const QRM = { e: [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24], b: [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10] };
@@ -37,7 +38,7 @@ function netUnpack(str) { // 傳回 { kind, ver, sdp } 或 null。別人給的�
 // 兩條:u 送按鍵(掉了不重送,下一包會補),r 送重要的事(一定會到、照順序)
 class NetLink {
   constructor(host) {
-    this.host = host; this.on = {}; this.dead = 0; this.rx = []; this.seen = 0; this.lag = 0; const pc = this.pc = new RTCPeerConnection({ iceServers: NRS.stun ? [{ urls: NRS.stun }] : [] }); this.r = pc.createDataChannel('r', { negotiated: true, id: 1 }); this.u = pc.createDataChannel('u', { negotiated: true, id: 2, ordered: false, maxRetransmits: 0 }); this.u.binaryType = 'arraybuffer';
+    this.host = host; this.on = {}; this.dead = 0; this.rx = []; this.s = -1; this.ak = null; this.mask = 0; this.rtt = 0.03; this.jit = 0; this.rt = this.rT = this.hT = this.q = 0; const pc = this.pc = new RTCPeerConnection({ iceServers: NRS.stun ? [{ urls: NRS.stun }] : [] }); this.r = pc.createDataChannel('r', { negotiated: true, id: 1 }); this.u = pc.createDataChannel('u', { negotiated: true, id: 2, ordered: false, maxRetransmits: 0 }); this.u.binaryType = 'arraybuffer';
     this.r.onopen = () => { if (this.on.open) this.on.open(); }; this.r.onclose = () => this.lost(); this.r.onmessage = e => this.got(e.data); this.u.onmessage = e => this.gotU(e.data); pc.onconnectionstatechange = () => { const s = pc.connectionState; if (s === 'failed' || s === 'closed') this.lost(); if (this.on.state) this.on.state(s); };
   }
   lost() { if (this.dead) return; this.dead = 1; if (this.on.lost) this.on.lost(); }
@@ -49,16 +50,18 @@ class NetLink {
   say(m) { // 太長的切成小段
     if (this.r.readyState !== 'open') return; const s = JSON.stringify(m); if (s.length < 14000) { this.r.send('.' + s); return; } for (let i = 0; i < s.length; i += 14000) this.r.send((i + 14000 >= s.length ? '!' : '+') + s.slice(i, i + 14000));
   }
-  got(d) { if (typeof d !== 'string') return; const k = d[0]; if (k !== '.') { this.rx.push(d.slice(1)); if (this.rx.length > 400) this.rx = []; if (k !== '!') return; d = '.' + this.rx.join(''); this.rx = []; } let m; try { m = JSON.parse(d.slice(1)); } catch (e) { return; } this.seen = performance.now(); if (m && this.on.msg) this.on.msg(m); }
-  // 每一幀送一包:我按了什麼(還沒收到回報的全部再送一次)、我算到哪、對帳用的數字
+  got(d) { if (typeof d !== 'string') return; const k = d[0]; if (k !== '.') { this.rx.push(d.slice(1)); if (this.rx.length > 400) this.rx = []; if (k !== '!') return; d = '.' + this.rx.join(''); this.rx = []; } let m; try { m = JSON.parse(d.slice(1)); } catch (e) { return; } if (m && this.on.msg) this.on.msg(m); }
+  // 每一幀送一包:我算到哪、每個人的按鍵我收到哪、對帳用的數字,還有對方缺的按鍵(還沒收到回報的全部再送一次)
   tick(now) {
-    const N = NET, me = N.me, M = N.inp[me]; if (this.u.readyState !== 'open' || this.u.bufferedAmount > 60000 || now - (this.ls || 0) < 0.012) return; this.ls = now; const a = Math.max(N.ack + 1, N.ni - 60, 0), n = Math.max(0, N.ni - a), B = new ArrayBuffer(33 + n * 10), V = new DataView(B); let hT = 0, h = 0; for (const [t, v] of N.hs[0]) if (t > hT || !h) { hT = t; h = v; }
-    V.setUint8(0, 7); V.setUint32(1, N.T); V.setInt32(5, N.got); V.setUint32(9, performance.now() >>> 0); V.setUint32(13, this.pt || 0); V.setUint16(17, this.pt ? Math.min(65535, performance.now() - this.pr) : 65535); V.setUint32(19, hT); V.setUint32(23, h); V.setUint8(27, G.ui ? 1 : 0); V.setUint32(28, a); V.setUint8(32, n); for (let i = 0, o = 33; i < n; i++, o += 10) { const I = M[(a + i) % NBUF]; V.setUint32(o, I.b >>> 0); V.setInt8(o + 4, I.x); V.setInt8(o + 5, I.y); V.setInt8(o + 6, I.u); V.setInt8(o + 7, I.v); V.setUint16(o + 8, I.n); } this.out(B);
+    const N = NET; if (this.u.readyState !== 'open' || this.u.bufferedAmount > 60000 || now - (this.ls || 0) < 0.012) return; this.ls = now; const S = [], M = N.K.reduce((m, K, j) => K && !K.dead && K.q < 3 && K.u.readyState === 'open' ? m | 1 << j : m, 0); let c = 0, hT = 0, h = 0;
+    if (this.ak) for (const j of N.L) { if (j === this.s) continue; const a = this.ak[j] + 1, n = Math.min(60, N.got[j] - a + 1); if (n > 0 && a > N.got[j] - NBUF + 100 && (j === N.me || !(this.mask >> j & 1) || n > 9)) { S.push([j, a, n]); c += n; } } // 別人的按鍵:對方沒有跟他直接連上才幫忙轉送
+    for (const [t, v] of N.hs[N.me]) if (t > hT || !h) { hT = t; h = v; } const B = new ArrayBuffer(45 + S.length * 6 + c * 10), V = new DataView(B), n0 = performance.now(); V.setUint8(0, 8); V.setUint32(1, N.T); V.setUint32(5, n0 >>> 0); V.setUint32(9, this.pt || 0); V.setUint16(13, this.pt ? Math.min(65535, n0 - this.pr) : 65535); V.setUint32(15, hT); V.setUint32(19, h); V.setUint8(23, M); V.setUint32(24, N.gen[N.me]); for (let j = 0; j < NMAX; j++) V.setInt32(28 + j * 4, N.got[j]); V.setUint8(44, S.length); let o = 45;
+    for (const [j, a, n] of S) { V.setUint8(o, j); V.setUint32(o + 1, a); V.setUint8(o + 5, n); o += 6; for (let i = 0; i < n; i++, o += 10) { const I = N.inp[j][(a + i) % NBUF]; V.setUint32(o, I.b >>> 0); V.setInt8(o + 4, I.x); V.setInt8(o + 5, I.y); V.setInt8(o + 6, I.u); V.setInt8(o + 7, I.v); V.setUint16(o + 8, I.n); } } this.out(B);
   }
   out(B) { try { this.u.send(B); } catch (e) { } }
   gotU(B) {
-    const N = NET; if (!N || N.link !== this || !(B instanceof ArrayBuffer) || B.byteLength < 33) return; const V = new DataView(B), now = performance.now(), o = 1 - N.me; if (V.getUint8(0) !== 7) return; this.seen = now; const T = V.getUint32(1); if (T >= N.rT) { N.rT = T; N.rt = now / 1000; } N.ack = Math.max(N.ack, Math.min(V.getInt32(5), N.ni - 1)); this.pt = V.getUint32(9); this.pr = now;
-    const e = V.getUint32(13), hold = V.getUint16(17); if (e && hold < 65535) { const r = ((now >>> 0) - e - hold) / 1000; if (r >= 0 && r < 3) { N.rtt = lerp(N.rtt, r, 0.08); N.jit = lerp(N.jit || 0, Math.abs(r - N.rtt), 0.08); } } const hT = V.getUint32(19); if (hT && !N.hs[1].has(hT)) N.hs[1].set(hT, V.getUint32(23)); N.mui = V.getUint8(27);
-    const a = V.getUint32(28), n = V.getUint8(32); if (B.byteLength < 33 + n * 10) return; for (let i = 0, p = 33; i < n; i++, p += 10) { const t = a + i; if (t <= N.got || t > N.T + NBUF - 80) continue; N.inp[o][t % NBUF] = { t, b: V.getUint32(p), x: V.getInt8(p + 4), y: V.getInt8(p + 5), u: V.getInt8(p + 6), v: V.getInt8(p + 7), n: V.getUint16(p + 8) }; } while (N.got < N.T + NBUF - 80) { const I = N.inp[o][(N.got + 1) % NBUF]; if (I && I.t === N.got + 1) N.got++; else break; }
+    const N = NET, s = this.s; if (!N || N.K[s] !== this || !(B instanceof ArrayBuffer) || B.byteLength < 45) return; const V = new DataView(B), now = performance.now(); if (V.getUint8(0) !== 8) return; this.q = 0; const T = V.getUint32(1); if (T >= this.rT) { this.rT = T; this.rt = now / 1000; } this.pt = V.getUint32(5); this.pr = now;
+    const e = V.getUint32(9), hold = V.getUint16(13); if (e && hold < 65535) { const r = ((now >>> 0) - e - hold) / 1000; if (r >= 0 && r < 3) { this.rtt = lerp(this.rtt, r, 0.08); this.jit = lerp(this.jit, Math.abs(r - this.rtt), 0.08); } } const hT = V.getUint32(15); if (hT > this.hT) { this.hT = hT; N.hs[s].set(hT, V.getUint32(19)); } this.mask = V.getUint8(23); if (!this.ak) this.ak = new Array(NMAX).fill(-1); for (let j = 0; j < NMAX; j++) this.ak[j] = Math.max(this.ak[j], Math.min(V.getInt32(28 + j * 4), N.got[j]));
+    for (let k = V.getUint8(44), o = 45; k > 0; k--) { if (B.byteLength < o + 6) return; const j = V.getUint8(o), a = V.getUint32(o + 1), n = V.getUint8(o + 5); o += 6; if (j >= NMAX || B.byteLength < o + n * 10) return; if (j === N.me || !N.L.includes(j) || j === s && V.getUint32(24) !== N.gen[s]) { o += n * 10; continue; } for (let i = 0; i < n; i++, o += 10) { const t = a + i; if (t <= N.got[j] || t > N.T + NBUF - 80) continue; N.inp[j][t % NBUF] = { t, b: V.getUint32(o), x: V.getInt8(o + 4), y: V.getInt8(o + 5), u: V.getInt8(o + 6), v: V.getInt8(o + 7), n: V.getUint16(o + 8) }; } netAdv(j); }
   }
 }

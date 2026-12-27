@@ -57,7 +57,7 @@ function shapeOf(p, k) {
 }
 function drawRange(p) {
   if (p.down || p.tf) return; const H = p.hold, gs = p.gi && H && GSK[H.k]; if (p.gi && !gs) return;
-  if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
+  if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((NET || G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
   const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!gs && !ult && !tk && !p.sk[H.k]) return; const S = gs ? gShape(H.k) : shapeOf(p, H.k), R = S.R || S.c, ok = gs ? !(p.gcd[H.k] > 0) : ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
   X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2);
   if (S.s || S.as) { const T = aimAt(p, H, S.R); if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { const a = Math.cos(T.a + q), b = Math.sin(T.a + q), w = S.w / 2, at = (u, v) => [p.x + a * u - b * v, y + b * u + a * v]; hardPoly([].concat(at(18, -w), at(S.R, -w), at(S.R, w), at(18, w)), c, 0.4, 1, '#fff'); } }
