@@ -64,8 +64,8 @@ function drawTrl(vis) { for (const o of TRL) { const k = o.t / o.T, s = k < 0.15
 
 // ---------- 今日挑戰 ----------
 const dayKey = () => { if (NET && NSIM && NET.day) return NET.day; const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, dayDone = () => SV.day === dayKey();
-function dayPlan() { // 同一天、同一個人的進度,抽到的都一樣(連線時看開房間那個人的)
-  const SV0 = NET ? NET.sv[0] : SV; let s = dayKey() * 2654435761 % 4294967296 >>> 0; const rnd = n => { s = (Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9) >>> 0; return ((s ^ s >>> 13) >>> 0) % n; }, all = c => c.slice(0, 12).every(Boolean), d = all(SV0.clear[1]) ? 2 : all(SV0.clear[0]) ? 1 : 0, L = STAGES.map((q, i) => i).filter(i => SV0.clear[d][i] || stageOpen(i, d, SV0)); for (let i = 0; i < 6; i++) rnd(9); const st = L[rnd(L.length)]; return { st, d, mods: [MODB[rnd(MODB.length)], MODG[rnd(MODG.length)]] };
+function dayPlan() { // 同一天、同一個人的進度,抽到的都一樣(連線時看帶頭的那個人的)
+  const SV0 = NET ? NET.sv[NET.L[0]] : SV; let s = dayKey() * 2654435761 % 4294967296 >>> 0; const rnd = n => { s = (Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9) >>> 0; return ((s ^ s >>> 13) >>> 0) % n; }, all = c => c.slice(0, 12).every(Boolean), d = all(SV0.clear[1]) ? 2 : all(SV0.clear[0]) ? 1 : 0, L = STAGES.map((q, i) => i).filter(i => SV0.clear[d][i] || stageOpen(i, d, SV0)); for (let i = 0; i < 6; i++) rnd(9); const st = L[rnd(L.length)]; return { st, d, mods: [MODB[rnd(MODB.length)], MODG[rnd(MODG.length)]] };
 }
 function startDay() { const D = dayPlan(); startRun(D.st, D.d); G.run.daily = dayKey(); setMods(G.run, D.mods); for (const p of G.players) p.hp = p.s.hp; banner('今日挑戰', D.mods.map(k => MODS[k].n).join('・'), '#8adcff', 3); }
 function dayWin(R) { const S = SVS().filter(s => s.day !== R.daily); if (!S.length) return; for (const s of S) { s.day = R.daily; s.dayN++; } const it = makeItem(R.lv, { min: 4 }), c = 400 + R.lv * 120, q = 15 + R.lv * 4; if (addItem(it)) R.items.push(it); SV.coins += c; SV.stones += q; R.stones += q; R.bonus = (R.bonus || 0) + c; R.day = 1; }

@@ -9,7 +9,7 @@ function previewGear(h, slot) {
 }
 function gearPic(it, x, y, s, name) { // 只看不能點的裝備格子
   pbox(x, y, s, s, 1, it ? RAR[it.r].bg : '#2a2340', OUT); if (!it) { txt(name, x + s / 2, y + s / 2, fitS(name, 16, s - 8), '#8d84a6'); return; }
-  ds(itemIcon(BASE[it.b].kind, it.b), x + s / 2, y + s / 2 - 3, s / 78); pips(x + s / 2, y + s - 8, it.r + 1, RAR[it.r].c); if (it.p) txt('+' + it.p, x + s - 5, y + 12, 15, '#fff', 1);
+  ds(itemIcon(BASE[it.b].kind, it.b), x + s / 2, y + s / 2 - 3, s / 78); pips(x + s / 2, y + s - 8, it.r + 1, RAR[it.r].c, s); if (it.p) txt('+' + it.p, x + s - 5, y + 12, 15, '#fff', 1);
 }
 P.kit = function () {
   const e = UE, x0 = 60 - e, W = 1160 + e * 2, gx = x0 + 22, h = curHero(), cw = (W - 72) / 3, ch = 258, now = heroPower(h), naked = !SLOTS.some(([s]) => itemById(SV.eq[h][s])); dim(); panel(x0, 44, W, 642, '裝備配置'); if (ui.ini) { ui.ini = 0; ui.want = SV.kit[0] ? 'w0' : 's0'; }
