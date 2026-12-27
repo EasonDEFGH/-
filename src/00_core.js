@@ -1,6 +1,7 @@
 'use strict';
 // ---------- 數學工具 ----------
 const TAU = Math.PI * 2;
+for (const C of [Array, String]) if (!C.prototype.at) Object.defineProperty(C.prototype, 'at', { value(i) { return this[i < 0 ? this.length + i : i]; }, configurable: true, writable: true }); // 舊手機、舊瀏覽器沒有這個
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pw = (a, b) => b === 2 ? a * a : Math.pow(a, b); // 次方都用這個:連線時會換成每台都算得一樣的版本(不要用 **)
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -66,7 +67,7 @@ function codeOf(e) {
 }
 addEventListener('keydown', e => {
   const c = codeOf(e);
-  if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(c)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || /^(F\d+$|Audio|Volume|Media|Browser|GoBack|Launch|Power|Wake|Sleep|Lock)/.test(c)) return; // 手機按音量鍵不能當成「改用鍵盤」
   e.preventDefault(); initAudio(); if (!e.repeat && cmdKey(c)) return; if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
   if (!keys[c]) pressed[c] = true;
   keys[c] = true;
@@ -81,8 +82,15 @@ function mousePos(e) {
 }
 addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; if (!(e.buttons & 1)) mouse.down = mouse.held = mouse.drag = false; });
 addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; mouse.held = true; initAudio(); } });
-addEventListener('mouseup', e => { if (e.button === 0 || !(e.buttons & 1)) mouse.down = mouse.held = mouse.drag = false; });
-addEventListener('wheel', e => { if (e.ctrlKey && G.ui === 'tree') { e.preventDefault(); mousePos(e); mouse.zoom = (mouse.zoom || 0) - Math.sign(e.deltaY); return; } mouse.wheel += Math.sign(e.deltaY); }, { passive: false });
+for (const t of ['mouseup', 'pointerup']) addEventListener(t, e => { if (e.pointerType !== 'touch' && (e.button === 0 || !(e.buttons & 1))) mouse.down = mouse.held = mouse.drag = false; }); // 瀏覽器偶爾會漏掉 mouseup
+const MWH = { t: -1e9, a: 0, pad: 0, f: -1e9 }; // 滾輪一次就是一格;筆電的觸控板一滑會連送幾十次小小的,要加起來算,不然一滑就翻到最後一頁
+addEventListener('wheel', e => {
+  const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode ? 400 : 1), t = performance.now(), tree = G.ui === 'tree', zm = e.ctrlKey && tree; if (zm) { e.preventDefault(); mousePos(e); } if (!d) return;
+  if (t - MWH.t > 160) { MWH.a = 0; MWH.pad = Math.abs(d) * (window.devicePixelRatio || 1) < 50 && !(e.wheelDeltaY && e.wheelDeltaY % 120 === 0); } MWH.t = t;
+  if (!MWH.pad) { if (zm) mouse.zoom = (mouse.zoom || 0) - Math.sign(d); else mouse.wheel += Math.sign(d); return; }
+  if (zm) mouse.zoom = (mouse.zoom || 0) - d / 15; else if (tree) mouse.wheel += d / 100;
+  else if (Math.abs(MWH.a += d) > 60) { const s = Math.sign(MWH.a); MWH.a = 0; if (t - MWH.f > 260) { MWH.f = t; mouse.wheel += s; } }
+}, { passive: false });
 addEventListener('contextmenu', e => { e.preventDefault(); mouse.right = true; });
 addEventListener('resize', resize);
 const anyKey = list => list.some(k => keys[k]);
@@ -108,7 +116,7 @@ function initAudio() {
     applyVol(); sndLoad();
   } catch (e) { AC = null; }
 }
-function applyVol() { if (!AC) return; sfxGain.gain.value = VOL.mute ? 0 : VOL.sfx; musGain.gain.value = VOL.mute ? 0 : VOL.mus * 0.6; }
+function applyVol() { if (!AC) return; musGain.gain.cancelScheduledValues(0); /* 放大招時排好的「等一下調回來」要取消,不然剛改的音量會被蓋掉 */ sfxGain.gain.value = VOL.mute ? 0 : VOL.sfx; musGain.gain.value = VOL.mute ? 0 : VOL.mus * 0.6; }
 function tone(f0, f1, dur, type = 'square', vol = 0.2, delay = 0, out = sfxGain) {
   const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);

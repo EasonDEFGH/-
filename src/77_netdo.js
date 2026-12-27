@@ -32,7 +32,7 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'buy') { const o = R && nProp(a[0], a[1], 'stall'), g = o && o.goods && o.goods[a[2]]; if (!g || !p) return; g.sb = g.sb || []; if (g.sb[i] || SV.coins < g.c || g.it && SV.items.length >= BAGMAX) return; SV.coins -= g.c; g.sb[i] = 1; N.own = 1; g.fn(p); if (mine) saveGame(); }
   else if (f === 'wish') { const o = R && nProp(a[0], a[1], 'altar'), w = o && !o.used && p && ALTAR(o, p)[a[2]]; if (w && (!w[5] || w[5]())) { N.own = 1; altarDo(o, p, a[2]); } }
   else if (f === 'sv') { let s; try { s = cleanSave(a); } catch (e) { return; } s.coop = false; s.shop = mine ? a.shop : null; if (mine) N.pq.shift(); const old = N.sv[i].p[0]; N.sv[i] = SV = s; if (i === N.L[0]) for (let j = 0; j < N.sv.length; j++) if (N.sv[j] && !N.L.includes(j)) N.sv[j] = netCopy2(s); /* 已經離開的人,資料改用帶頭的那一份 */ if (mine) N.nsv = 1; if (N.fs) N.fs[i] = 1; if (G.scene === 'base' && p) { if (old !== s.p[0]) { const q = makePlayer(i, s.p[0]); q.x = p.x; q.y = p.y; q.face = p.face; G.players[G.players.indexOf(p)] = q; if (N.sumo && N.sumo.st && N.sumo.P.includes(i)) { N.sumo.st = 0; N.sumo.t = 2; } pfx('poof', q.x, q.y); sfx('blink', q.x); q.hp = q.s.hp; } else { recalc(p); p.hp = p.s.hp; } } }
-  else if (f === 'eq') { eqDo(SV, a); N.own = 1; if (mine) { N.nsv = 1; N.pq.shift(); } if (p) recalc(p); }
+  else if (f === 'eq') { eqDo(SV, a); N.own = 1; if (mine) { N.nsv = 1; N.pq.shift(); } if (p) recalc(p, 1); }
   else if (hasK(NACT, f)) NACT[f](p, a, mine);
 }
 const netName = i => NET.L.length < 3 ? '隊友' : HEROES[NET.sv[i].p[0]].n;

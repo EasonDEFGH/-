@@ -15,7 +15,7 @@ const skillOn = (p, k) => p.sk[k] > 0 && (!isMan(p, k) || p.on[k] > 0); // 持�
 const castCd = (p, k) => CAST[k].cd * (1 - p.s.cdr / 100) / (1 + p.s.aspd / 250);
 const skillD = (k, l, p) => { const S = skV(k, p); return S.act && manSkill() ? CAST[k].d(l) + '。冷卻 ' + CAST[k].cd + ' 秒' : S.d(l); };
 // 一次升 n 級的說明:固定數字的能力要乘上 n(例如 攻擊 +12% → +24%)
-const gainD = (k, l, n, p) => { const S = skV(k, p); return S.own ? S.d(l, n) : S.act || S.d.length || n < 2 ? skillD(k, l, p) : S.d().replace(/([+-]|(?:多射|穿過|多彈|另加|回復) )(\d+(?:\.\d+)?)/g, (m, a, v) => a + +(v * n).toFixed(1)); };
+const gainD = (k, l, n, p) => { const S = skV(k, p), D = S.own ? 0 : skillD(k, l, p); return S.own ? S.d(l, n) : S.act && l > n && D === skillD(k, l - n, p) ? D + '。效果更強' : S.act || S.d.length || n < 2 ? D : S.d().replace(/([+-]|(?:多射|穿過|多彈|另加|回復) )(\d+(?:\.\d+)?)/g, (m, a, v) => a + +(v * n).toFixed(1)); };
 const castSkill = (p, k) => inSnd('s_' + k, () => castSkill1(p, k));
 function castSkill1(p, k) {
   const C = CAST[k], l = p.sk[k], S = l > 5; if (p.scd[k] > 0) { sfx('no'); return false; }

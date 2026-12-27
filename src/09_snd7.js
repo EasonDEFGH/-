@@ -12,7 +12,7 @@ Object.assign(SFX, {
   k_fsku() { ply('nskl', 0.5, 1, 0, 0.1); ply('nflm', 0.25, 0.9); }, k_fskp() { ply('nflm', 0.24, 1.4 * up()); }, k_fskb() { ply('njaw', 0.35, 1.25 * up()); }, k_fske() { ply('njaw', 0.3, 1.2); ply('bmS1', 0.42, 1.15); },
   k_lgat() { ply('nlsg', 0.45, 1); }, k_lgap() { ply('nlsg', 0.14, 1.8 * up()); ply('ht4', 0.2, 1.3); },
   k_blit() { ply('nblz', 0.45, 1.1); }, k_blip() { ply('nblz', 0.3, 1.5 * up()); ply('nbnc', 0.16, 1.4); },
-  k_popr() { ply('nccn', 0.5, 0.95); ply('npop5', 0.4, 0.9); ply('npbl', 0.3, 1, 0.06); },
+  k_popr() { ply('nccn', 0.5, 0.95); ply('npl', 0.3, 1.2); ply('npbl', 0.3, 1, 0.06); },
   k_icry() { ply('nict', 0.45, 0.85, 0, 0.12); ply('nge3', 0.2, 0.9); }, k_icrp() { ply('nict', 0.2, 1.45 * up()); }, k_icre() { ply('ngsh', 0.5, 0.85); ply('nict', 0.4, 0.7); ply('bmS2', 0.3, 1.1); },
   k_slim() { ply('nsli', 0.5, 1); }, k_slij() { ply('nsli', 0.2, 1.4 * up()); }, k_slip() { ply('nsli', 0.4, 0.75); ply(any(SP), 0.3, 0.7); ply('ndrB', 0.2, 1); },
   k_edis() { ply('ndsk', 0.45, 1); }, k_edip() { ply('ndsk', 0.26, 1.3 * up()); ply('ht4', 0.16, 1.5); },

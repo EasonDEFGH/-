@@ -8,7 +8,7 @@ const MODS = { // 特別規則。g:對玩家有好處的、foe:怪物出現時�
 };
 const MODB = Object.keys(MODS).filter(k => !MODS[k].g), MODG = Object.keys(MODS).filter(k => MODS[k].g), hasMod = k => G.run && G.run.mods && G.run.mods.includes(k);
 function setMods(R, L) { // 換特別規則:先拿掉舊的加成,再加上新的
-  for (const s of [-1, 1]) { if (s > 0) R.mods = L; for (const k of R.mods || []) for (const q in MODS[k].run || {}) for (const p of G.players) p.run[q] = (p.run[q] || 0) + MODS[k].run[q] * s; } G.players.forEach(recalc);
+  for (const s of [-1, 1]) { if (s > 0) R.mods = L; for (const k of R.mods || []) for (const q in MODS[k].run || {}) for (const p of G.players) p.run[q] = (p.run[q] || 0) + MODS[k].run[q] * s; } G.players.forEach(p => recalc(p));
 }
 function modFoe(e) { if (e.boss || !e.def.dmg) return; for (const k of G.run.mods) if (MODS[k].foe) MODS[k].foe(e); }
 function modKill(e) {

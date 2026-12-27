@@ -131,10 +131,13 @@ function freeSpot(r, m = 90, away = 0) { // 房間裡的空位
   let q, b = null; for (let i = 0; i < 40; i++) { q = { x: rand(r.x + m, r.x + r.pw - m), y: rand(r.y + m, r.y + r.ph - m) }; if (!roomy(q.x, q.y, 40)) continue; b = q; if (G.props.every(p => Math.hypot(p.x - q.x, p.y - q.y) > (p.r || 20) + 44) && G.players.every(p => dist(p, q) > away) && Math.abs(q.x - r.cx) + Math.abs(q.y - r.cy) > 40) return q; } return b || q; // 找不到完全空的位置,就用一個不在牆裡的
 }
 // 敵人空間格,加速碰撞搜尋
-const grid = new Map(), GC = 96;
-function buildGrid() { grid.clear(); for (const e of G.en) { const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096; const a = grid.get(k); if (a) a.push(e); else grid.set(k, [e]); } }
+const grid = new Map(), GC = 96; let gridM = 60; // gridM:最大隻的身體有多大,找的時候要多找這麼遠(頭目很大隻)
+function buildGrid() { grid.clear(); gridM = 60; for (const e of G.en) { const m = e.r + e.h * 0.35; if (m > gridM) gridM = m; const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096; const a = grid.get(k); if (a) a.push(e); else grid.set(k, [e]); } }
+// 同一招連續碰到同一隻怪要隔一下才會再打到。每個玩家各算各的:兩個人學同一招,不會吃掉對方的傷害。回傳 1:還不能打
+const HTK = {};
+function hitGap(e, k, p, t) { const q = (HTK[k] || (HTK[k] = [k, k + 1, k + 2, k + 3]))[p.i || 0]; if (e[q] > G.t) return 1; e[q] = G.t + t; return 0; }
 function eachNear(x, y, r, fn) { // fn 回傳 true 可中止
-  const R = r + 60, x0 = Math.floor((x - R) / GC), x1 = Math.floor((x + R) / GC), y0 = Math.floor((y - R) / GC), y1 = Math.floor((y + R) / GC);
+  const R = r + gridM, x0 = Math.floor((x - R) / GC), x1 = Math.floor((x + R) / GC), y0 = Math.floor((y - R) / GC), y1 = Math.floor((y + R) / GC);
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const a = grid.get(i + j * 4096); if (a) for (const e of a) if (!e.dead && !e.under && pw(e.x - x, 2) + pw(e.y - e.h * 0.35 - y, 2) < pw(r + e.r, 2) && fn(e)) return; }
 }
 

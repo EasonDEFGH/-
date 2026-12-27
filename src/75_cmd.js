@@ -2,7 +2,7 @@
 const COINMAX = 1e9; // 金幣上限,和存檔檢查一樣
 let cmdOn = false, cmdBox = null, cmdIn = null, cmdTaps = [];
 function runCmd(line) {
-  const m = /^\W*give[a-z\s]*(?<![\d.-])(\d[\d,]*)(\D*)$/i.exec(line.normalize('NFKC').trim()); if (!m || !/^\W*$|^\W*(m|coin|gold)|[金錢钱]/i.test(m[2])) return ''; // 少空格、多標點、尾巴拼錯都算數
+  const m = /^\W*give[a-z\s]*(\d[\d,]*)(\D*)$/i.exec(line.normalize('NFKC').trim()); if (!m || !/^\W*$|^\W*(m|coin|gold)|[金錢钱]/i.test(m[2])) return ''; // 少空格、多標點、尾巴拼錯都算數
   const n = Math.min(+m[1].replace(/,/g, ''), COINMAX - SV.coins); if (!(n > 0)) return '';
   if (NET) netWork(); SV.coins += n; saveGame(); return '金幣 +' + n.toLocaleString('en-US');
 }

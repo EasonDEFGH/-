@@ -1,5 +1,5 @@
 // ---------- 七個大招補上壓軸重擊 ----------
-// 工程師:巨大螺絲釘鑽進地裡 忍者:大手裏劍插在地上當電鋸 拳擊手:左右夾擊再 KO 占卜師:水晶球砸碎 理髮師:巨大剪刀喀嚓 牛仔:巨大左輪 武士:全場亂斬
+// 工程師:巨大螺絲釘鑽進地裡 忍者:大手裡劍插在地上當電鋸 拳擊手:左右夾擊再 KO 占卜師:水晶球砸碎 理髮師:巨大剪刀喀嚓 牛仔:巨大左輪 武士:全場亂斬
 const SCRW = k => [160, 270, g => {
   g.lineWidth = 5; const P = [-34, -62, 34, -62, 34, 72, 0, 128, -34, 72]; po(g, P, '#aab6cc'); g.save(); g.beginPath(); for (let i = 0; i < P.length; i += 2) g.lineTo(P[i], P[i + 1]); g.closePath(); g.clip(); g.fillStyle = '#dfe7f5'; g.fillRect(-26, -62, 16, 190); g.fillStyle = '#7f8cab'; g.fillRect(16, -62, 20, 190);
   for (let i = -1; i < 9; i++) { const y = -62 + (i + k / 4) * 26; ln(g, [-42, y + 16, 42, y - 8], '#3d4766', 8); ln(g, [-42, y + 9, 42, y - 15], '#f6f9ff', 3); } g.restore(); g.beginPath(); for (let i = 0; i < P.length; i += 2) g.lineTo(P[i], P[i + 1]); g.closePath(); g.strokeStyle = OUT; g.lineWidth = 5; g.stroke();
@@ -51,7 +51,7 @@ Object.assign(ULT, {
       if (z.t > 0.24 + n * 0.24 && n < 3) { n++; const r = (120 + n * 34) * am; shake(6); fxAdd({ k: 'spike', x, y, r, T: 0.22, s: n * 3, P: slP('gold') }); shok(x, y, r * 1.2, ['#b8741a', '#ffe066', '#fff'], 0.3, 16); hitC(x, y, r, A * 1.1, p, { kb: 60, stun: 0.5 }); } }, dr(z) { const d = clamp(z.t / 0.94, 0, 1), f = Math.floor(z.t * 26) % 4, j = Math.sin(z.t * 70) * 2; X.globalAlpha = 1; buried(x, y, () => ds(bspr('scrw' + f), x + j, y + 8 - H + d * d * H * 1.94, S, S, 0.001)); } });
       then(p, 1, () => { popX(x, y - 12, 215 * am, 'gold', 1); slamFx(x, y, 225 * am, 'gold', { hv: 1 }); fxAdd({ k: 'arcx', x, y, r: 230 * am, T: 0.6, s: 5 }); sfx('x_screwb', x); hitC(x, y, 225 * am, A * 4.6, p, { kb: 620, stun: 0.7 }); }); } }); });
   },
-  // 白煙 → 三個分身 → 兩枚風魔手裏劍 → 超大手裏劍插進地裡當電鋸轉,最後四刀交錯炸開
+  // 白煙 → 三個分身 → 兩枚風魔手裡劍 → 超大手裡劍插進地裡當電鋸轉,最後四刀交錯炸開
   ninja(p, A, am) {
     for (let i = 0; i < 3; i++) { const a = i * TAU / 3, x = p.x + Math.cos(a) * 60, y = p.y + Math.sin(a) * 50; G.allies.push({ k: 'clone', h: 'ninja', x, y, p, t: 10, cd: 0, walk: 0, face: 1, wid: p.wid, mul: 0.6 }); pfx('poof', x, y); } pfx('smoke', p.x, p.y + 20); eachNear(p.x, p.y, 220, e => { if (!e.boss) e.stunT = Math.max(e.stunT || 0, 1.2); });
     then(p, 0.4, () => { shake(8); const s = 0.95 * gs(am); whirlOut(p, { n: 2, R0: 44, R1: 290 * am, T: 1.7, w: 7.4, r: 66 * am, d: A * 1.6, iv: 0.24, kb: 110, block: 1, a0: p.aim, tc: ['#fff', '#3a48b4', '#b4c0ff'], tw: 26, dr(x, y, z) { X.globalAlpha = Math.min(1, (z.T - z.t) * 6); ds(bspr('fuma'), x, y, s, s, z.t * 22 || 0.001); X.globalAlpha = 1; } }); spray(p, 6, 0.27, () => sfx('x_fuma')); });
@@ -103,7 +103,7 @@ Object.assign(ULT, {
   },
 });
 Object.assign(ULTW, { engineer: [['missile', 1.9, 1], ['scrw0', 0.98, 1], ['scrw1', 0.98, 1], ['scrw2', 0.98, 1], ['scrw3', 0.98, 1]], ninja: [['fuma', 0.95, 24], ['fuma', 1.75, [0.001, TAU / 16, TAU / 8, TAU * 3 / 16]]], boxer: [['gglove', 1.9, 1, 1], ['gglove', 1.3, [-Math.PI / 2, Math.PI / 2]]], fortune: [['xball', 1.55, 1, 1], ['xbalc', 1.55, 1]], cowboy: [['grev', 1.12, 1], ['gbul', 1.25, 1]], barber: [['bbla', 1.3, 1], ['bbla', 0.9, 1]] });
-for (const [h, d] of Object.entries({ engineer: '兩座砲塔齊射飛彈,巨大螺絲釘砸下來鑽進地裡,把地面整個掀開', ninja: '三個分身一起打 10 秒,最後超大手裏劍插進地裡當電鋸轉', boxer: '無敵狀態下狂打附近所有敵人,左右夾擊,再從天上一拳 KO', fortune: '流星砸滿全場,巨大水晶球砸碎炸開,還會變出一個寶物', barber: '剪刀旋風捲一大圈,最後比人還大的剪刀喀嚓剪過全場', cowboy: '鎖定所有敵人一口氣開槍,再用巨大左輪轟向最強的敵人', samurai: '一刀橫貫全場,影子到處亂斬,收刀時所有刀痕一起炸開' })) HEROES[h].ud = d;
+for (const [h, d] of Object.entries({ engineer: '兩座砲塔齊射飛彈,巨大螺絲釘砸下來鑽進地裡,把地面整個掀開', ninja: '三個分身一起打 10 秒,最後超大手裡劍插進地裡當電鋸轉', boxer: '無敵狀態下狂打附近所有敵人,左右夾擊,再從天上一拳 KO', fortune: '流星砸滿全場,巨大水晶球砸碎炸開,還會變出一個寶物', barber: '剪刀旋風捲一大圈,最後比人還大的剪刀喀嚓剪過全場', cowboy: '鎖定所有敵人一口氣開槍,再用巨大左輪轟向最強的敵人', samurai: '一刀橫貫全場,影子到處亂斬,收刀時所有刀痕一起炸開' })) HEROES[h].ud = d;
 Object.assign(SFX, {
   x_screw() { ply('sm1', 0.8, 0.95, 0, 0.1); ply('mt1', 0.5, 0.7); ply('anv', 0.22, 0.8, 0.01); ply('sub', 0.6); ply('drl', 0.42, 0.92, 0.14); ply('drl', 0.42, 1.1, 0.52); ply('rk2', 0.3, 1.1, 0.3); ply('rk1', 0.3, 1.1, 0.62); },
   x_screwb() { ply('sm1', 1, 0.82, 0, 0.14); ply('bmL', 0.45, 1.05); ply('rk1', 0.45, 0.9, 0.04); ply('clL', 0.22, 0.8, 0.02, 0.15); ply('sub', 0.75); },

@@ -1,7 +1,13 @@
 // ---------- 主迴圈 ----------
-function fullscreen() { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('這個瀏覽器不能全螢幕,可以試試 F11', '#ff8a8a')); } } catch (e) { toast('這個瀏覽器不能全螢幕,可以試試 F11', '#ff8a8a'); } }
+function fullscreen() { // 舊的平板要用 webkit 開頭的名字;有些手機完全不能
+  const D = document, E = D.documentElement, no = () => toast('這個瀏覽器不能全螢幕' + (TOUCH ? '' : ',可以試試 F11'), '#ff8a8a');
+  try { if (D.fullscreenElement || D.webkitFullscreenElement) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const p = (E.requestFullscreen || E.webkitRequestFullscreen).call(E); if (p && p.catch) p.catch(no); } } catch (e) { no(); }
+}
 function toTitle() { clearWorld(); G.run = null; G.scene = 'title'; G.map = null; openUI('title'); music('base'); }
 function onBlur() { if (G.scene !== 'title') saveGame(); if (G.scene === 'run' && !G.ui && !(G.run && G.run.over)) openUI('pause'); }
+// 手機的「返回」(從螢幕旁邊滑一下)很容易不小心碰到:打關卡時先變成暫停,再按一次才會離開
+let bkOn = 0; const backGuard = () => { if (bkOn || G.scene !== 'run' || G.ui || !G.run || G.run.over) return; try { history.pushState({ mb: 1 }, ''); bkOn = 1; } catch (e) { } };
+cv.addEventListener('touchend', backGuard); addEventListener('mousedown', backGuard); addEventListener('popstate', () => { if (!bkOn) return; bkOn = 0; if (G.scene !== 'run' || !G.run || G.run.over) return; onBlur(); toast('再按一次「返回」就會離開遊戲', '#ffe14d', 4); });
 G.t0 = 0; let lastT = 0;
 function hotkeys() {
   if (pressed.KeyM) { OPT.mute = !OPT.mute; saveOpt(); toast(OPT.mute ? '已靜音(按 M 打開)' : '聲音已打開'); } if (pressed.KeyF) fullscreen();
