@@ -23,7 +23,7 @@ Object.assign(CAST, {
   snowman: { cd: 12, n: [1, 2], iv: 0.2, m: 1.5, d: l => '叫出 ' + (l > 5 ? 2 : 1) + ' 個雪人,幫你丟雪球 9 秒' }, wave: { cd: 7, n: [2, 3], iv: 0.35, d: l => '連放 ' + (l > 5 ? 3 : 2) + ' 波大浪,把敵人沖走' },
 });
 const SHAPE2 = (k, l, S, am) => ({ tornado: { R: 420, s: 78 * am }, spike: { R: 260 + l * 22, w: 60 * am, as: S ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * TAU / 8) : l > 2 ? [-0.5, 0, 0.5] : [0] }, hole: { R: 460, s: (110 + l * 12) * am }, balloon: { R: 480 }, snowman: { R: 200, s: 40 }, wave: { R: 410, w: 92 * am, as: S ? [0, TAU / 4, TAU / 2, TAU * 0.75] : l > 2 ? [0, TAU / 2] : [0] } })[k];
-const ULTC = { fireman: { c: 460 }, painter: { c: 520 }, icecream: { R: 520, s: 185 }, tamer: { R: 620, w: 480, as: [0] }, photo: { c: 580 }, calli: { c: 420 }, reaper: { c: 480 } };
+const ULTC = { fireman: { c: 380, m: 1 }, painter: { c: 520 }, icecream: { R: 520, s: 185 }, tamer: { R: 620, w: 480, as: [0] }, photo: { c: 580, m: 1 }, calli: { c: 420 }, reaper: { c: 380, m: 1 } };
 
 // ---------- 新怪物的動作,回傳移動速度 ----------
 const AI2 = {

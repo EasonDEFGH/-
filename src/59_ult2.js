@@ -33,7 +33,7 @@ function standAt(sp, x, y, sc, T, h, o = {}) { // o:{rot 角度, f(t) → [角�
   } });
 }
 const SQ = [0.86, 0.94], wob = (a, k = 0.05) => t => Math.sin(t * 36) > 0 ? [a || 0.001, 1 + k, 1 - k] : [-a || 0.001, 1 - k / 2, 1 + k / 2]; // 壓扁的兩格、晃動的兩格
-const toughest = (p, R) => { let b = null, m = -1; for (const e of G.en) { if (e.dead || e.under || dist(e, p) > R) continue; const v = e.hp * (e.boss ? 99 : e.elite ? 5 : 1); if (v > m) { m = v; b = e; } } return b; }; // 最強的那一隻:先找頭目,再找菁英
+const toughest = (p, R) => { if (UC === p && p.uP) return { x: p.uP.x, y: p.uP.y, h: 0 }; let b = null, m = -1; for (const e of G.en) { if (e.dead || e.under || dist(e, p) > R) continue; const v = e.hp * (e.boss ? 99 : e.elite ? 5 : 1); if (v > m) { m = v; b = e; } } return b; }; // 最強的那一隻:先找頭目,再找菁英
 const spotOf = (p, R) => { const e = toughest(p, R); return e && (e.boss || e.elite) ? { x: e.x, y: e.y } : dense(p, R); }; // 壓軸要砸哪裡:有頭目就砸頭目,沒有就砸最擠的地方
 const then = (p, t, fn) => later(t, () => { if (!p.down) fn(); }), gs = am => Math.round(clamp(Math.sqrt(am), 1, 1.4) * 10) / 10; // gs:道具跟著範圍變大(分幾級,圖才不用一直重畫)
 // 長長的東西橫著砸下來(巨尺、金箍棒):打一整條,地板跟著裂一整條
