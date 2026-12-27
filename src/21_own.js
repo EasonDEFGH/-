@@ -7,7 +7,7 @@ const OWN = {
   archer: own_('bow', '神準弓箭', '射得遠,能穿透', { k: '遠程', pat: 'shot', d: 1.5, cd: 0.52, r: 480, spd: 780, spr: 'arrow', pierce: 1 },
     '穿雲箭', '一次三箭,貫穿一整排敵人', { k: '遠程', pat: 'shot', d: 1.45, cd: 0.48, r: 560, spd: 920, spr: 'arrow', n2: 3, sp: 0.16, sc: 1.25, pierce: 5 }),
   hooper: own_('basketball', '傳球砸怪', '丟出籃球,在敵人之間彈來彈去', { k: '遠程', pat: 'shot', d: 1.35, cd: 0.58, r: 420, spd: 540, spr: 'basketball', bounce: 4, sz: 14, sc: 0.8, spin: 7, kb: 180, g: 'n' },
-    '火焰三分球', '三顆著火的籃球,彈更多次', { k: '遠程', pat: 'shot', d: 1.35, cd: 0.55, r: 480, spd: 620, spr: 'fireb', n2: 3, sp: 0.35, bounce: 8, sz: 17, spin: 9, kb: 220, el: 'fire' }),
+    '火焰三分球', '三顆著火的籃球,彈更多次', { k: '遠程', pat: 'shot', d: 1.5, cd: 0.55, r: 480, spd: 620, spr: 'fireb', n2: 3, sp: 0.35, bounce: 8, sz: 17, spin: 9, kb: 220, el: 'fire' }),
   ninja: own_('shuriken', '手裡劍', '一次丟出三枚', { k: '遠程', pat: 'shot', d: 0.78, cd: 0.42, r: 400, spd: 700, spr: 'shuriken', n2: 3, sp: 0.2, sz: 9, sc: 0.62, spin: 20 },
     '風魔手裡劍', '兩枚巨大手裡劍,飛出去再飛回來', { k: '遠程', pat: 'boom', d: 1.15, cd: 0.5, r: 380, spd: 640, spr: 'shuriken', n2: 2, sp: 0.5, sz: 32, sc: 1.7, spin: 22 }),
   mage: own_('lightning', '連鎖閃電', '閃電在敵人之間跳', { k: '魔法', pat: 'chain', d: 1.25, cd: 0.68, r: 380, n2: 4 },
@@ -17,7 +17,7 @@ const OWN = {
   engineer: own_('nailgun', '釘槍', '噠噠噠連續射釘子', { k: '遠程', pat: 'shot', d: 0.52, cd: 0.12, r: 430, spd: 900, spr: 'nail', sp: 0.12, sz: 7, g: 's' },
     '加特林釘槍', '兩排釘子狂掃,還能穿透', { k: '遠程', pat: 'shot', d: 0.46, cd: 0.075, r: 470, spd: 980, spr: 'nail', n2: 2, sp: 0.16, sz: 8, pierce: 2 }),
   nurse: own_('syringe', '打針', '射出針筒,打到會中毒', { k: '遠程', pat: 'shot', d: 1.35, cd: 0.5, r: 430, spd: 720, spr: 'syr', pierce: 1, sz: 10, el: 'poison' },
-    '超大針筒', '貫穿全部敵人,每打到一個就回一點血', { k: '遠程', pat: 'shot', d: 3.1, cd: 0.6, r: 540, spd: 620, spr: 'syr', sc: 2, sz: 26, pierce: 99, el: 'poison', hl: 0.004 }),
+    '超大針筒', '貫穿全部敵人,每打到一個就回一點血', { k: '遠程', pat: 'shot', d: 3.6, cd: 0.6, r: 540, spd: 620, spr: 'syr', sc: 2, sz: 26, pierce: 99, el: 'poison', hl: 0.004 }),
   priest: own_('holywater', '潑聖水', '往前潑出一片聖水,把敵人沖開', { k: '遠程', pat: 'cone', d: 1.35, cd: 0.5, r: 190, arc: 1.15, kb: 130, el: 'ice', c: 'water' },
     '聖水水管', '水管強力噴射,一直沖、一直推', { k: '遠程', pat: 'stream', d: 0.66, cd: 0.08, r: 430, w: 44, kb: 40, el: 'ice' }),
   lumber: own_('axe', '劈柴斧頭', '又重又痛的大揮砍', { k: '近戰', pat: 'swing', d: 2.2, cd: 0.7, r: 104, arc: 2.6, kb: 180 },
@@ -33,11 +33,11 @@ const OWN = {
   scientist: own_('flask', '丟燒瓶', '摔破後留下一灘強酸', { k: '魔法', pat: 'lob', d: 0.68, cd: 0.85, r: 390, spr: 'flask', splash: 82, pool: 'poison', el: 'poison' },
     '連鎖反應', '三瓶一起丟,爆炸後還留下強酸', { k: '魔法', pat: 'lob', d: 0.85, cd: 0.8, r: 420, spr: 'flask', n2: 3, splash: 96, pool: 'acid', el: 'poison' }),
   fisher: own_('rod', '甩釣竿', '鉤住敵人拉過來,還會暈一下', { k: '遠程', pat: 'hook', d: 2.4, cd: 0.62, r: 340, n2: 1 },
-    '大漁網', '丟出漁網,把一群敵人網在一起', { k: '遠程', pat: 'lob', d: 2.9, cd: 0.85, r: 400, spr: 'netb', splash: 150, pool: 'net' }),
+    '大漁網', '丟出漁網,把一群敵人網在一起', { k: '遠程', pat: 'lob', d: 3.6, cd: 0.85, r: 400, spr: 'netb', splash: 150, pool: 'net' }),
   farmer: own_('chicken', '丟雞', '雞會自己追著敵人啄', { k: '遠程', pat: 'shot', d: 1.3, cd: 0.56, r: 420, spd: 360, spr: 'chicken', home: 7, sz: 15, sc: 0.9, pierce: 1, up: 1 },
     '雞群出動', '一次放出 4 隻雞,雞蛋還會爆炸', { k: '遠程', pat: 'shot', d: 1.15, cd: 0.6, r: 480, spd: 400, spr: 'chicken', n2: 4, sp: 0.5, home: 8, sz: 16, splash: 60, up: 1 }),
   magician: own_('cards', '飛牌', '三張撲克牌自己找目標', { k: '遠程', pat: 'shot', d: 0.8, cd: 0.44, r: 420, spd: 620, spr: 'card', n2: 3, sp: 0.22, home: 4, sz: 10, spin: 14 },
-    '滿天飛牌', '向四面八方射出 10 張牌', { k: '遠程', pat: 'shot', d: 0.85, cd: 0.46, r: 440, spd: 600, spr: 'card', n2: 10, ring: 1, home: 5, sz: 12, sc: 1.2, spin: 16, pierce: 1 }),
+    '滿天飛牌', '向四面八方射出 10 張牌', { k: '遠程', pat: 'shot', d: 0.72, cd: 0.46, r: 440, spd: 600, spr: 'card', n2: 10, ring: 1, home: 9, sz: 12, sc: 1.2, spin: 16, pierce: 1 }),
   astronaut: own_('laser', '雷射槍', '一條線全部打穿', { k: '遠程', pat: 'beam', d: 1.35, cd: 0.58, r: 480, w: 22, c: '#4ab8ff' },
     '銀河光束', '三道粗大的雷射一起射', { k: '遠程', pat: 'beam', d: 1.4, cd: 0.52, r: 560, w: 34, n2: 3, c: '#6fe0ff' }),
   rocker: own_('guitar', '電吉他', '用音符攻擊', { k: '遠程', pat: 'shot', d: 0.98, cd: 0.52, r: 390, spd: 440, spr: 'note', n2: 3, sp: 0.4, sz: 13, pierce: 2, wave: 1 },
@@ -108,7 +108,7 @@ const ownStart = h => SV.lv[h].l >= 25 ? 2 : SV.lv[h].l >= 10 ? 1 : 0; // 角色
 function ownW(p) { // 算出目前的專屬攻擊
   const l = ownLv(p), ev = l >= OWNMAX; p.wid = ownId(p.h, ev); const W = Object.assign({}, WPN[p.wid]), rg = 1 + p.s.rng / 100; W.d *= ev ? 1.2 : 1 + l * 0.14; W.r *= rg;
   if (W.also) W.also = Object.assign({}, W.also, { r: W.also.r * rg, d: W.also.d * 1.2 });
-  if (!ev && l >= 2) { const g = W.g || (W.k === '近戰' || W.pat === 'cone' ? 'r' : 'n'); if (g === 'n') W.n2 = (W.n2 || 1) + 1; else if (g === 's') W.cd *= 0.8; else { W.r *= 1.14; if (W.arc) W.arc *= 1.12; if (W.w) W.w *= 1.25; } } p.W = W; p.W2 = p.wid2 ? gearW(p) : null;
+  if (!ev && l >= 2) { const g = W.g || (W.k === '近戰' || W.pat === 'cone' ? 'r' : 'n'); if (g === 'n') { W.n0 = W.n2 || 1; W.n2 = W.n0 + 1; } else if (g === 's') W.cd *= 0.8; else { W.r *= 1.14; if (W.arc) W.arc *= 1.12; if (W.w) W.w *= 1.25; } } p.W = W; p.W2 = p.wid2 ? gearW(p) : null;
 }
 SKILLS.own = { n: '專屬攻擊', i: 'atk', max: OWNMAX, d: l => l >= OWNMAX ? '專屬攻擊進化成最終型態!' : '強化角色的專屬攻擊,強化 ' + OWNMAX + ' 次會進化' };
 // 升級卡片用:專屬攻擊的名稱和圖示要看是誰
