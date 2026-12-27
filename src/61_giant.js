@@ -223,13 +223,15 @@ function gDo(p, k, A) { // 放一招
   if (k === 'g_stomp') { s.st = 0; s.sm = 1; } else if (k === 'g_sweep') { s.sw = 0; s.lean = 0; s.sb = l > 4; s.si = Math.cos(A.a) > 0 ? 1 : 0; gHit('arm'); } else if (k === 'g_rocks') { s.rk = 0; s.ra = A.a; gHit('arm'); } else { s.jp = 0; [s.jx, s.jy] = gClear(p, A.x, A.y); s.x0 = p.x; s.y0 = p.y; } return true;
 }
 function gInput(p, K, dt, fight) {
-  for (const k in p.gcd) if (p.gcd[k] > 0) p.gcd[k] -= dt; const s = p.gs, solo = G.players.length === 1, man = manSkill(), begin = (k, ks) => { if (anyPressed(ks)) p.hold = { k, ks, m: solo && G.t - (G.mUse || -9) < 2, x: mouse.fx, y: mouse.fy }; };
+  for (const k in p.gcd) if (p.gcd[k] > 0) p.gcd[k] -= dt; const s = p.gs, solo = G.players.length === 1, man = manSkill(), begin = (k, ks) => holdOn(p, k, ks, solo, gHoldGo);
   if (solo && mouse.down) G.mUse = G.t; if (s.q && !gBusy(p)) { const q = s.q; s.q = null; if (q.t > G.t) gDo(p, q.k, q.A); }
   if (man) gSk(p).forEach((k, i) => { if (gHas(k)) begin(k, K.sk[i]); else if (anyPressed(K.sk[i])) { sfx('no'); toast('「' + GNODE[k].n + '」還沒學會,到基地的技能樹解鎖', '#ff8a8a', 2); } });
   if ((!man || p.botSk) && fight && !gBusy(p) && G.t > s.wait) for (const k of ['g_drop', 'g_rocks', 'g_stomp', 'g_sweep']) { if (!gHas(k) || p.gcd[k] > 0) continue; const S = GSK[k], e = S.c ? G.en.find(e => !e.dead && !e.under && gIn(k, e.x - p.x, e.y - p.y, -10)) : nearestEnemy(p.x, p.y, S.R * 0.85); if (!e) continue; const T = S.R ? dense(p, S.R) : e; gDo(p, k, { x: T.x, y: T.y, a: Math.atan2(T.y - p.y, T.x - p.x) }); break; }
   begin('ult', K.ult); const H = p.hold; if (!H) return; if (solo && Math.hypot(mouse.fx - H.x, mouse.fy - H.y) > 0.012) H.m = true;
-  if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; } if (anyKey(H.ks)) return; p.hold = null;
-  if (H.k === 'ult') { if (s.ask > G.t) gOut(p); else { s.ask = G.t + 1.8; toast('再按一次就變回人', '#ffe14d', 1.6); sfx('ui'); } return; }
+  if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; } if (anyKey(H.ks)) return; p.hold = null; gHoldGo(p, H);
+}
+function gHoldGo(p, H) {
+  const s = p.gs; if (H.k === 'ult') { if (s.ask > G.t) gOut(p); else { s.ask = G.t + 1.8; toast('再按一次就變回人', '#ffe14d', 1.6); sfx('ui'); } return; }
   if (GSK[H.k] && !gDo(p, H.k, aimAt(p, H, GSK[H.k].R || 300))) sfx('no');
 }
 function gFistTick(p, K, dt, fight) { // 普通攻擊:自動打最近的;手動就往指的方向打

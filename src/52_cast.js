@@ -29,12 +29,16 @@ function castSkill1(p, k) {
 // 按住:顯示範圍;放開:施放。按住時滑鼠有動就照滑鼠瞄準(單人),按互動鍵或滑鼠右鍵取消
 function castInput(p, K, dt) {
   for (const o of [p.scd, p.on]) for (const k in o) if (o[k] > 0) o[k] -= dt;
-  const solo = G.players.length === 1, A = manSkill() ? slots(p) : [], begin = (k, ks) => { if (anyPressed(ks)) p.hold = { k, ks, m: solo && G.t - (G.mUse || -9) < 2, x: mouse.fx, y: mouse.fy }; };
+  const solo = G.players.length === 1, A = manSkill() ? slots(p) : [], begin = (k, ks) => holdOn(p, k, ks, solo, holdGo);
   if (solo && mouse.down) G.mUse = G.t;
   A.forEach((k, i) => { if (!(k in p.scd)) p.scd[k] = 0; begin(k, K.sk[i]); if (p.botSk && p.scd[k] <= 0) { p.aimS[k] = null; castSkill(p, k); } }); begin('ult', K.ult); treeSlots(p).forEach((k, i) => { if (k) begin('t_' + k, K.tk[i]); });
   const H = p.hold; if (!H) return; if (solo && Math.hypot(mouse.fx - H.x, mouse.fy - H.y) > 0.012) H.m = true;
   if (NET) H.v = NET.av[p.i]; if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
-  if (anyKey(H.ks)) return; p.hold = null;
+  if (anyKey(H.ks)) return; p.hold = null; holdGo(p, H);
+}
+// 開始按住一招。快速連按時,前一個鍵常常還沒放開:剛按下去的那一招要先放出來,不能被吃掉;已經瞄準一陣子才按別招,就是改變主意
+function holdOn(p, k, ks, solo, go) { if (!anyPressed(ks)) return; const o = p.hold; p.hold = { k, ks, t: G.t, m: solo && G.t - (G.mUse || -9) < 2, x: mouse.fx, y: mouse.fy }; if (o && o.k !== k && G.t - o.t < 0.25) go(p, o); }
+function holdGo(p, H) { // 放開:施放
   if (H.k === 'ult') { const S = shapeOf(p, 'ult'); if (!castUlt(p, uAims(S) && (H.m || holdVec(H)) ? aimAt(p, H, S.R) : null)) sfx('no'); return; }
   if (H.k.startsWith('t_')) { const k = H.k.slice(2), S = TACT[k].sh; castTree(p, k, H.m || holdVec(H) ? aimAt(p, H, S.R || 200) : null); return; }
   if (p.sk[H.k]) { p.aimS[H.k] = H.m || holdVec(H) ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
