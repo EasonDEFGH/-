@@ -115,6 +115,7 @@ function moveEnt(e, dx, dy, r, noSolid) {
 // 房間裡有牆的時候,怪物會繞過去:從目標那一格往外數步數,每隻往步數比較少的格子走。目標換格子才重算
 let navOn = false, navR = null, navG = -1, navS = 0; const NV = { x: 0, y: 0, d: 0 }, NAVF = new Map();
 const sight = (x, y, x1, y1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x), Math.abs(y1 - y)) / 30), a = (x1 - x) / n, b = (y1 - y) / n; for (let i = 1; i < n; i++) if (solidPx(x + a * i, y + b * i)) return false; return true; };
+const wallL = (x, y, c, s, L) => { for (let u = 40; u < L; u += 20) if (solidPx(x + c * u, y + s * u)) return u; return L; }; // 往一個方向走多遠會碰到牆
 function navField(r, x, y) {
   if (navG !== G.t) { navG = G.t; let s = 0; for (const o of G.solids) s += o.x * 3 + o.y; if (s !== navS) { navS = s; NAVF.clear(); } } if (navR !== r) { navR = r; NAVF.clear(); } const tx = clamp(Math.floor(x / TILE) - r.tx, 0, r.w - 1), ty = clamp(Math.floor(y / TILE) - r.ty, 0, r.h - 1), k = ty * r.w + tx; let F = NAVF.get(k); if (F) return F; if (NAVF.size > 8) NAVF.delete(NAVF.keys().next().value);
   // 樹和箱子擋住的格子(B)最後才走:有別的路就繞開,不會夾在牆和樹中間來回打轉
