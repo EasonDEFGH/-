@@ -68,7 +68,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = 'cd1224'; // 版本號,打包時填進來
+const BUILD = '03c5ac'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -4596,7 +4596,7 @@ function hitEnemy1(e, d, p, o) {
   if (e.freezeT > 0) d *= 1.2;
   e.hp -= d; e.flash = 0.09; p.dmg += d; p.killer = 0;
   if (!o.dot) {
-    if (s.life > 0) { const cap = s.hp * 0.05 * Math.min(1, G.t - (p.lsT || 0)); const h = Math.min(d * s.life / 100, s.hp * 0.02); p.lsP = Math.min((p.lsP || 0) + h, s.hp * 0.06); }
+    if (s.life > 0) { const h = Math.min(d * s.life / 100, s.hp * 0.02); p.lsP = Math.min((p.lsP || 0) + h, s.hp * 0.06); }
     const DT = 1 + s.dot / 100, fire = s.fire + (o.el === 'fire' ? 40 : 0), ice = s.ice + (o.el === 'ice' ? 40 : 0), po = s.poison + (o.el === 'poison' ? 40 : 0);
     if (fire) { e.burn = Math.max(e.burn || 0, d * fire / 100 / 2.5 * DT); e.burnT = 2.5; e.dotP = p; }
     if (ice) { e.slowT = 1.6; if (!e.boss && chance(ice / (big ? 900 : 350))) freeze(e, 1.1); }
@@ -4894,7 +4894,7 @@ function updateEnemies(dt) {
   let j = 0; for (const e of G.en) if (!e.dead) G.en[j++] = e; G.en.length = j;
 }
 function dot(e, d) { e.hp -= d; if (e.dotP) e.dotP.dmg += d; if (e.hp <= 0) kill(e, e.dotP || G.players[0]); }
-function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - tLv(p, 'tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
+function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - treeTm('tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
 function aiStep(e, p, dt) {
   let d = Math.hypot(p.x - e.x, p.y - e.y) || 1; const ai = e.def.ai, k = e.ld && d > 80 ? Math.min(e.ld * 212, (d - 80) * 0.9) : 0, dx = p.x + (k && p.gx || 0) * k - e.x, dy = p.y + (k && p.gy || 0) * k - e.y, D = Math.hypot(dx, dy) || 1, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let ux = dx / D, uy = dy / D; if (navOn && navDir(e, p)) { ux = NV.x; uy = NV.y; d = Math.max(d, NV.d * TILE + 200); } let vx = ux * S, vy = uy * S; e.cd -= dt * hard().act * (1 + tuf() * 0.5);
   if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
@@ -5852,7 +5852,7 @@ const tv0 = () => ({ m: 0, a: 0, s: 0, r: 0, c: 0, d: 0, h: 0 }), lk0 = () => ({
 function treeBuffs(p) {
   const v = p.tv, L = p.lk; v.m = v.a = v.s = v.r = v.c = v.d = v.h = 0; L.a = 1; L.y = L.h = L.q = L.f = 0; L.c = ''; let any = 0;
   for (const k in p.tb) if (p.tb[k] > 0) { const C = TACT[k]; if (C.b) { C.b(v, treeTm(k), p); any = 1; } if (C.look) C.look(L, p, p.tt[k] - p.tb[k], p.tb[k]); }
-  for (const k in p.zb) if (p.zb[k] > G.t) { TACT[k].zb(v, treeLv(k), p); any = 1; }
+  for (const k in p.zb) if (p.zb[k] > G.t) { TACT[k].zb(v, treeTm(k), p); any = 1; }
   const l = treeLv('tbuff'); if (any && l) for (const k in v) v[k] *= 1 + l * 0.04; treePas(v, p);
 }
 const treeSlow = () => G.players.some(p => tbOn(p, 'slow')) ? 0.5 : 1;
@@ -5896,7 +5896,7 @@ function swordPose(i, n, t) {
 const SWO1 = [[-1, 0], [1, 0], [0, -1], [0, 1]], SWO2 = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]; // 描邊的位置(像素點)
 const SWC = ['#ff4a58', '#ff4a58', '#f02c48', '#d81c40', '#b81238'];
 function drawSwords(p, front) {
-  const n = swordN(treeLv('swd')), t = p.tt.swd - p.tb.swd, m = Q === FXL[0] ? 8 : 13, px = v => Math.round((p.x + v) * ART + WTX), py = v => Math.round((p.y + v) * ART + WTY);
+  const n = swordN(tLv(p, 'swd')), t = p.tt.swd - p.tb.swd, m = Q === FXL[0] ? 8 : 13, px = v => Math.round((p.x + v) * ART + WTX), py = v => Math.round((p.y + v) * ART + WTY);
   if (!front) {
     const on = t > SWEND, left = p.tb.swd, u = on ? 1 - ease_((t - SWEND) / 0.25) * 0.36 : ease_(t / 0.25), R = 70 * u, blink = on && left < 2 && Math.sin(left * 16) > 0.2;
     if (!on) for (const w of [0, Math.PI]) { const P = []; for (let i = 0; i < 4; i++) { const a = t * 1.6 + w + i * TAU / 3; P.push(p.x + Math.cos(a) * R * 0.98, p.y + Math.sin(a) * R * 0.58); } pline(P, '#ff5a68', 1); } // 出場時的六芒星
@@ -6002,10 +6002,10 @@ const treeN = () => treeLv('tcount'), treeP = () => 1 + treeLv('tplace') * 0.1; 
 let tkB = 0, tkT = 0; const treeLim = () => { if (G.t - tkT > 0.15 || G.t < tkT) { tkT = G.t; tkB = 0; } return tkB++ < 5; }; // 連鎖爆炸不要一次太多
 const treeOn = (p, w, ...a) => { for (const k in p.tb) if (p.tb[k] > 0 && TACT[k][w]) { const o = SCX; SCX = 't_' + k; const r = TACT[k][w](p, treeTm(k), ...a); SCX = o; if (r) return r; } return 0; }; // 正在持續的招式要不要插手
 function treeDmg(e, d, p, o, big) { // 打中時的加成
-  let m = 0; if (e.stx > G.t) m += (e.tpT > G.t ? treeLv('tpen') * 2 : 0) + (e.hkT > G.t ? 15 + treeLv('hunt') * 5 : 0) + (e.shT > G.t ? 20 + treeLv('shrink') * 4 : 0);
+  let m = 0; if (e.stx > G.t) m += (e.tpT > G.t ? treeTm('tpen') * 2 : 0) + (e.hkT > G.t ? 15 + treeTm('hunt') * 5 : 0) + (e.shT > G.t ? 20 + treeTm('shrink') * 4 : 0); // 標記是隊友放的也一樣多
   if (inTree()) m += (e.boss ? treeLv('tboss') * 4 : big ? treeLv('telite') * 5 : treeLv('tmob') * 4) + (p.hp < p.s.hp * 0.4 ? treeLv('tlast') * 15 : 0) + (p.tfS === SCX ? treeLv('tfirst') * 20 : 0) + (p.tcN || 0) * treeLv('tcomb') * 5 + (p.thU === SCX ? treeLv('thurt') * 20 : 0);
   if (e.burnT > 0 && e.slowT > 0) m += treeLv('melt') * 5; if (e.boss && treeLv('endk')) m += 30 * (1 - e.hp / e.mhp); d *= 1 + m / 100;
-  if (e.slT > G.t && !o.ch) { d *= 1.6 + treeLv('lull') * 0.2; e.slT = 0; e.stunT = Math.min(e.stunT || 0, 0.12); burst(e.x, e.y - e.h, 6, ['#bfe8ff', '#fff'], 160, 6, 0.35); } return d;
+  if (e.slT > G.t && !o.ch) { d *= 1.6 + treeTm('lull') * 0.2; e.slT = 0; e.stunT = Math.min(e.stunT || 0, 0.12); burst(e.x, e.y - e.h, 6, ['#bfe8ff', '#fff'], 160, 6, 0.35); } return d;
 }
 function treeHit(e, d, p, o, cr) {
   const g = G.t; let l; if (o.kb) e.kp = p; if (e.ch && e.ch.T > g && !o.ch) e.ch.q += d;
@@ -8545,7 +8545,7 @@ function elemHit(p, l, e) {
 
 // ---------- 獵殺標記 ----------
 function huntMark(e, p, l, n) { const T = 8 + l * 0.6; foeT(e, 'hkT', T); e.hk0 = G.t; e.hkN = n; e.hkP = p; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.5, r: 104, T: 0.2, s: randi(0, 9), P: slP('red') }); shok(e.x, e.y - e.h * 0.4, 92, ['#a01030', '#ff5a6a', '#fff'], 0.28, 18); burst(e.x, e.y - e.h * 0.5, 10, ['#ff2f4a', '#ffd0c8', '#fff'], 380, 8, 0.4); sfx('kpuls', e.x); }
-function huntNext(e) { const p = e.hkP, l = treeLv('hunt'); if (!p || !(e.hkN > 0)) return; const x = e.x, y = e.y - e.h * 0.5, n = e.hkN - 1; let b = null, m = -1; for (const q of G.en) if (q !== e && !q.dead && !q.under && !(q.hkT > G.t) && Math.hypot(q.x - x, q.y - y) < 440) { const v = q.hp * (q.boss ? 99 : q.elite ? 5 : 1); if (v > m) { m = v; b = q; } } if (!b) return; flyTo(x, y, b, 0.24, ['#ffd0c8', '#ff2f4a'], rand(-60, 60), { w: 10 }); inSnd('t_hunt', () => later(0.2, () => { if (!b.dead) huntMark(b, p, l, n); })); }
+function huntNext(e) { const p = e.hkP, l = p ? tLv(p, 'hunt') : 0; if (!p || !(e.hkN > 0)) return; const x = e.x, y = e.y - e.h * 0.5, n = e.hkN - 1; let b = null, m = -1; for (const q of G.en) if (q !== e && !q.dead && !q.under && !(q.hkT > G.t) && Math.hypot(q.x - x, q.y - y) < 440) { const v = q.hp * (q.boss ? 99 : q.elite ? 5 : 1); if (v > m) { m = v; b = q; } } if (!b) return; flyTo(x, y, b, 0.24, ['#ffd0c8', '#ff2f4a'], rand(-60, 60), { w: 10 }); inSnd('t_hunt', () => later(0.2, () => { if (!b.dead) huntMark(b, p, l, n); })); }
 
 // ---------- 騰雲駕霧 ----------
 const NIMC = ['#5a78d8', '#a8c8ff', '#e4f2ff', '#fff'];

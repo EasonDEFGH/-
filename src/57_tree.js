@@ -92,7 +92,7 @@ const tv0 = () => ({ m: 0, a: 0, s: 0, r: 0, c: 0, d: 0, h: 0 }), lk0 = () => ({
 function treeBuffs(p) {
   const v = p.tv, L = p.lk; v.m = v.a = v.s = v.r = v.c = v.d = v.h = 0; L.a = 1; L.y = L.h = L.q = L.f = 0; L.c = ''; let any = 0;
   for (const k in p.tb) if (p.tb[k] > 0) { const C = TACT[k]; if (C.b) { C.b(v, treeTm(k), p); any = 1; } if (C.look) C.look(L, p, p.tt[k] - p.tb[k], p.tb[k]); }
-  for (const k in p.zb) if (p.zb[k] > G.t) { TACT[k].zb(v, treeLv(k), p); any = 1; }
+  for (const k in p.zb) if (p.zb[k] > G.t) { TACT[k].zb(v, treeTm(k), p); any = 1; }
   const l = treeLv('tbuff'); if (any && l) for (const k in v) v[k] *= 1 + l * 0.04; treePas(v, p);
 }
 const treeSlow = () => G.players.some(p => tbOn(p, 'slow')) ? 0.5 : 1;
@@ -136,7 +136,7 @@ function swordPose(i, n, t) {
 const SWO1 = [[-1, 0], [1, 0], [0, -1], [0, 1]], SWO2 = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]; // 描邊的位置(像素點)
 const SWC = ['#ff4a58', '#ff4a58', '#f02c48', '#d81c40', '#b81238'];
 function drawSwords(p, front) {
-  const n = swordN(treeLv('swd')), t = p.tt.swd - p.tb.swd, m = Q === FXL[0] ? 8 : 13, px = v => Math.round((p.x + v) * ART + WTX), py = v => Math.round((p.y + v) * ART + WTY);
+  const n = swordN(tLv(p, 'swd')), t = p.tt.swd - p.tb.swd, m = Q === FXL[0] ? 8 : 13, px = v => Math.round((p.x + v) * ART + WTX), py = v => Math.round((p.y + v) * ART + WTY);
   if (!front) {
     const on = t > SWEND, left = p.tb.swd, u = on ? 1 - ease_((t - SWEND) / 0.25) * 0.36 : ease_(t / 0.25), R = 70 * u, blink = on && left < 2 && Math.sin(left * 16) > 0.2;
     if (!on) for (const w of [0, Math.PI]) { const P = []; for (let i = 0; i < 4; i++) { const a = t * 1.6 + w + i * TAU / 3; P.push(p.x + Math.cos(a) * R * 0.98, p.y + Math.sin(a) * R * 0.58); } pline(P, '#ff5a68', 1); } // 出場時的六芒星

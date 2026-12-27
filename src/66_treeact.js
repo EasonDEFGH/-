@@ -61,7 +61,7 @@ function elemHit(p, l, e) {
 
 // ---------- 獵殺標記 ----------
 function huntMark(e, p, l, n) { const T = 8 + l * 0.6; foeT(e, 'hkT', T); e.hk0 = G.t; e.hkN = n; e.hkP = p; fxAdd({ k: 'spike', x: e.x, y: e.y - e.h * 0.5, r: 104, T: 0.2, s: randi(0, 9), P: slP('red') }); shok(e.x, e.y - e.h * 0.4, 92, ['#a01030', '#ff5a6a', '#fff'], 0.28, 18); burst(e.x, e.y - e.h * 0.5, 10, ['#ff2f4a', '#ffd0c8', '#fff'], 380, 8, 0.4); sfx('kpuls', e.x); }
-function huntNext(e) { const p = e.hkP, l = treeLv('hunt'); if (!p || !(e.hkN > 0)) return; const x = e.x, y = e.y - e.h * 0.5, n = e.hkN - 1; let b = null, m = -1; for (const q of G.en) if (q !== e && !q.dead && !q.under && !(q.hkT > G.t) && Math.hypot(q.x - x, q.y - y) < 440) { const v = q.hp * (q.boss ? 99 : q.elite ? 5 : 1); if (v > m) { m = v; b = q; } } if (!b) return; flyTo(x, y, b, 0.24, ['#ffd0c8', '#ff2f4a'], rand(-60, 60), { w: 10 }); inSnd('t_hunt', () => later(0.2, () => { if (!b.dead) huntMark(b, p, l, n); })); }
+function huntNext(e) { const p = e.hkP, l = p ? tLv(p, 'hunt') : 0; if (!p || !(e.hkN > 0)) return; const x = e.x, y = e.y - e.h * 0.5, n = e.hkN - 1; let b = null, m = -1; for (const q of G.en) if (q !== e && !q.dead && !q.under && !(q.hkT > G.t) && Math.hypot(q.x - x, q.y - y) < 440) { const v = q.hp * (q.boss ? 99 : q.elite ? 5 : 1); if (v > m) { m = v; b = q; } } if (!b) return; flyTo(x, y, b, 0.24, ['#ffd0c8', '#ff2f4a'], rand(-60, 60), { w: 10 }); inSnd('t_hunt', () => later(0.2, () => { if (!b.dead) huntMark(b, p, l, n); })); }
 
 // ---------- 騰雲駕霧 ----------
 const NIMC = ['#5a78d8', '#a8c8ff', '#e4f2ff', '#fff'];

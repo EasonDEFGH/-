@@ -14,7 +14,7 @@ function hitEnemy1(e, d, p, o) {
   if (e.freezeT > 0) d *= 1.2;
   e.hp -= d; e.flash = 0.09; p.dmg += d; p.killer = 0;
   if (!o.dot) {
-    if (s.life > 0) { const cap = s.hp * 0.05 * Math.min(1, G.t - (p.lsT || 0)); const h = Math.min(d * s.life / 100, s.hp * 0.02); p.lsP = Math.min((p.lsP || 0) + h, s.hp * 0.06); }
+    if (s.life > 0) { const h = Math.min(d * s.life / 100, s.hp * 0.02); p.lsP = Math.min((p.lsP || 0) + h, s.hp * 0.06); }
     const DT = 1 + s.dot / 100, fire = s.fire + (o.el === 'fire' ? 40 : 0), ice = s.ice + (o.el === 'ice' ? 40 : 0), po = s.poison + (o.el === 'poison' ? 40 : 0);
     if (fire) { e.burn = Math.max(e.burn || 0, d * fire / 100 / 2.5 * DT); e.burnT = 2.5; e.dotP = p; }
     if (ice) { e.slowT = 1.6; if (!e.boss && chance(ice / (big ? 900 : 350))) freeze(e, 1.1); }
@@ -312,7 +312,7 @@ function updateEnemies(dt) {
   let j = 0; for (const e of G.en) if (!e.dead) G.en[j++] = e; G.en.length = j;
 }
 function dot(e, d) { e.hp -= d; if (e.dotP) e.dotP.dmg += d; if (e.hp <= 0) kill(e, e.dotP || G.players[0]); }
-function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - tLv(p, 'tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
+function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - treeTm('tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
 function aiStep(e, p, dt) {
   let d = Math.hypot(p.x - e.x, p.y - e.y) || 1; const ai = e.def.ai, k = e.ld && d > 80 ? Math.min(e.ld * 212, (d - 80) * 0.9) : 0, dx = p.x + (k && p.gx || 0) * k - e.x, dy = p.y + (k && p.gy || 0) * k - e.y, D = Math.hypot(dx, dy) || 1, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let ux = dx / D, uy = dy / D; if (navOn && navDir(e, p)) { ux = NV.x; uy = NV.y; d = Math.max(d, NV.d * TILE + 200); } let vx = ux * S, vy = uy * S; e.cd -= dt * hard().act * (1 + tuf() * 0.5);
   if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
