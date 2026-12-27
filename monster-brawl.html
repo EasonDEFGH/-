@@ -69,7 +69,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = '44789c'; // 版本號,打包時填進來
+const BUILD = '16177c'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -4231,7 +4231,7 @@ function useSlots(p, o) {
   if (SV.coins < 40) { sfx('no'); toast('金幣不夠(需要 40)', '#ff6472'); return; } SV.coins -= 40; o.spin = 1; sfx('coin');
   o.done = () => { const r = Math.random() - p.s.luck / 1200; if (r < 0.04) { dropItem(o.x, o.y + 60, 3); banner('大獎!', '掉出高級裝備', '#ffe14d', 1.6); sfx('legend'); } else if (r < 0.16) { dropItem(o.x, o.y + 60, 1); sfx('item'); toast('中獎:一件裝備!', '#6fe87a'); } else if (r < 0.36) { for (let i = 0; i < 14; i++) drop('coin', o.x, o.y + 50); toast('中獎:好多金幣!', '#ffe14d'); } else if (r < 0.5) { drop('heal', o.x, o.y + 50); toast('中獎:補血雞腿', '#6fe87a'); } else if (r < 0.62) { drop('stone', o.x, o.y + 50); toast('中獎:強化石', '#9ab0ff'); } else { sfx('no'); toast('沒中,再試一次?', '#d5dae3'); } };
 }
-function fireCannon(p, o) { o.cd = 4; o.lab = '大砲(裝填中)'; const t = nearestEnemy(o.x, o.y, 900) || { x: o.x + 400, y: o.y }; lob(o.x + 20, o.y - 40, t.x, t.y, 0.55, 'cball', () => explode(t.x, t.y, 135, p.s.atk * 7, p, { kb: 420 })); boomFx(o.x + 30, o.y - 34, 30); }
+function fireCannon(p, o) { o.cd = 4; o.lab = '大砲(裝填中)'; const { x, y } = nearestEnemy(o.x, o.y, 900) || { x: o.x + 400, y: o.y }; lob(o.x + 20, o.y - 40, x, y, 0.55, 'cball', () => explode(x, y, 135, p.s.atk * 7, p, { kb: 420 })); boomFx(o.x + 30, o.y - 34, 30); }
 function shootHoop(p, o) { const ok = chance(0.6); lob(p.x, p.y - 40, o.x + (ok ? 0 : rand(-40, 40)), o.y - 76, 0.7, 'basketball', () => { if (ok) { sfx('item'); num(o.x, o.y - 130, '進球!', '#ffe14d', 1); burst(o.x, o.y - 70, 18, ['#ffe14d', '#ff8a2a', '#fff'], 240, 7, 0.7, 2, 200); } else { sfx('bounce'); num(o.x, o.y - 130, '差一點!', '#d5dae3', 0); } }, 130, 0.7); }
 function updateProps(dt) {
   for (const o of G.props) {
