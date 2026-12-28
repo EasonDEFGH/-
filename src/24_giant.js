@@ -2,7 +2,7 @@
 const GIANTS = { mount: { h: 'shepherd', n: '山岳巨人', sk: ['g_stomp', 'g_sweep', 'g_rocks', 'g_drop'] } }, GIANTK = Object.keys(GIANTS), GHERO = {}; for (const k of GIANTK) GHERO[GIANTS[k].h] = k;
 // 招式:cd 冷卻秒數、m 傷害倍率、c 以自己為中心的範圍、R 丟多遠、s 落點的範圍、w/as 直線的寬度和角度
 const GSK = { g_stomp: { cd: 5, m: 11, c: 290 }, g_sweep: { cd: 6, m: 8, c: 350 }, g_rocks: { cd: 9, m: 5, R: 640, w: 130, as: [-0.28, 0, 0.28] }, g_drop: { cd: 15, m: 22, R: 560, s: 320 } };
-const gMul = l => 1 + 0.1 * (l - 1), gPc = v => Math.round(v * 100) + '%';
+const gMul = l => 1 + 0.1 * (l - 1), gPc = v => Math.round(v * GDM * 10) * 10 + '%'; // 說明寫的是真正打出來的傷害(GDM 在 61_giant)
 const GNODE = {}, GNODEK = [];
 { // 一格:第幾欄、第幾列、名字、最高幾級、第一級多少金幣、要先練哪一格、說明、滿級時多出來的東西;act 是招式
   const N = (k, x, y, n, max, c, up, d, o) => { GNODE[k] = Object.assign({ x, y, n, max, c, up, d, i: k }, o); GNODEK.push(k); };

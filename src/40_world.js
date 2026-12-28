@@ -18,8 +18,8 @@ function perfTick(raw) { // raw:兩幀間隔(秒)。太慢就先降特效,再降
   const avg = perfS / perfN; fpsShow = 1 / avg; perfN = perfS = 0;
   if (OPT.sm) { if (avg > 1 / 26 && smL && !inUI()) { smL = 0; applyFx(); } return; }
   if (OPT.fx !== 'auto' || inUI()) return;
-  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t; if (autoL > 1) autoL--; else if (autoRes > 0.8 && PNL.length > 1) autoRes = 0.7; else if (autoL > 0) autoL--; else return; applyFx(); keepAuto(); }
-  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t - lastDrop > 40) { goodT = 0; if (autoL < 1) autoL++; else if (autoRes < 1) autoRes = 1; else if (autoL < 2) autoL++; else return; applyFx(); keepAuto(); } }
+  if (avg > 1 / 45) { goodT = 0; lastDrop = G.t0; if (autoL > 1) autoL--; else if (autoRes > 0.8 && PNL.length > 1) autoRes = 0.7; else if (autoL > 0) autoL--; else return; applyFx(); keepAuto(); }
+  else if (avg < 1 / 56) { goodT += 1.2; if (goodT > 12 && G.t0 - lastDrop > 40) { goodT = 0; if (autoL < 1) autoL++; else if (autoRes < 1) autoRes = 1; else if (autoL < 2) autoL++; else return; applyFx(); keepAuto(); } }
 }
 
 // ---------- 粒子與特效 ----------
@@ -115,6 +115,7 @@ function moveEnt(e, dx, dy, r, noSolid) {
 // 房間裡有牆的時候,怪物會繞過去:從目標那一格往外數步數,每隻往步數比較少的格子走。目標換格子才重算
 let navOn = false, navR = null, navG = -1, navS = 0; const NV = { x: 0, y: 0, d: 0 }, NAVF = new Map();
 const sight = (x, y, x1, y1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x), Math.abs(y1 - y)) / 30), a = (x1 - x) / n, b = (y1 - y) / n; for (let i = 1; i < n; i++) if (solidPx(x + a * i, y + b * i)) return false; return true; };
+const wallL = (x, y, c, s, L) => { for (let u = 40; u < L; u += 20) if (solidPx(x + c * u, y + s * u)) return u; return L; }; // 往一個方向走多遠會碰到牆
 function navField(r, x, y) {
   if (navG !== G.t) { navG = G.t; let s = 0; for (const o of G.solids) s += o.x * 3 + o.y; if (s !== navS) { navS = s; NAVF.clear(); } } if (navR !== r) { navR = r; NAVF.clear(); } const tx = clamp(Math.floor(x / TILE) - r.tx, 0, r.w - 1), ty = clamp(Math.floor(y / TILE) - r.ty, 0, r.h - 1), k = ty * r.w + tx; let F = NAVF.get(k); if (F) return F; if (NAVF.size > 8) NAVF.delete(NAVF.keys().next().value);
   // 樹和箱子擋住的格子(B)最後才走:有別的路就繞開,不會夾在牆和樹中間來回打轉
@@ -131,16 +132,23 @@ function freeSpot(r, m = 90, away = 0) { // 房間裡的空位
   let q, b = null; for (let i = 0; i < 40; i++) { q = { x: rand(r.x + m, r.x + r.pw - m), y: rand(r.y + m, r.y + r.ph - m) }; if (!roomy(q.x, q.y, 40)) continue; b = q; if (G.props.every(p => Math.hypot(p.x - q.x, p.y - q.y) > (p.r || 20) + 44) && G.players.every(p => dist(p, q) > away) && Math.abs(q.x - r.cx) + Math.abs(q.y - r.cy) > 40) return q; } return b || q; // 找不到完全空的位置,就用一個不在牆裡的
 }
 // 敵人空間格,加速碰撞搜尋
-const grid = new Map(), GC = 96;
-function buildGrid() { grid.clear(); for (const e of G.en) { const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096; const a = grid.get(k); if (a) a.push(e); else grid.set(k, [e]); } }
+const grid = new Map(), GC = 96; let gridM = 60; // gridM:最大隻的身體有多大,找的時候要多找這麼遠(頭目很大隻)
+function buildGrid() { grid.clear(); gridM = 60; for (const e of G.en) { const m = e.r + e.h * 0.35; if (m > gridM) gridM = m; const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096; const a = grid.get(k); if (a) a.push(e); else grid.set(k, [e]); } }
+// 同一招連續碰到同一隻怪要隔一下才會再打到。每個玩家各算各的:兩個人學同一招,不會吃掉對方的傷害。回傳 1:還不能打
+const HTK = {};
+function hitGap(e, k, p, t) { const q = (HTK[k] || (HTK[k] = [k, k + 1, k + 2, k + 3]))[p.i || 0]; if (e[q] > G.t) return 1; e[q] = G.t + t; return 0; }
 function eachNear(x, y, r, fn) { // fn 回傳 true 可中止
-  const R = r + 60, x0 = Math.floor((x - R) / GC), x1 = Math.floor((x + R) / GC), y0 = Math.floor((y - R) / GC), y1 = Math.floor((y + R) / GC);
+  const R = r + gridM, x0 = Math.floor((x - R) / GC), x1 = Math.floor((x + R) / GC), y0 = Math.floor((y - R) / GC), y1 = Math.floor((y + R) / GC);
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const a = grid.get(i + j * 4096); if (a) for (const e of a) if (!e.dead && !e.under && pw(e.x - x, 2) + pw(e.y - e.h * 0.35 - y, 2) < pw(r + e.r, 2) && fn(e)) return; }
 }
 
 // ---------- 場景物件 ----------
 function addProp(k, x, y, o = {}) { const p = Object.assign({ k, x, y, r: 20, art: k, t: rand(0, 9), h: 40 }, PROPS[k] || {}, o); G.props.push(p); if (p.solid) G.solids.push(p); return p; }
 function rmProp(p) { p.gone = true; G.solids = G.solids.filter(s => s !== p); }
+const KEEPP = { cage: 1, airdrop: 1, chest: 1 };
+function clearAt(r, bad, all) { // 空出目標或樓梯要用的地方(bad:哪裡不能有東西)。夥伴的籠子、空投、寶箱搬到旁邊,不能清掉
+  for (const o of G.props) { if (o.goal || o.gone || !all && !o.solid || !bad(o)) continue; if (!KEEPP[o.k]) { rmProp(o); continue; } for (let i = 0; i < 40; i++) { const q = freeSpot(r, 110, 80); if (bad(q)) continue; o.x = q.x; o.y = q.y; pfx('poof', o.x, o.y - 14); break; } }
+}
 const PROPS = {
   crate: { solid: 1, r: 22, hp: 1, brk: 1, h: 44, lab: '木箱' }, barrel: { solid: 1, r: 19, hp: 1, brk: 1, h: 48, lab: '爆炸桶', verb: '踢出去', use(p, o) { kickBarrel(p, o); } },
   chest: { solid: 1, r: 25, h: 46, lab: '寶箱', verb: '打開', can: o => !o.open, use(p, o) { openChest(p, o); } },
@@ -184,7 +192,7 @@ function useSlots(p, o) {
   if (SV.coins < 40) { sfx('no'); toast('金幣不夠(需要 40)', '#ff6472'); return; } SV.coins -= 40; o.spin = 1; sfx('coin');
   o.done = () => { const r = Math.random() - p.s.luck / 1200; if (r < 0.04) { dropItem(o.x, o.y + 60, 3); banner('大獎!', '掉出高級裝備', '#ffe14d', 1.6); sfx('legend'); } else if (r < 0.16) { dropItem(o.x, o.y + 60, 1); sfx('item'); toast('中獎:一件裝備!', '#6fe87a'); } else if (r < 0.36) { for (let i = 0; i < 14; i++) drop('coin', o.x, o.y + 50); toast('中獎:好多金幣!', '#ffe14d'); } else if (r < 0.5) { drop('heal', o.x, o.y + 50); toast('中獎:補血雞腿', '#6fe87a'); } else if (r < 0.62) { drop('stone', o.x, o.y + 50); toast('中獎:強化石', '#9ab0ff'); } else { sfx('no'); toast('沒中,再試一次?', '#d5dae3'); } };
 }
-function fireCannon(p, o) { o.cd = 4; o.lab = '大砲(裝填中)'; const t = nearestEnemy(o.x, o.y, 900) || { x: o.x + 400, y: o.y }; lob(o.x + 20, o.y - 40, t.x, t.y, 0.55, 'cball', () => explode(t.x, t.y, 135, p.s.atk * 7, p, { kb: 420 })); boomFx(o.x + 30, o.y - 34, 30); }
+function fireCannon(p, o) { o.cd = 4; o.lab = '大砲(裝填中)'; const { x, y } = nearestEnemy(o.x, o.y, 900) || { x: o.x + 400, y: o.y }; lob(o.x + 20, o.y - 40, x, y, 0.55, 'cball', () => explode(x, y, 135, p.s.atk * 7, p, { kb: 420 })); boomFx(o.x + 30, o.y - 34, 30); }
 function shootHoop(p, o) { const ok = chance(0.6); lob(p.x, p.y - 40, o.x + (ok ? 0 : rand(-40, 40)), o.y - 76, 0.7, 'basketball', () => { if (ok) { sfx('item'); num(o.x, o.y - 130, '進球!', '#ffe14d', 1); burst(o.x, o.y - 70, 18, ['#ffe14d', '#ff8a2a', '#fff'], 240, 7, 0.7, 2, 200); } else { sfx('bounce'); num(o.x, o.y - 130, '差一點!', '#d5dae3', 0); } }, 130, 0.7); }
 function updateProps(dt) {
   for (const o of G.props) {

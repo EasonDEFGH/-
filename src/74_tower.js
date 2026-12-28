@@ -8,7 +8,7 @@ const MODS = { // 特別規則。g:對玩家有好處的、foe:怪物出現時�
 };
 const MODB = Object.keys(MODS).filter(k => !MODS[k].g), MODG = Object.keys(MODS).filter(k => MODS[k].g), hasMod = k => G.run && G.run.mods && G.run.mods.includes(k);
 function setMods(R, L) { // 換特別規則:先拿掉舊的加成,再加上新的
-  for (const s of [-1, 1]) { if (s > 0) R.mods = L; for (const k of R.mods || []) for (const q in MODS[k].run || {}) for (const p of G.players) p.run[q] = (p.run[q] || 0) + MODS[k].run[q] * s; } G.players.forEach(recalc);
+  for (const s of [-1, 1]) { if (s > 0) R.mods = L; for (const k of R.mods || []) for (const q in MODS[k].run || {}) for (const p of G.players) p.run[q] = (p.run[q] || 0) + MODS[k].run[q] * s; } G.players.forEach(p => recalc(p));
 }
 function modFoe(e) { if (e.boss || !e.def.dmg) return; for (const k of G.run.mods) if (MODS[k].foe) MODS[k].foe(e); }
 function modKill(e) {
@@ -43,7 +43,7 @@ function towerDone(r) { // 打完一層
   const R = G.run, T = R.tower, f = T.f, N = SVS().filter(s => f > s.tw), nw = N.length > 0, c = Math.round((30 + f * 9) * (nw ? 2 : 1)); SV.coins += c; R.coins += c; for (const s of N) s.tw = f; const q = freeSpot(r, 200);
   if (f % 10 === 0) { addProp('chest', q.x, q.y, { n: 3, min: nw ? 4 : 2 }); addProp('portal', r.cx + 250, r.cy, { solid: 1, lab: '回基地', verb: '休息一下,回基地' }); if (nw) toast('下次可以從第 ' + (f + 1) + ' 層開始!', '#6fe87a', 7); const t = f / 10; if (nw && TRAIL[t]) { for (const s of N) s.trl = t; toast('得到新的腳步特效「' + TRAIL[t].n + '」!', '#ffe14d', 7); sfx('legend'); } }
   else if (f % 5 === 0) { addProp('chest', q.x, q.y, { n: 2, min: 2 }); const o = freeSpot(r, 220); addProp('stall', o.x, o.y, { goods: null }); toast('商人來了!', '#ffe14d', 5); }
-  banner('第 ' + f + ' 層通過!', '金幣 +' + c + (nw ? '・新紀錄' : ''), '#6fe87a', 1.8); later(0.7, () => { if (G.room !== r) return; T.up = 1; for (const o of G.props) if (Math.hypot(o.x - r.cx, o.y - r.y - 84) < 80 && o.solid) rmProp(o); addProp('stairs', r.cx, r.y + 78); ringFx(r.cx, r.y + 60, 110, '#ffe14d', 0.5, 8); burst(r.cx, r.y + 40, 18, ['#ffe14d', '#fff'], 260, 8, 0.6); sfx('item'); });
+  banner('第 ' + f + ' 層通過!', '金幣 +' + c + (nw ? '・新紀錄' : ''), '#6fe87a', 1.8); later(0.7, () => { if (G.room !== r) return; T.up = 1; clearAt(r, q => Math.hypot(q.x - r.cx, q.y - r.y - 84) < 80); addProp('stairs', r.cx, r.y + 78); ringFx(r.cx, r.y + 60, 110, '#ffe14d', 0.5, 8); burst(r.cx, r.y + 40, 18, ['#ffe14d', '#fff'], 260, 8, 0.6); sfx('item'); });
 }
 function towerTick(R, r, dt) { if (r.state === 'wait' && (r.wt -= dt) <= 0) r.state = 'new'; }
 const twHint = (R, r) => r.state === 'wait' ? '準備好了嗎?' : '走上樓梯,往第 ' + (R.tower.f + 1) + ' 層';

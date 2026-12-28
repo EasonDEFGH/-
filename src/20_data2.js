@@ -60,6 +60,6 @@ const TRAPS = { spikes: 0, vent: '#ff5a2a', zapfl: '#4ac0ff' }; // 陷阱,顏色
   // 能力
   stand: { n: '穩如泰山', i: 'stand', max: 4, st: ['stand', 22], d: () => '站著不動時傷害 +22%' }, gold: { n: '招財', i: 'gold', max: 3, st: ['gold', 30], d: () => '撿到的金幣 +30%' }, refl: { n: '以牙還牙', i: 'refl', max: 3, st: ['refl', 90], d: () => '受傷時反擊附近敵人,攻擊力 +90%' },
   kboom: { n: '連鎖爆炸', i: 'kboom', max: 4, d: l => '打倒敵人有 ' + l * 7 + '% 機率爆炸' }, kstar: { n: '越戰越猛', i: 'kstar', max: 3, d: l => '每打倒 ' + (70 - l * 15) + ' 個敵人,無敵 3 秒' }, focus: { n: '專注', i: 'focus', max: 4, d: l => '沒受傷時傷害慢慢增加,最多 +' + l * 12 + '%' },
-  big: { n: '巨大化', i: 'big', max: 3, st: ['hp%', 20], st2: ['area', 6], d: () => '最大生命 +20%,範圍 +6%' }, sidek: { n: '副手精通', i: 'sidek', max: 4, d: l => '副武器傷害 +' + l * 30 + '%' }, ally: { n: '好夥伴', i: 'ally', max: 3, d: l => '夥伴、分身、砲塔和雪人傷害 +' + l * 30 + '%' },
+  big: { n: '巨大化', i: 'big', max: 3, st: ['hp%', 20], st2: ['area', 6], d: () => '最大生命 +20%,範圍 +6%' }, sidek: { n: '副手精通', i: 'sidek', max: 4, d: l => '副武器傷害 +' + l * 30 + '%' }, ally: { n: '好夥伴', i: 'ally', max: 3, st: ['summ', 30], d: () => '夥伴、分身、砲塔和召喚物傷害 +30%' },
 }; for (const k in S2) { S2[k].max = S2[k].max || 6; SKILLS[k] = S2[k]; } }
 ACH.push(['s6', '深海探險家', '通過沉船海底', s => s.clear[0][5] ? 1 : 0, 1, 3000], ['s7', '甜點終結者', '通過糖果王國', s => s.clear[0][6] ? 1 : 0, 1, 3500], ['s8', '拆除機器人', '通過機械工廠', s => s.clear[0][7] ? 1 : 0, 1, 4500], ['h15', '滿滿的隊友', '擁有 15 個角色', s => HEROK.filter(h => s.own[h]).length, 15, 3000]);

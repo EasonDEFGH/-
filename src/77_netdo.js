@@ -3,6 +3,7 @@ const nProp = (x, y, k) => G.props.find(o => o.k === k && Math.abs(o.x - x) < 1 
 const ALTAR = (o, p) => [['atk', '力量', '最大生命 -20%', '攻擊 +30%', () => { p.run['hp%'] = (p.run['hp%'] || 0) - 20; p.run['atk%'] = (p.run['atk%'] || 0) + 30; recalc(p); p.hp = Math.min(p.hp, p.s.hp); }], ['star', '智慧', '花 ' + 60 * G.run.lv + ' 金幣', '再選一次升級技能', () => { SV.coins -= 60 * G.run.lv; addPend(1, p); G.run.ask = 1; }, () => SV.coins >= 60 * G.run.lv], ['luck', '貪心', '敵人生命 +15%', '掉寶機率變兩倍', () => { G.run.lootMul *= 2; G.run.luck += 20; G.run.hpA = (G.run.hpA || 1) * 1.15; }]];
 function altarDo(o, p, i) { const w = ALTAR(o, p)[i]; w[4](); o.used = 1; o.lab = '祭壇(用過了)'; sfx('ult'); burst(o.x, o.y - 60, 30, ['#b04dff', '#fff', '#ffe14d'], 320, 8, 0.8); toast('願望實現了:' + w[3], '#d9a8ff'); }
 const addPend = (n, p) => { if (!NET) { G.run.pend += n; return; } for (const q of p ? [p] : G.players) q.pd = (q.pd || 0) + n; }; // 存起來的升級:連線時每個人各有自己的
+const canLv = () => { const ok = (NET ? [ME()] : G.players).some(p => p && asP(p, () => skillPool(p).length)); if (!ok) { sfx('no'); toast('技能都練滿了,不用再選了', '#ff8a8a'); } return ok; }; // 花錢多選一次之前:還有東西可以選才收錢
 const pendAny = R => NET ? G.players.some(p => p.pd) : R.pend;
 function netPick(R, dt) { // 連線時選技能不會讓遊戲停下來:各選各的,選的時候有保護
   for (const f of R.lvf) f.t += dt; if (R.lvf.length && R.lvf[0].t > 0.62) R.lvf.shift(); if (R.over || R.won || !alive().length) return false;
@@ -20,10 +21,10 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'add') { if (i === N.L[0] && a && typeof a === 'object') (N.adds = N.adds || []).push(a); }
   else if (f === 'out') netOut(a);
   else if (f === 'fix') { // 萬一兩台的結果不一樣:存檔互傳一次,再從目前這一間繼續
-    if (N.fxT && N.T - N.fxT < 240) return; N.fxT = N.T; const go = a[1] && R && !R.over && !R.won; N.snap = go && netBoss() ? netSnap() : null; N.seed = a[0] | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; N.fs = []; for (const m of N.hs) m.clear(); netReset(); if (R && !R.over && !go) endRun(false); enterBase(); toast(go ? '有一點對不起來,正在重新對齊……' : '有一點對不起來,重新對齊好了', '#ffe14d', 3); N.resv = 1;
+    if (N.fxT && N.T - N.fxT < 240) return; N.fxT = N.T; const go = a[1] && R && !R.over && !R.won; if (go) bagAll(); /* 掉在地上還沒撿的裝備先收起來 */ N.snap = go && netBoss() ? netSnap() : null; N.seed = a[0] | 0; N.rn = 0; N.ask = null; N.bad = N.fixT = 0; N.nfix = (N.nfix || 0) + 1; N.fs = []; for (const m of N.hs) m.clear(); if (R && !go) { if (!R.over) endRun(false); runFin(); } netReset(); enterBase(); toast(go ? '有一點對不起來,正在重新對齊……' : R && R.win ? '過關了!獎勵都收好了' : '有一點對不起來,重新對齊好了', '#ffe14d', 3); N.resv = 1;
   }
   else if (f === 'back') netResume(a);
-  else if (f === 'tp') { const r = G.map && G.map.rooms[a]; if (r && R) travelTo(r); }
+  else if (f === 'tp') { const r = G.map && G.map.rooms[a], o = G.room; if (r && R && o) { if (p && o.state !== 'active') G.room = netRoom(p) || o; travelTo(r); G.room = o; } } // 從按的人自己的房間算,才能傳到隊友那一間
   else if (f === 'hard') { if (hasK(HARD, a)) { const o = N.opt.map(q => q.hard); setHard(a); for (const q of N.opt) q.hard = a; if (o[0] !== a) toast('敵人強度變成「' + { easy: '弱', normal: '標準', hard: '強' }[a] + '」', '#ffe14d'); } }
   else if (f === 'opt') { const o = netOpt(a); N.opt[i].atk = o.atk; N.opt[i].skill = o.skill; if (p) p.hold = null; }
   else if (f === 'take') { if (!p || !R || !p.pd || !SKILLS[a] || !skillPool(p).includes(a)) return; for (let j = 0; j < UPN; j++) if (((SKILLS[a].act ? p.sk[a] : p.pas && p.pas[a]) || 0) < SKILLS[a].max) takeSkill(p, a); p.pd--; if (!p.pd) { p.sel = 0; p.inv = Math.max(p.inv, 0.6); } }
@@ -32,7 +33,7 @@ function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   else if (f === 'buy') { const o = R && nProp(a[0], a[1], 'stall'), g = o && o.goods && o.goods[a[2]]; if (!g || !p) return; g.sb = g.sb || []; if (g.sb[i] || SV.coins < g.c || g.it && SV.items.length >= BAGMAX) return; SV.coins -= g.c; g.sb[i] = 1; N.own = 1; g.fn(p); if (mine) saveGame(); }
   else if (f === 'wish') { const o = R && nProp(a[0], a[1], 'altar'), w = o && !o.used && p && ALTAR(o, p)[a[2]]; if (w && (!w[5] || w[5]())) { N.own = 1; altarDo(o, p, a[2]); } }
   else if (f === 'sv') { let s; try { s = cleanSave(a); } catch (e) { return; } s.coop = false; s.shop = mine ? a.shop : null; if (mine) N.pq.shift(); const old = N.sv[i].p[0]; N.sv[i] = SV = s; if (i === N.L[0]) for (let j = 0; j < N.sv.length; j++) if (N.sv[j] && !N.L.includes(j)) N.sv[j] = netCopy2(s); /* 已經離開的人,資料改用帶頭的那一份 */ if (mine) N.nsv = 1; if (N.fs) N.fs[i] = 1; if (G.scene === 'base' && p) { if (old !== s.p[0]) { const q = makePlayer(i, s.p[0]); q.x = p.x; q.y = p.y; q.face = p.face; G.players[G.players.indexOf(p)] = q; if (N.sumo && N.sumo.st && N.sumo.P.includes(i)) { N.sumo.st = 0; N.sumo.t = 2; } pfx('poof', q.x, q.y); sfx('blink', q.x); q.hp = q.s.hp; } else { recalc(p); p.hp = p.s.hp; } } }
-  else if (f === 'eq') { eqDo(SV, a); N.own = 1; if (mine) { N.nsv = 1; N.pq.shift(); } if (p) recalc(p); }
+  else if (f === 'eq') { eqDo(SV, a); N.own = 1; if (mine) { N.nsv = 1; N.pq.shift(); } if (p) recalc(p, 1); }
   else if (hasK(NACT, f)) NACT[f](p, a, mine);
 }
 const netName = i => NET.L.length < 3 ? '隊友' : HEROES[NET.sv[i].p[0]].n;
@@ -44,13 +45,13 @@ function netLaunch(g) { // 出發:每一台用同一個種子蓋出一樣的地�
 const ONCE = { chest: 1, altar: 1, fountain: 1, cage: 1, crate: 1, barrel: 1, slots: 1 }; // 打開、打破之後就沒有的東西
 function netSnap() { // 開房間的那台記下打到哪裡
   const R = G.run, N = NET; if (!N.run0 || !G.map) return null; const q = {}; for (const k in R) { const t = typeof R[k]; if (t === 'boolean' || t === 'string' || t === 'number' && isFinite(R[k])) q[k] = R[k]; } if (!R.endless && q.cl && G.room.state === 'active') q.cl--; // 這一間要重打,不能算兩次
-  return netCopy2({ g: N.run0, q, f: R.tower ? R.tower.f : 0, it: R.items, C: G.map.rooms.map(r => r.state === 'clear' ? 2 : r.seen ? 1 : 0), cur: G.map.rooms.indexOf(G.room), P: G.players.map(p => ({ i: p.i, sk: p.sk, pas: p.pas, run: p.run, pd: p.pd || 0, ult: p.ult, dmg: p.dmg, kills: p.kills, grow: p.grow || 0, hp: p.down ? 0 : p.hp / p.s.hp })), O: G.props.filter(o => ONCE[o.k] && !o.gone && !o.used).map(o => [o.k, o.x | 0, o.y | 0]), A: G.allies.filter(o => o.k === 'comp').map(o => [o.h, o.p ? o.p.i : 0]) });
+  return netCopy2({ g: N.run0, q, f: R.tower ? R.tower.f : 0, old: R.tower ? R.tower.old : 0, it: R.items, C: G.map.rooms.map(r => r.state === 'clear' ? 2 : r.seen ? 1 : 0), cur: G.map.rooms.indexOf(G.room), P: G.players.map(p => ({ i: p.i, sk: p.sk, pas: p.pas, run: p.run, pd: p.pd || 0, ult: p.ult, dmg: p.dmg, kills: p.kills, grow: p.grow || 0, hp: p.down ? 0 : p.hp / p.s.hp })), O: G.props.filter(o => (ONCE[o.k] || KEEPP[o.k]) && !o.gone && !o.used).map(o => [o.k, o.x | 0, o.y | 0, KEEPP[o.k] ? { n: o.n, min: o.min, hero: o.hero } : 0]), A: G.allies.filter(o => o.k === 'comp').map(o => [o.h, o.p ? o.p.i : 0]) });
 }
 function netResume(a) { // 蓋出同一張地圖,打過的房間還是打過的,技能都還在
-  const N = NET; if (!netLaunch(a.g)) return; for (const s of N.sv) s.stat.runs = Math.max(0, s.stat.runs - 1); const R = G.run, m = G.map; if (R.tower) towerGo(a.f); for (const k in a.q) R[k] = a.q[k]; R.items = a.it; R.lvf = []; R.ask = 0; timers.length = 0; G.picks = [];
+  const N = NET; if (!netLaunch(a.g)) return; for (const s of N.sv) s.stat.runs = Math.max(0, s.stat.runs - 1); const R = G.run, m = G.map; if (R.tower) { towerGo(a.f); if (Array.isArray(a.old)) R.tower.old = a.old; } for (const k in a.q) R[k] = a.q[k]; R.items = a.it; R.lvf = []; R.ask = 0; timers.length = 0; G.picks = [];
   if (!R.tower && !R.endless) {
     m.rooms.forEach((r, i) => { if (a.C[i]) r.seen = true; if (a.C[i] === 2 && r.state !== 'clear') { r.state = 'clear'; sealDone(r); setDoors(r, false); } }); const same = (o, q) => q[0] === o.k && q[1] === (o.x | 0) && q[2] === (o.y | 0);
-    for (const o of G.props.slice()) if (ONCE[o.k] && !a.O.some(q => same(o, q))) { const i = m.rooms.findIndex(r => inRoom(r, o)); if (a.C[i] === 2) rmProp(o); } for (const q of a.O) if (q[0] === 'chest' && !G.props.some(o => same(o, q))) addProp('chest', q[1], q[2], {});
+    for (const o of G.props.slice()) if (ONCE[o.k] && !a.O.some(q => same(o, q))) { const i = m.rooms.findIndex(r => inRoom(r, o)); if (a.C[i] === 2) rmProp(o); } for (const q of a.O) if (KEEPP[q[0]] && !G.props.some(o => same(o, q)) && (q[0] !== 'cage' || q[3] && HEROES[q[3].hero])) addProp(q[0], q[1], q[2], q[3] || {}); // 後來才出現的:寶箱、關著的夥伴、空投
     const r = m.rooms[a.cur] || m.rooms[0], [x, y, room] = tpSpot(r); G.room = room; plSpread(x, y, 34, !a_(room, r));
   }
   G.players.forEach(p => asP(p, () => { const s = a.P.find(q => q.i === p.i); if (!s) return; p.sk = s.sk; p.pas = s.pas || {}; p.run = s.run; p.grow = s.grow; ownW(p); recalc(p); ownW(p); p.pd = s.pd; p.ult = s.ult; p.dmg = s.dmg; p.kills = s.kills; p.hp = p.s.hp * clamp(s.hp || 0, 0.3, 1); p.inv = 2.5; warmShots(p); }));

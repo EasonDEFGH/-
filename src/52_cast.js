@@ -15,7 +15,7 @@ const skillOn = (p, k) => p.sk[k] > 0 && (!isMan(p, k) || p.on[k] > 0); // 持�
 const castCd = (p, k) => CAST[k].cd * (1 - p.s.cdr / 100) / (1 + p.s.aspd / 250);
 const skillD = (k, l, p) => { const S = skV(k, p); return S.act && manSkill() ? CAST[k].d(l) + '。冷卻 ' + CAST[k].cd + ' 秒' : S.d(l); };
 // 一次升 n 級的說明:固定數字的能力要乘上 n(例如 攻擊 +12% → +24%)
-const gainD = (k, l, n, p) => { const S = skV(k, p); return S.own ? S.d(l, n) : S.act || S.d.length || n < 2 ? skillD(k, l, p) : S.d().replace(/([+-]|(?:多射|穿過|多彈|另加|回復) )(\d+(?:\.\d+)?)/g, (m, a, v) => a + +(v * n).toFixed(1)); };
+const gainD = (k, l, n, p) => { const S = skV(k, p), D = S.own ? 0 : skillD(k, l, p); return S.own ? S.d(l, n) : S.act && l > n && D === skillD(k, l - n, p) ? D + '。效果更強' : S.act || S.d.length || n < 2 ? D : S.d().replace(/([+-]|(?:多射|穿過|多彈|另加|回復) )(\d+(?:\.\d+)?)/g, (m, a, v) => a + +(v * n).toFixed(1)); };
 const castSkill = (p, k) => inSnd('s_' + k, () => castSkill1(p, k));
 function castSkill1(p, k) {
   const C = CAST[k], l = p.sk[k], S = l > 5; if (p.scd[k] > 0) { sfx('no'); return false; }
@@ -29,13 +29,17 @@ function castSkill1(p, k) {
 // 按住:顯示範圍;放開:施放。按住時滑鼠有動就照滑鼠瞄準(單人),按互動鍵或滑鼠右鍵取消
 function castInput(p, K, dt) {
   for (const o of [p.scd, p.on]) for (const k in o) if (o[k] > 0) o[k] -= dt;
-  const solo = G.players.length === 1, A = manSkill() ? slots(p) : [], begin = (k, ks) => { if (anyPressed(ks)) p.hold = { k, ks, m: solo && G.t - (G.mUse || -9) < 2, x: mouse.fx, y: mouse.fy }; };
+  const solo = G.players.length === 1, A = manSkill() ? slots(p) : [], begin = (k, ks) => holdOn(p, k, ks, solo, holdGo);
   if (solo && mouse.down) G.mUse = G.t;
   A.forEach((k, i) => { if (!(k in p.scd)) p.scd[k] = 0; begin(k, K.sk[i]); if (p.botSk && p.scd[k] <= 0) { p.aimS[k] = null; castSkill(p, k); } }); begin('ult', K.ult); treeSlots(p).forEach((k, i) => { if (k) begin('t_' + k, K.tk[i]); });
   const H = p.hold; if (!H) return; if (solo && Math.hypot(mouse.fx - H.x, mouse.fy - H.y) > 0.012) H.m = true;
   if (NET) H.v = NET.av[p.i]; if (anyPressed(K.act) || mouse.right) { p.hold = null; for (const c of K.act) delete pressed[c]; return; }
-  if (anyKey(H.ks)) return; p.hold = null;
-  if (H.k === 'ult') { if (!castUlt(p)) sfx('no'); return; }
+  if (anyKey(H.ks)) return; p.hold = null; holdGo(p, H);
+}
+// 開始按住一招。快速連按時,前一個鍵常常還沒放開:剛按下去的那一招要先放出來,不能被吃掉;已經瞄準一陣子才按別招,就是改變主意
+function holdOn(p, k, ks, solo, go) { if (!anyPressed(ks)) return; const o = p.hold; p.hold = { k, ks, t: G.t, m: solo && G.t - (G.mUse || -9) < 2, x: mouse.fx, y: mouse.fy }; if (o && o.k !== k && G.t - o.t < 0.25) go(p, o); }
+function holdGo(p, H) { // 放開:施放
+  if (H.k === 'ult') { const S = shapeOf(p, 'ult'); if (!castUlt(p, uAims(S) && (H.m || holdVec(H)) ? aimAt(p, H, S.R) : null)) sfx('no'); return; }
   if (H.k.startsWith('t_')) { const k = H.k.slice(2), S = TACT[k].sh; castTree(p, k, H.m || holdVec(H) ? aimAt(p, H, S.R || 200) : null); return; }
   if (p.sk[H.k]) { p.aimS[H.k] = H.m || holdVec(H) ? aimAt(p, H, shapeOf(p, H.k).R) : null; castSkill(p, H.k); }
 }
@@ -43,24 +47,28 @@ function castInput(p, K, dt) {
 function aimAt(p, H, R) {
   const v = holdVec(H); if (v) { const a = Math.atan2(v.y, v.x), d = R * Math.hypot(v.x, v.y); return { x: p.x + Math.cos(a) * d, y: p.y - 10 + Math.sin(a) * d, h: 0, a }; }
   if (H.m) { const m = mouseW(), a = Math.atan2(m.y - (p.y - 10), m.x - p.x), d = Math.min(R, Math.hypot(m.x - p.x, m.y - p.y + 10)); return { x: p.x + Math.cos(a) * d, y: p.y - 10 + Math.sin(a) * d, h: 0, a }; }
-  const e = nearestEnemy(p.x, p.y - 22, R); return e ? { x: e.x, y: e.y, h: 0, a: angTo(p, e) } : { x: p.x + Math.cos(p.aim) * 180, y: p.y + Math.sin(p.aim) * 180, h: 0, a: p.aim, none: 1 };
+  const e = seeFoe(p.x, p.y - 22, R); return e ? { x: e.x, y: e.y, h: 0, a: angTo(p, e) } : { x: p.x + Math.cos(p.aim) * 180, y: p.y + Math.sin(p.aim) * 180, h: 0, a: p.aim, none: 1 };
 }
 // 範圍的形狀。R:距離;c:以自己為中心的圈;s:落點的圈;w/as:直線的寬度和角度
 function shapeOf(p, k) {
   if (k.startsWith('t_')) return TACT[k.slice(2)].sh;
   const am = areaMul(p), l = p.sk[k] || 0, S = l > 5, fan = (n, g) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * g), n = Math.ceil(l / 2) + (S ? 2 : 0);
   if (k === 'ult') return { batter: { R: 500, s: 240 * am }, archer: { R: 560, s: 200 * am }, hooper: { R: 440, s: 230 * am }, ninja: { c: 340 * am }, mage: { R: 640 }, chef: { R: 440, s: 210 * am }, engineer: { R: 560 }, nurse: { c: 315 * am },
-    priest: { c: 620 }, lumber: { c: 460 }, boxer: { c: 320 }, samurai: { c: 560 }, knight: { R: 420, s: 245 * am }, pirate: { c: 560 }, scientist: { c: 300 + 88 * am }, fisher: { c: 480 }, farmer: { c: 440 }, magician: { c: 540 }, rocker: { c: 440 }, bee: { c: 420 }, astronaut: { c: 560 }, delivery: { c: 460 }, miner: { c: 560 } }[p.h] || ULTC[p.h] || { c: 300 };
+    priest: { c: 620 }, lumber: { c: 460 }, boxer: { c: 320 }, samurai: { c: 560 }, knight: { R: 420, s: 245 * am }, pirate: { c: 560 }, scientist: { c: 150 + 150 * am }, fisher: { c: 480 }, farmer: { c: 440 }, magician: { c: 540 }, rocker: { c: 240 + 190 * am }, bee: { c: 420 }, astronaut: { c: 340 + 60 * am }, delivery: { c: 350 }, miner: { c: 560 } }[p.h] || ulS(ULTC[p.h], am) || { c: 300 };
   const s2 = SHAPE2(k, l, S, am) || SHAPE3(k, l, S, am) || SHAPE4(k, l, S, am) || SHAPE5(k, l, S, am) || SHAPE6(k, l, S, am); if (s2) return s2;
   return { orbit: { c: 108 * am }, zap: { R: 460, s: 90 * am }, bomb: { R: 400, s: (S ? 150 : 95) * am }, peel: { c: 104 }, star: { R: 420 }, trail: { c: 56 + (S ? 40 : 27) * am }, frost: { c: (120 + l * 16) * am }, cloud: { c: (80 + l * 14) * am }, boom: { R: 235, w: 36, as: S ? fan(n, TAU / n) : fan(n, 0.4) },
     drone: { R: 420 }, meteor: { R: 460, s: 110 * am }, beam: { R: 600, w: (18 + l * 3) * am, as: S ? [0, TAU / 4, TAU / 2, TAU * 0.75] : l > 2 ? [0, TAU / 2] : [0] }, shield: { c: 130 * am }, bowl: { R: 520, w: 44 * am, as: fan(n, 0.35) } }[k];
 }
+// 大招的瞄準:自己指的位置要真的用到;沒有指就找頭目、菁英或敵人最多的地方(L、H:一整條橫的)
+const uAims = S => S.s || S.as || S.L, ulS = (S, am) => S && Object.assign({}, S, S.s ? { s: S.s * am } : S.H ? { H: S.H * am } : S.m ? { c: (S.b || 0) + S.c * am } : null);
+const uAuto = (p, R) => { const t = spotOf(p, R); return { x: t.x, y: t.y, h: 0, a: Math.atan2(t.y - p.y + 10, t.x - p.x) }; };
+function aimU(p, P) { p.uP = null; const S = shapeOf(p, 'ult'); if (P) { const [x, y] = openTo(p, P); p.uP = { x, y }; p.aim = P.a; if (Math.abs(x - p.x) > 4) p.face = x < p.x ? -1 : 1; } else if (S.as) p.aim = uAuto(p, S.R).a; }
 function drawRange(p) {
   if (p.down || p.tf) return; const H = p.hold, gs = p.gi && H && GSK[H.k]; if (p.gi && !gs) return;
   if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((NET || G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
   const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!gs && !ult && !tk && !p.sk[H.k]) return; const S = gs ? gShape(H.k) : shapeOf(p, H.k), R = S.R || S.c, ok = gs ? !(p.gcd[H.k] > 0) : ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
-  X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2);
-  if (S.s || S.as) { const T = aimAt(p, H, S.R); if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { const a = Math.cos(T.a + q), b = Math.sin(T.a + q), w = S.w / 2, at = (u, v) => [p.x + a * u - b * v, y + b * u + a * v]; hardPoly([].concat(at(18, -w), at(S.R, -w), at(S.R, w), at(18, w)), c, 0.4, 1, '#fff'); } }
+  if (gs && S.c) hardPoly(gArea(p, H.k), c, 0.3, 1, c); else { X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2); }
+  if (uAims(S)) { const T = ult && !H.m && !holdVec(H) ? uAuto(p, S.R) : aimAt(p, H, S.R); if (S.L) { const u = S.px ? p.x : T.x, L = S.L, h = S.H; hardPoly([u - L, T.y - h, u + L, T.y - h, u + L, T.y + h, u - L, T.y + h], c, 0.4, 1, '#fff'); } else if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { const a = Math.cos(T.a + q), b = Math.sin(T.a + q), w = S.w / 2, at = (u, v) => [p.x + a * u - b * v, y + b * u + a * v]; hardPoly([].concat(at(18, -w), at(S.R, -w), at(S.R, w), at(18, w)), c, 0.4, 1, '#fff'); } }
   X.globalAlpha = 1; txt((gs ? GNODE[H.k].n : ult ? HEROES[p.h].u : tk ? TNODE[tk].n : SKILLS[H.k].n) + (ok ? ' 放開施放' : ' 還在冷卻'), p.x, p.y + (gs ? 48 : -104), 16 / Math.min(1, G.cam.z), ok ? '#fff' : '#cfc6e6');
 }
 // 滑鼠指到的世界座標

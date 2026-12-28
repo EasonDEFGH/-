@@ -11,7 +11,7 @@ function fireOwn(p, W, o, x, y, a, tx, ty, d, M, am) {
     eachNear(x, y, r, e => { const q = Math.atan2(e.y - e.h * 0.35 - y, e.x - x); if (Math.abs(angDiff(a, q)) < arc / 2 + 0.2 || Math.hypot(e.x - x, e.y - y) < e.r + 18) hitEnemy(e, d, p, { a: q, kb: W.kb, el: W.el, stun: W.stun }); });
     for (const q of [0.4, 0.8]) hitProps(x + Math.cos(a) * r * q, y + Math.sin(a) * r * q, r * 0.25, p); if (W.cd > 0.3 || (p.coN = (p.coN || 0) + 1) % 4 === 1) sfx(W.c === 'fire' ? 'fire' : W.c === 'flash' ? 'zap' : 'slip'); if (W.c === 'flash' && Q.glow) burst(x + Math.cos(a) * 24, y + Math.sin(a) * 18, 1, '#fff3b0', 0, 60, 0.15, 1);
   } else if (W.pat === 'stream') { // 水管
-    for (let i = 0; i <= M; i++) { const b = a + (i - M / 2) * 0.24, cs = Math.cos(b), sn = Math.sin(b); let L = 20; while (L < W.r * am && !solidPx(x + cs * L, y + sn * L + 12)) L += 20; const w = W.w * Math.sqrt(am); jetOn(o, 'h' + i, { a: b, dx: x - o.x, dy: y - o.y, m: 30, L: L - 26, w, c: 'holy', hold: W.cd * 1.5, life: 0.27, st: 0.0046, sp: 1 });
+    const [sp, sh] = fanO(p, M + 1, W, 0.24, W.w / 2, Math.hypot(tx - x, ty - y)); for (let i = 0; i <= M; i++) { const b = a + (i - M / 2 + sh) * sp, cs = Math.cos(b), sn = Math.sin(b); let L = 20; while (L < W.r * am && !solidPx(x + cs * L, y + sn * L + 12)) L += 20; const w = W.w * Math.sqrt(am); jetOn(o, 'h' + i, { a: b, dx: x - o.x, dy: y - o.y, m: 30, L: L - 26, w, c: 'holy', hold: W.cd * 1.5, life: 0.27, st: 0.0046, sp: 1 });
       eachNear(x + cs * L / 2, y + sn * L / 2, L / 2 + 20, e => { const dx = e.x - x, dy = e.y - e.h * 0.35 - y, u = dx * cs + dy * sn; if (u > -8 && u < L + e.r && Math.abs(-dx * sn + dy * cs) < w / 2 + e.r) { hitEnemy(e, d, p, { a: b, kb: W.kb, el: W.el, np: 1 }); if (!(e.wsT > G.t) && Q !== FXL[0]) { e.wsT = G.t + 0.24; splatFx(e.x - cs * e.r, e.y - e.h * 0.35 - sn * e.r, 0, 46 + e.r * 1.2, TAU, 'holy', { T: 0.34, w: 1.75, dry: 1 }); } } });
       part(x + cs * L, y + sn * L, rand(-170, 170), rand(-220, -20), 0.34, rand(5, 9), pick(CONEC.water), 0, 700); if (((p.wtN = (p.wtN || 0) + 1) & 1) === 0) wetAt([[x + cs * L + rand(-24, 24), y + sn * L + 20, rand(18, 30)], [x + cs * L + rand(-44, 44), y + sn * L + rand(8, 36), rand(9, 17)]], FLU.holy, 0.95); for (let q = Math.min(30, L); q <= L; q += 36) hitProps(x + cs * q, y + sn * q, 16, p); }
     if (((p.hoseN = (p.hoseN || 0) + 1) % 5) === 1) sfx('slip');
@@ -21,9 +21,9 @@ function fireOwn(p, W, o, x, y, a, tx, ty, d, M, am) {
   } else if (W.pat === 'nova') { const r = W.r * am * (1 + M * 0.12); novaFx(o.x, o.y - 12, r, '#ff5ab0'); eachNear(o.x, o.y - 12, r, e => { hitEnemy(e, d, p, { a: angTo(o, e), kb: W.kb, stun: W.stun }); }); hitProps(o.x, o.y, r * 0.7, p); sfx('boom'); }
 }
 function novaFx(x, y, r, c) { ringFx(x, y, r, c, 0.34, 12); ringFx(x, y, r * 0.7, '#fff', 0.26, 6); }
-function netFall(x, y, r, d, p) { fxAdd({ k: 'net', x, y, r, T: 0.95 }); eachNear(x, y, r, e => { hitEnemy(e, d, p, { np: 1, a: Math.atan2(y - e.y, x - e.x), kb: e.boss ? 0 : Math.hypot(e.x - x, e.y - y) * 5, stun: 1.1 }); }); hitProps(x, y, r * 0.7, p); sfx('crate'); }
+function netFall(x, y, r, d, p) { fxAdd({ k: 'net', x, y, r, T: 0.95 }); eachNear(x, y, r, e => { hitEnemy(e, d, p, { a: Math.atan2(y - e.y, x - e.x), kb: e.boss ? 0 : Math.hypot(e.x - x, e.y - y) * 5, stun: 1.1 }); }); hitProps(x, y, r * 0.7, p); sfx('crate'); }
 function splashFx(x, y, r, nw) { if (!nw) waterRing(x, y, r * 0.15, r, clamp(r * 0.2, 16, 46), 0.55 + r / 500); burst(x, y - 10, 34, ['#2f8fe0', '#6fd0ff', '#c4f0ff', '#fff'], 520, 12, 0.8); sfx('boom'); }
-function acidBurst(x, y, r, d, p) { gooFx(x, y, r / 118); eachNear(x, y, r, e => { hitEnemy(e, d, p, { np: 1, el: 'poison', a: Math.atan2(e.y - y, e.x - x), kb: 160 }); }); zone({ x, y, r, T: 2.6, k: 'poison', d: d * 0.5, p }); }
+function acidBurst(x, y, r, d, p, bas) { gooFx(x, y, r / 118); eachNear(x, y, r, e => { hitEnemy(e, d, p, { np: bas ? 0 : 1, el: 'poison', a: Math.atan2(e.y - y, e.x - x), kb: 160 }); }); zone({ x, y, r, T: 2.6, k: 'poison', d: d * 0.5, p }); }
 // 裝備的武器:角色永遠只用自己的招式。武器讓普攻每隔一下多打一次「加強的」,威力和效果看武器
 const GPULL = { plunger: 1, blackhole: 1 }, GCLR = { umbrella: 1, racket: 1, tessen: 1 }, GMUL = { poison: 2.4, blackhole: 4, seedbag: 1.7, globe: 1.5, lightning: 1.5, lantern: 1.2, bowling: 1.4, meteor: 1.1 }, GEL = { meteor: 'fire', poison: 'poison', banana: 0 };
 function gearOf(k) { // 武器的特色(rep 連打幾下、T 一次的總威力)
@@ -35,7 +35,7 @@ const GTX = { fire: '會燒起來', ice: '會變冷', poison: '會中毒', thund
 function gearText(k) { const g = gearOf(k), L = [], st = (WPN[k].st || [])[0], tx = GTX[g.el] || GTX[st]; if (g.rep > 1) L.push('連打 ' + g.rep + ' 下'); if (g.boom) L.push('打中會炸開'); if (tx) L.push(tx); if (g.stun) L.push('敲暈敵人'); if (g.pull) L.push('把敵人吸過來'); else if (g.kb >= 250) L.push('打飛敵人'); if (g.clr) L.push('打掉子彈'); if (WPN[k].at) L.push(WPN[k].at); if (g.far) L.push('打得更遠'); if (!L.length) L.push('又大又痛'); return '每 ' + (g.cd * 1.35).toFixed(1) + ' 秒,普攻多打一次加強的:' + L.join('、'); }
 function gearW(p) { // 用角色自己的招式做出「加強的普攻」
   const g = gearOf(p.wid2), A = OWN[p.h].a, R = WPN[p.wid], O = R.pat === 'stream' || R.pat === 'twin' ? WPN[ownId(p.h, 0)] : R, fly = O.pat === 'shot' || O.pat === 'boom';
-  const W = Object.assign({}, O, { also: null, ring: 0, n2: O.pat === 'chain' ? O.n2 : O.pat === 'hook' ? 2 : 1, d: A.d / A.cd * pw(A.pat !== 'chain' && A.n2 || 1, 0.8) * g.T / 2.7 / g.rep, cd: g.cd, rep: g.rep, r: O.r * (1 + p.s.rng / 100) * (g.far ? 1.2 : 1.06), kb: g.pull ? -260 : Math.max(O.kb || 90, g.kb), stun: Math.max(O.stun || 0, g.stun), el: g.el || O.el, sc: (O.sc || 1) * 1.3, sz: (O.sz || 9) * 1.25, clr: g.clr });
+  const W = Object.assign({}, O, { gg: g, also: null, ring: 0, n2: O.pat === 'chain' ? O.n2 : O.pat === 'hook' ? 2 : 1, d: A.d / A.cd * pw(A.pat !== 'chain' && A.n2 || 1, 0.8) * g.T / 2.7 / g.rep, cd: g.cd, rep: g.rep, r: O.r * (1 + p.s.rng / 100) * (g.far ? 1.2 : 1.06), kb: g.pull ? -260 : Math.max(O.kb || 90, g.kb), stun: Math.max(O.stun || 0, g.stun), el: g.el || O.el, sc: (O.sc || 1) * 1.3, sz: (O.sz || 9) * 1.25, clr: g.clr });
   if (fly) { W.pierce = (O.pierce || 0) + (g.far || WPN[p.wid2].k === '近戰' ? 2 : 0); W.bounce = (O.bounce || 0) + g.bounce; } if (g.boom) { W.gx = GBLAST[p.wid2]; if (O.splash) W.splash = O.splash * 1.25; else if (O.pat === 'shot') W.splash = g.boom; else W.pop = g.boom; } W.gaft = WPN[p.wid2].gaft; return W;
 }
 function ownRing(p, d) { // 用角色自己的招式往四周打一圈(十連擊)
@@ -58,8 +58,8 @@ function drawOwnFx(f, k) { // 畫新的攻擊特效(k:剩下的時間比例)
 }
 
 // ---------- 新職業的大招 ----------
-function dense(p, R = 480) { let b = null, bs = -1; for (const e of G.en) if (!e.dead && dist(e, p) < R) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : p.aim == null ? null : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
-const anyFoe = (p, R) => { const l = G.en.filter(e => !e.dead && dist(e, p) < R); return l.length ? pick(l) : null; };
+function dense(p, R = 480) { if (UC === p && p.uP) return { x: p.uP.x, y: p.uP.y, h: 0 }; let b = null, bs = -1; for (const e of foeL(e => dist(e, p) < R)) { let c = e.boss ? 8 : 0; eachNear(e.x, e.y, 130, () => { c++; }); if (c > bs) { bs = c; b = e; } } return b ? { x: b.x, y: b.y } : p.aim == null ? null : { x: p.x + Math.cos(p.aim) * 160, y: p.y + Math.sin(p.aim) * 160 }; }
+const anyFoe = (p, R) => { const l = foeL(e => dist(e, p) < R); return l.length ? pick(l) : null; };
 const spray = (p, n, iv, fn) => { for (let i = 0; i < n; i++) later(i * iv, () => { if (!p.down) fn(i); }); };
 const ULT = {
   priest(p, A, am) { for (const q of G.players) { if (q.down) reviveP(q, 0.5); heal(q, q.s.hp * 0.35); } haloAt(p, 210); burst(p.x, p.y - 20, 18, ['#ffe27a', '#fff', '#ffc93c'], 300, 9, 0.7); spray(p, 9, 0.18, i => { const big = i === 8, e = big ? dense(p, 620) : anyFoe(p, 620) || { x: p.x + rand(-240, 240), y: p.y + rand(-180, 180) }; holySlam(p, e.x, e.y, (big ? 44 : 22) * am, (big ? 150 : 84) * am, A * (big ? 11.2 : 7), big); }); },

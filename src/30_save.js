@@ -20,9 +20,9 @@ function cleanSave(o) {
   if (!Array.isArray(o.items)) throw new Error('缺少裝備資料');
   s.coins = int(o.coins, 0, 1e9, 0); s.stones = int(o.stones, 0, 1e7, 0);
   const one = (it, id) => { // 整理一件裝備
-    const a = (Array.isArray(it.a) ? it.a : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && has(STAT, q[0]) && typeof q[1] === 'number' && isFinite(q[1])).slice(0, 6).map(q => q[2] ? [q[0], clamp(q[1], 0, 5000), 1] : [q[0], clamp(q[1], 0, 5000)]);
+    const a = (Array.isArray(it.a) ? it.a : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && has(STAT, q[0]) && typeof q[1] === 'number' && isFinite(q[1])).slice(0, 6).map(q => q[2] ? [q[0], clamp(q[1], 0, 9e4), 1] : [q[0], clamp(q[1], 0, 9e4)]);
     const q = [...new Set(Array.isArray(it.q) ? it.q : [])].filter(k => typeof k === 'string' && has(TRAIT, k)).slice(0, 3);
-    return { q, ql: (Array.isArray(it.ql) ? it.ql : []).filter(k => q.includes(k)), id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, 60, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 };
+    return { q, ql: (Array.isArray(it.ql) ? it.ql : []).filter(k => q.includes(k)), id, b: it.b, r: int(it.r, 0, 5, 0), l: int(it.l, 1, ITEMLV, 1), p: int(it.p, 0, 15, 0), a, s: typeof it.s === 'string' && has(SPECIAL, it.s) ? it.s : '', k: it.k ? 1 : 0 };
   };
   s.items = []; const ids = new Set();
   for (const it of o.items.slice(0, BAGMAX * 2)) {
@@ -96,6 +96,7 @@ function readSaveFile(f) {
   r.onerror = () => toast('讀不到檔案(目前進度沒有改變)', '#ff6472');
   r.readAsText(f);
 }
+if (/Android/i.test(navigator.userAgent)) fileEl.removeAttribute('accept'); // 舊的 Android 不認得 .json,限制檔案種類的話存檔會變灰、點不下去
 fileEl.addEventListener('change', () => { readSaveFile(fileEl.files[0]); fileEl.value = ''; });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (G.scene !== 'run') readSaveFile(e.dataTransfer.files[0]); });
@@ -128,8 +129,9 @@ function rollRarity(luck = 0, min = 0, lv = 1) {
   const q = 1 + luck / 60 + lv * 0.05, w = [60, 28 * q, 11 * q * pw(q, 0.3), 3.6 * q * pw(q, 0.6), 0.8 * q * q, 0.08 * q * q * (lv > 5 ? 2 : 0.5)];
   return Math.max(min, weighted([0, 1, 2, 3, 4, 5], i => w[i]));
 }
+const ITEMLV = 300; // 裝備最高等級(怪物塔第 999 層是 252 級)。讀檔也用這個,不然高級裝備重開遊戲會變弱
 function makeItem(lv, o = {}) {
-  const r = o.r != null ? o.r : rollRarity(o.luck || 0, o.min || 0, lv);
+  lv = Math.min(lv, ITEMLV); const r = o.r != null ? o.r : rollRarity(o.luck || 0, o.min || 0, lv);
   const b = o.b || pick(BASEK.filter(k => o.slot ? BASE[k].slot === o.slot : true).filter(k => o.slot || BASE[k].kind !== 'weapon' || chance(0.75)));
   const it = { id: 0, b, r, l: Math.max(1, Math.round(lv)), p: 0, a: [], s: '', k: 0 }, bs = BASE[b], used = bs.kind === 'weapon' ? ['atk'] : [bs.m];
   for (let i = 0; i < RAR[r].af; i++) { const a = rollAffix(bs.slot, it.l, used); used.push(a[0]); it.a.push(a); }
@@ -142,8 +144,9 @@ function itemPower(it) {
   return Math.round(s * (it.s ? 1.12 : 1));
 }
 function addItem(it) {
+  SV.seen[it.b] = 1; if (it.r >= 4) SV.stat.legend++; // 背包滿了被自動分解的,也算拿到過
   if (SV.items.length >= BAGMAX) { const c = salvageValue(it); SV.stones += c; toast('背包滿了,' + BASE[it.b].n + ' 自動分解成 ' + c + ' 強化石', '#ffb53d'); return false; }
-  it.id = SV.nid++; SV.items.push(it); SV.seen[it.b] = 1; if (it.r >= 4) SV.stat.legend++; return true;
+  it.id = SV.nid++; SV.items.push(it); return true;
 }
 const salvageValue = it => Math.max(1, Math.round(([1, 2, 5, 12, 30, 80][it.r] * (1 + it.l * 0.08) + it.p * 2) * (1 + treeLv('salv') * 0.08)));
 const sellValue = it => Math.round(12 * itemMul(it) * (1 + it.r * 0.6));
