@@ -69,7 +69,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = '38ff9a'; // 版本號,打包時填進來
+const BUILD = '1d2173'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -3216,7 +3216,9 @@ const DIFF = [{ n: '普通', k: 1, c: '#6fe87a' }, { n: '困難', k: 1.1, c: '#f
 const lvOf = (stage, d) => { const s = stage < 8 ? stage : 7 + Math.ceil((stage - 7) / 2); return s + 1 + d * 5 + (d ? Math.max(0, Math.round(3 - s * 0.42)) : 0); }; // 每一關的敵人等級:困難和惡夢的第一關接在上一個難度的最後一關後面
 // 第 11 級以後長慢一點:那時候玩家一級只多一成攻擊和血,怪物還照原本的速度長,惡夢的後面幾關就會突然打不動(無盡模式不放慢)
 const softLv = (lv, k) => lv <= 11 || G.run && G.run.endless ? lv : 11 + (lv - 11) * k;
-const enemyHpMul = lv => Math.pow(1.38, softLv(lv, 0.56) - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, softLv(lv, 0.66) - 1) * Math.min(1, 0.8 + lv * 0.05); // 最前面三關先手下留情
+// 怪物塔 100 層(27 級)以後改成慢慢變強:人的裝備是一級加一點,怪物要是一直用乘的,幾百層以後血多到打不動,誰都打不過
+const TWSOFT = 27, twHigh = (lv, k) => G.run && G.run.tower && lv > TWSOFT ? pw(1 + (lv - TWSOFT) / 10, k) : 0;
+const enemyHpMul = lv => { const h = twHigh(lv, 1.4); return h ? enemyHpMul(TWSOFT) * h : Math.pow(1.38, softLv(lv, 0.56) - 1); }, enemyDmgMul = lv => { const h = twHigh(lv, 0.53); return h ? enemyDmgMul(TWSOFT) * h : 1.3 * Math.pow(1.215, softLv(lv, 0.66) - 1) * Math.min(1, 0.8 + lv * 0.05); }; // 最前面三關先手下留情
 
 // ---------- 關卡內升級 ----------
 const SKILLS = {
@@ -3816,7 +3818,7 @@ function cleanSave(o) {
   cleanTree(s, o, int); cleanGiant(s, o, int, obj);
   for (let d = 0; d < 3; d++) for (let i = 0; i < STAGES.length; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
   for (const k of HEROK.concat('co')) { const a = obj(o.ad)[k]; if (Array.isArray(a) && a.length === 2) s.ad[k] = a.map(v => num(v, -2, 60, 0)); }
-  s.tw = int(o.tw, 0, 999, 0); s.trl = int(o.trl, 0, 10, 0); if (s.trl * 10 > s.tw) s.trl = 0; s.day = int(o.day, 0, 1e8, 0); s.dayN = int(o.dayN, 0, 1e5, 0); s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
+  s.tw = int(o.tw, 0, 9999, 0); s.trl = int(o.trl, 0, 10, 0); if (s.trl * 10 > s.tw) s.trl = 0; s.day = int(o.day, 0, 1e8, 0); s.dayN = int(o.dayN, 0, 1e5, 0); s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
   if (Array.isArray(o.p) && o.p.length === 2 && o.p.every(h => typeof h === 'string' && has(HEROES, h) && s.own[h]) && o.p[0] !== o.p[1]) s.p = o.p.slice();
   cleanKits(s, o, obj, has);
   for (const k of BASEK) if (obj(o.seen)[k]) s.seen[k] = 1;
@@ -10134,7 +10136,7 @@ P.tower = () => {
   box(tx, 84, tw, 578, '#241c34'); const cx = tx + tw / 2 + 18, base = Math.max(0, Math.min(top - 4, 99)), SH = 47; for (let i = 0; i < 10; i++) { const n = (top < 10 ? 0 : top - 9) + i, y = 640 - (i + 1) * SH, th = STAGES[n % STAGES.length], w = 170 - i * 5, on = n < top, cur = n === top; X.lineWidth = 3; X.strokeStyle = OUT; rr(X, cx - w / 2, y, w, SH, 3, on ? th.w[1] : th.w[2] || '#4a4560'); rr(X, cx - w / 2 - 5, y, w + 10, 9, 2, on ? th.f[0] : '#6a6288'); for (let j = 0; j < 5; j++) { const lit = SV.tw >= n * 10 + j * 2 + 2; rr(X, cx - 58 + j * 25, y + 17, 15, 19, 2, lit ? '#ffe98a' : '#2a2238'); } txt((n + 1) * 10, cx - w / 2 - 14, y + 27, 19, on ? '#ffe14d' : '#8a82a5', 1); if (cur) ds(heroSpr(SV.p[0], 0), cx + w / 2 + 22, y + SH, 0.44); }
   po(X, [cx - 70, 640 - 10 * SH, cx, 640 - 10 * SH - 46, cx + 70, 640 - 10 * SH], '#c0455a'); txt('最高 ' + SV.tw + ' 層', tx + 16, 108, 24, '#ffe14d', 0);
   let y = 146; txt('一層一層往上爬,每 10 層有一隻頭目', bx, y + 4, fitS('一層一層往上爬,每 10 層有一隻頭目', 22, bw), '#fff', 0); txt('打過頭目,下次就能從那裡繼續', bx, y + 36, fitS('打過頭目,下次就能從那裡繼續', 20, bw), '#cfc6e6', 0); y += 66;
-  const F = []; for (let k = top; k >= 0 && F.length < 8; k--) F.push(k * 10 + 1); if (!F.includes(1)) F[F.length - 1] = 1; const c2 = (bw - 12) / 2, lv = f => RECP[Math.min(RECP.length, twLv(f)) - 1]; F.forEach((f, i) => btn('f' + f, bx + (i % 2) * (c2 + 12), y + Math.floor(i / 2) * 74, F.length > 1 ? c2 : bw, 66, '從第 ' + f + ' 層開始', () => startTower(f), { c: i ? '#51466e' : '#4caf50', size: 23, sub: '建議戰力 ' + lv(f) }));
+  const F = []; for (let k = top; k >= 0 && F.length < 8; k--) F.push(k * 10 + 1); if (!F.includes(1)) F[F.length - 1] = 1; const c2 = (bw - 12) / 2, lv = f => { const l = twLv(f), n = RECP.length; return l <= n ? RECP[l - 1] : RECP[n - 1] + (l - n) * 200; }; /* 超過關卡的等級以後,每一級多 200,跟 fitLv 一樣 */ F.forEach((f, i) => btn('f' + f, bx + (i % 2) * (c2 + 12), y + Math.floor(i / 2) * 74, F.length > 1 ? c2 : bw, 66, '從第 ' + f + ' 層開始', () => startTower(f), { c: i ? '#51466e' : '#4caf50', size: 23, sub: '建議戰力 ' + lv(f) }));
   const ty = 536; txt('腳步特效(每打過 10 層得到一個)', bx, ty - 22, 20, '#ffe9a8', 0); const n = TRAIL.length, cw = Math.min(64, (bw + 6) / n - 6), gp = (bw - cw * n) / (n - 1); for (let i = 0; i < n; i++) { const ok = i * 10 <= SV.tw, x = bx + i * (cw + gp), f = btn('t' + i, x, ty, cw, 66, '', () => { SV.trl = i; saveGame(); sfx('ui'); }, { flat: 1, c: SV.trl === i ? '#e07a3a' : ok ? '#51466e' : '#352c4a', dis: !ok, why: '爬到第 ' + i * 10 + ' 層就能得到' }); if (!i) txt('無', x + cw / 2, ty + 34, 22, '#fff'); else if (ok) ds(icon('trl' + i), x + cw / 2, ty + 33, cw / 96); else { X.globalAlpha = 0.35; ds(icon('trl' + i), x + cw / 2, ty + 24, cw / 120); X.globalAlpha = 1; txt(i * 10, x + cw / 2, ty + 53, 17, '#a89fc0'); } }
   txt(SV.trl ? '現在用的:' + TRAIL[SV.trl].n : '現在沒有用', bx, ty + 92, 20, SV.trl ? TRAIL[SV.trl].c : '#a89fc0', 0);
 };

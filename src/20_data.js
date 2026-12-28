@@ -153,7 +153,9 @@ const DIFF = [{ n: '普通', k: 1, c: '#6fe87a' }, { n: '困難', k: 1.1, c: '#f
 const lvOf = (stage, d) => { const s = stage < 8 ? stage : 7 + Math.ceil((stage - 7) / 2); return s + 1 + d * 5 + (d ? Math.max(0, Math.round(3 - s * 0.42)) : 0); }; // 每一關的敵人等級:困難和惡夢的第一關接在上一個難度的最後一關後面
 // 第 11 級以後長慢一點:那時候玩家一級只多一成攻擊和血,怪物還照原本的速度長,惡夢的後面幾關就會突然打不動(無盡模式不放慢)
 const softLv = (lv, k) => lv <= 11 || G.run && G.run.endless ? lv : 11 + (lv - 11) * k;
-const enemyHpMul = lv => Math.pow(1.38, softLv(lv, 0.56) - 1), enemyDmgMul = lv => 1.3 * Math.pow(1.215, softLv(lv, 0.66) - 1) * Math.min(1, 0.8 + lv * 0.05); // 最前面三關先手下留情
+// 怪物塔 100 層(27 級)以後改成慢慢變強:人的裝備是一級加一點,怪物要是一直用乘的,幾百層以後血多到打不動,誰都打不過
+const TWSOFT = 27, twHigh = (lv, k) => G.run && G.run.tower && lv > TWSOFT ? pw(1 + (lv - TWSOFT) / 10, k) : 0;
+const enemyHpMul = lv => { const h = twHigh(lv, 1.4); return h ? enemyHpMul(TWSOFT) * h : Math.pow(1.38, softLv(lv, 0.56) - 1); }, enemyDmgMul = lv => { const h = twHigh(lv, 0.53); return h ? enemyDmgMul(TWSOFT) * h : 1.3 * Math.pow(1.215, softLv(lv, 0.66) - 1) * Math.min(1, 0.8 + lv * 0.05); }; // 最前面三關先手下留情
 
 // ---------- 關卡內升級 ----------
 const SKILLS = {
