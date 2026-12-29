@@ -70,6 +70,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(F\d+$|Audio|Volume|Media|Browser|GoBack|Launch|Power|Wake|Sleep|Lock)/.test(c)) return; // 手機按音量鍵不能當成「改用鍵盤」
   e.preventDefault(); initAudio(); if (!e.repeat && cmdKey(c)) return; if (TOUCH) { TOUCH = false; clearTouch(); resize(); }
   if (!keys[c]) pressed[c] = true;
+  if (!e.repeat && UIK.ok.includes(c)) uiNow(1);
   keys[c] = true;
 });
 addEventListener('keyup', e => { const c = codeOf(e); keys[c] = false; if (/^(Meta|OS)/.test(c)) for (const k in keys) keys[k] = false; }); // Mac 按著 Command 的時候,別的鍵放開不會通知
@@ -81,7 +82,7 @@ function mousePos(e) {
   mouse.y = (mouse.fy * VH - UY) / US;
 }
 addEventListener('mousemove', e => { mousePos(e); mouse.moved = true; if (!(e.buttons & 1)) mouse.down = mouse.held = mouse.drag = false; });
-addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; mouse.held = true; initAudio(); } });
+addEventListener('mousedown', e => { if (e.button === 0) { mousePos(e); mouse.moved = true; mouse.click = true; mouse.down = !G.ui; mouse.held = true; initAudio(); uiNow(); } });
 for (const t of ['mouseup', 'pointerup']) addEventListener(t, e => { if (e.pointerType !== 'touch' && (e.button === 0 || !(e.buttons & 1))) mouse.down = mouse.held = mouse.drag = false; }); // 瀏覽器偶爾會漏掉 mouseup
 const MWH = { t: -1e9, a: 0, pad: 0, f: -1e9 }; // 滾輪一次就是一格;筆電的觸控板一滑會連送幾十次小小的,要加起來算,不然一滑就翻到最後一頁
 addEventListener('wheel', e => {

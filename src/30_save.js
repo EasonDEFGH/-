@@ -79,21 +79,21 @@ function loadGame() { // 讀得出來就另外留一份;壞掉的先收起來不
   lastP = s && lastS === t ? packSave(s) : ''; return s;
 }
 const loadSay = () => { if (loadMsg) toast(loadMsg, '#ff8a8a', 9); loadMsg = ''; };
+function saveName() { const d = new Date(), z = n => String(n).padStart(2, '0'); return 'monster-brawl-save-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.json'; }
 function downloadSave() {
-  const d = new Date(), z = n => String(n).padStart(2, '0');
-  const name = 'monster-brawl-save-' +  d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.json';
-  const url = URL.createObjectURL(new Blob([packSave(SV)], { type: 'application/json' })), a = document.createElement('a');
+  const name = saveName(), url = URL.createObjectURL(new Blob([packSave(SV)], { type: 'application/json' })), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-  toast('已下載存檔:' + name, '#6fe87a');
+  if (svBox) svBox.say('已下載存檔:' + name, 1); else toast('已下載存檔:' + name, '#6fe87a');
 }
 const fileEl = document.getElementById('file');
 let importPending = null;
+function readSaveText(t) { try { importPending = unpackSave(t); svClose(); openUI('importok'); } catch (e) { sfx('no'); saveSay('匯入失敗:' + e.message + '(目前進度沒有改變)'); } }
 function readSaveFile(f) {
   if (!f) return;
-  if (f.size > 5e6) { toast('檔案太大,不是存檔', '#ff6472'); return; }
+  if (f.size > 5e6) { saveSay('檔案太大,不是存檔'); return; }
   const r = new FileReader();
-  r.onload = () => { try { importPending = unpackSave(String(r.result)); openUI('importok'); } catch (e) { sfx('no'); toast('匯入失敗:' + e.message + '(目前進度沒有改變)', '#ff6472', 5); } };
-  r.onerror = () => toast('讀不到檔案(目前進度沒有改變)', '#ff6472');
+  r.onload = () => readSaveText(String(r.result));
+  r.onerror = () => saveSay('讀不到檔案(目前進度沒有改變)');
   r.readAsText(f);
 }
 if (/Android/i.test(navigator.userAgent)) fileEl.removeAttribute('accept'); // 舊的 Android 不認得 .json,限制檔案種類的話存檔會變灰、點不下去
