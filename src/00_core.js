@@ -37,8 +37,9 @@ let PNL = [3];     // 可以選的 PN,前面的比較細、後面的比較省
 let TOUCH = false, PORT = false; try { TOUCH = matchMedia('(pointer:coarse)').matches; } catch (e) { }
 // 手機直著拿時把畫面轉 90 度,所以不用解除螢幕旋轉鎖定也能橫著玩
 const scrPos = (x, y) => PORT ? [y / innerHeight, 1 - x / innerWidth] : [x / innerWidth, y / innerHeight];
+let szW = 0, szH = 0;
 function resize() {
-  PORT = TOUCH && innerHeight > innerWidth; const sw = PORT ? innerHeight : innerWidth, sh = PORT ? innerWidth : innerHeight;
+  szW = innerWidth; szH = innerHeight; PORT = TOUCH && innerHeight > innerWidth; const sw = PORT ? innerHeight : innerWidth, sh = PORT ? innerWidth : innerHeight;
   cv.style.width = sw + 'px'; cv.style.height = sh + 'px'; cv.style.transform = PORT ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : 'none';
   const w = Math.max(320, sw), h = Math.max(240, sh), asp = w / h, dev = h * (window.devicePixelRatio || 1);
   VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
@@ -93,7 +94,7 @@ addEventListener('wheel', e => {
   else if (Math.abs(MWH.a += d) > 60) { const s = Math.sign(MWH.a); MWH.a = 0; if (t - MWH.f > 260) { MWH.f = t; mouse.wheel += s; } }
 }, { passive: false });
 addEventListener('contextmenu', e => { e.preventDefault(); mouse.right = true; });
-addEventListener('resize', resize);
+addEventListener('resize', resize); document.addEventListener('gesturestart', e => e.preventDefault()); // iPhone 不理會「不能縮放」的設定,不擋的話兩指會把整個網頁放大,回不來
 const anyKey = list => list.some(k => keys[k]);
 const anyPressed = list => list.some(k => pressed[k]);
 const KM = [

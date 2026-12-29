@@ -50,9 +50,10 @@ function cleanSave(o) {
   return s;
 }
 function checksum(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); }
+const CUTMSG = '存檔不完整,後面的字被切掉了';
 function packSave(s) { const data = JSON.stringify(s); return JSON.stringify({ app: 'monster-brawl', ver: SAVE_VER, sum: checksum(data), data }); }
 function unpackSave(text) {
-  let o; try { o = JSON.parse(text); } catch (e) { throw new Error('檔案壞掉了,或不是這個遊戲的存檔'); }
+  let o; try { o = JSON.parse(text); } catch (e) { throw new Error(/^\s*\{"app":"monster-brawl"/.test(text) ? CUTMSG : '檔案壞掉了,或不是這個遊戲的存檔'); }
   if (!o || o.app !== 'monster-brawl' || typeof o.data !== 'string') throw new Error('這不是怪物大亂鬥的存檔');
   if (o.ver > SAVE_VER) throw new Error('這個存檔來自更新版的遊戲');
   if (checksum(o.data) !== o.sum) throw new Error('檔案內容不完整或被改過');
@@ -87,7 +88,10 @@ function downloadSave() {
 }
 const fileEl = document.getElementById('file');
 let importPending = null;
-function readSaveText(t) { try { importPending = unpackSave(t); svClose(); openUI('importok'); } catch (e) { sfx('no'); saveSay('匯入失敗:' + e.message + '(目前進度沒有改變)'); } }
+function readSaveText(t) {
+  const ok = q => { importPending = unpackSave(q); svClose(); openUI('importok'); }, no = e => { sfx('no'); saveSay('匯入失敗:' + e.message + '(目前進度沒有改變)'); };
+  if (/MBS\d+:/.test(t)) { longSave(t).then(ok).catch(no); return; } try { ok(t); } catch (e) { no(e); }
+}
 function readSaveFile(f) {
   if (!f) return;
   if (f.size > 5e6) { saveSay('檔案太大,不是存檔'); return; }

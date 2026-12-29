@@ -98,6 +98,11 @@ function netPaste() { let s = null; try { s = window.prompt('把隊友傳來的�
 function netFromHash() { if (NET) return; const m = /[#&](?:j=(MB1[\w-]+)|r=(\d{6})(?!\d))/.exec(location.hash || ''); if (!m) return; try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { } pushUI('net'); if (m[1]) netJoin(m[1]); else netFind(m[2]); }
 addEventListener('hashchange', () => { if (!NET && G.scene === 'title') netFromHash(); });
 addEventListener('pagehide', () => { const N = NET; if (N) { netTell({ k: 'bye', p: N.me }); for (const K of N.K) if (K) K.close(); } else if (ROOM) roomClose(); else if (NU.link) NU.link.close(); }); // 關掉網頁:馬上告訴大家
+let wkL = null, wkB = 0; // 連線的時候不要讓手機自己鎖螢幕(等朋友掃 QR 碼時沒有人碰螢幕);切出去的時候瀏覽器會自己放掉,回來再要一次
+function wakeTick() {
+  const on = !document.hidden && !!(NET || G.ui === 'net' && NU.st !== 'menu' && NU.st !== 'fail'); if (on === !!wkL || wkB > performance.now() || !navigator.wakeLock) return;
+  if (!on) { const L = wkL; wkL = null; L.release().catch(() => { }); return; } wkB = performance.now() + 5000; try { navigator.wakeLock.request('screen').then(L => { wkL = L; wkB = 0; L.addEventListener('release', () => { if (wkL === L) wkL = null; }); }, () => { }); } catch (e) { }
+}
 document.addEventListener('visibilitychange', () => { const N = NET; if (N) netTell({ k: 'hid', p: N.me, n: N.hn = (N.hn || 0) + 1, v: document.hidden ? 1 : 0 }); });
 // ---------- 畫面 ----------
 function drawQR(q, x, y, S) { // 每一格都對齊螢幕的點,邊緣才會利

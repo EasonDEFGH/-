@@ -11,7 +11,7 @@ canvas{position:fixed;left:0;top:0;transform-origin:0 0;touch-action:none;outlin
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
-<input id="file" type="file" accept=".json,application/json" style="display:none">
+<input id="file" type="file" accept=".json,.txt,application/json,text/plain" style="display:none">
 <script>
 // ===== 00_core.js =====
 'use strict';
@@ -53,8 +53,9 @@ let PNL = [3];     // 可以選的 PN,前面的比較細、後面的比較省
 let TOUCH = false, PORT = false; try { TOUCH = matchMedia('(pointer:coarse)').matches; } catch (e) { }
 // 手機直著拿時把畫面轉 90 度,所以不用解除螢幕旋轉鎖定也能橫著玩
 const scrPos = (x, y) => PORT ? [y / innerHeight, 1 - x / innerWidth] : [x / innerWidth, y / innerHeight];
+let szW = 0, szH = 0;
 function resize() {
-  PORT = TOUCH && innerHeight > innerWidth; const sw = PORT ? innerHeight : innerWidth, sh = PORT ? innerWidth : innerHeight;
+  szW = innerWidth; szH = innerHeight; PORT = TOUCH && innerHeight > innerWidth; const sw = PORT ? innerHeight : innerWidth, sh = PORT ? innerWidth : innerHeight;
   cv.style.width = sw + 'px'; cv.style.height = sh + 'px'; cv.style.transform = PORT ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : 'none';
   const w = Math.max(320, sw), h = Math.max(240, sh), asp = w / h, dev = h * (window.devicePixelRatio || 1);
   VH = asp < 4 / 3 ? 960 / asp : 720 * asp > 1700 ? 1700 / asp : 720;
@@ -69,7 +70,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = '7690b1'; // 版本號,打包時填進來
+const BUILD = '04b97e'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -109,7 +110,7 @@ addEventListener('wheel', e => {
   else if (Math.abs(MWH.a += d) > 60) { const s = Math.sign(MWH.a); MWH.a = 0; if (t - MWH.f > 260) { MWH.f = t; mouse.wheel += s; } }
 }, { passive: false });
 addEventListener('contextmenu', e => { e.preventDefault(); mouse.right = true; });
-addEventListener('resize', resize);
+addEventListener('resize', resize); document.addEventListener('gesturestart', e => e.preventDefault()); // iPhone 不理會「不能縮放」的設定,不擋的話兩指會把整個網頁放大,回不來
 const anyKey = list => list.some(k => keys[k]);
 const anyPressed = list => list.some(k => pressed[k]);
 const KM = [
@@ -3830,9 +3831,10 @@ function cleanSave(o) {
   return s;
 }
 function checksum(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); }
+const CUTMSG = '存檔不完整,後面的字被切掉了';
 function packSave(s) { const data = JSON.stringify(s); return JSON.stringify({ app: 'monster-brawl', ver: SAVE_VER, sum: checksum(data), data }); }
 function unpackSave(text) {
-  let o; try { o = JSON.parse(text); } catch (e) { throw new Error('檔案壞掉了,或不是這個遊戲的存檔'); }
+  let o; try { o = JSON.parse(text); } catch (e) { throw new Error(/^\s*\{"app":"monster-brawl"/.test(text) ? CUTMSG : '檔案壞掉了,或不是這個遊戲的存檔'); }
   if (!o || o.app !== 'monster-brawl' || typeof o.data !== 'string') throw new Error('這不是怪物大亂鬥的存檔');
   if (o.ver > SAVE_VER) throw new Error('這個存檔來自更新版的遊戲');
   if (checksum(o.data) !== o.sum) throw new Error('檔案內容不完整或被改過');
@@ -3867,7 +3869,10 @@ function downloadSave() {
 }
 const fileEl = document.getElementById('file');
 let importPending = null;
-function readSaveText(t) { try { importPending = unpackSave(t); svClose(); openUI('importok'); } catch (e) { sfx('no'); saveSay('匯入失敗:' + e.message + '(目前進度沒有改變)'); } }
+function readSaveText(t) {
+  const ok = q => { importPending = unpackSave(q); svClose(); openUI('importok'); }, no = e => { sfx('no'); saveSay('匯入失敗:' + e.message + '(目前進度沒有改變)'); };
+  if (/MBS\d+:/.test(t)) { longSave(t).then(ok).catch(no); return; } try { ok(t); } catch (e) { no(e); }
+}
 function readSaveFile(f) {
   if (!f) return;
   if (f.size > 5e6) { saveSay('檔案太大,不是存檔'); return; }
@@ -9671,7 +9676,7 @@ const P = {
   confirm() { const a = G.arg; dim(); panel(340, 220, 600, 270, '確認'); para(a.t, 640, 290, 23, '#fff', 540, 0.5); if (a.s) txt(a.s, 640, 344, 18, '#ffe9a8'); btn('back', 380, 396, 250, 62, '取消', closeUI, { c: '#51466e' }); btn('yes', 650, 396, 250, 62, a.yes, a.fn, { c: '#c0455a' }); },
   importok() { const a = importPending; dim(); if (!a) { G.ui = null; return; } panel(300, 170, 680, 370, '匯入存檔'); txt('讀到這個存檔:', 640, 228, 22); const c = a.clear.flat().filter(Boolean).length, lv = Math.max(...HEROK.map(h => a.lv[h].l)); ['金幣 ' + fmt(a.coins) + '・強化石 ' + fmt(a.stones), '最高角色等級 ' + lv + '・裝備 ' + a.items.length + ' 件', '通過關卡 ' + c + ' 個・遊玩 ' + Math.round(a.time / 60) + ' 分鐘'].forEach((s, i) => txt(s, 640, 272 + i * 32, 20, '#ffe14d')); txt('匯入後會取代目前進度', 640, 372, 18, '#ffb0a0'); txt('(匯入前的進度可以在「存檔」裡還原)', 640, 398, 17, '#ffb0a0'); btn('back', 350, 430, 270, 66, '不要匯入', () => { importPending = null; G.scene === 'title' ? (G.ui = 'title', resetUI()) : closeUI(); }, { c: '#51466e' }); btn('yes', 650, 430, 270, 66, '確定匯入', () => { applyImport(); toast('匯入成功!', '#6fe87a'); sfx('win'); if (G.scene === 'title') { G.ui = 'title'; resetUI(); } else enterBase(), G.ui = null; }, { c: '#4caf50' }); },
   save() {
-    dim(); panel(240, 80, 800, 540, '存檔'); txt(saveOK ? '遊戲會自動存在「這' + (TOUCH ? '支手機' : '台電腦') + '的這個瀏覽器」裡' : '這' + (TOUCH ? '支手機' : '台電腦') + '不能自動存檔,離開前一定要按「下載存檔」!', 640, 144, 20, saveOK ? '#fff' : '#ff8a8a'); txt(TOUCH ? '換手機、換瀏覽器,或想留一份備份,請用下面的按鈕' : '換電腦、或電腦會自動清空的話,請用下面的按鈕', 640, 176, 18, '#ffe9a8');
+    dim(); panel(240, 80, 800, 540, '存檔'); txt(saveOK ? '遊戲會自動存在「這' + (TOUCH ? '支手機' : '台電腦') + '的這個瀏覽器」裡' : '這' + (TOUCH ? '支手機' : '台電腦') + '不能自動存檔,離開前一定要按「下載存檔」!', 640, 144, 20, saveOK ? '#fff' : '#ff8a8a'); txt(TOUCH ? '很久沒玩的話,手機可能會自動清掉進度,記得下載存檔' : '換電腦、或電腦會自動清空的話,請用下面的按鈕', 640, 176, 18, '#ffe9a8');
     btn('dl', 290, 212, 340, 120, '下載存檔', giveSave, { now: 1, c: '#4caf50', size: 32, sub: TOUCH ? '存成一個檔案' : '存成一個檔案,放進隨身碟帶走' }); btn('im', 650, 212, 340, 120, '匯入存檔', pickSave, { now: 1, c: '#3a7bd0', size: 32, sub: '選之前下載的檔案,接著玩' }); btn('un', 290, 350, 340, 60, '還原匯入前的進度', () => { if (undoImport()) { toast('已還原', '#6fe87a'); enterBase(); G.ui = null; } else toast('沒辦法還原', '#ff8a8a'); }, { c: '#51466e', size: 19, dis: !hasUndo(), why: '沒有可以還原的進度' }); btn('back', 650, 350, 340, 60, '返回', closeUI, { c: '#c0455a' });
     [...TOUCH ? ['1. 按「下載存檔」,把檔案存到手機裡', '2. 要換手機或電腦,就把檔案傳過去', '3. 在那裡打開遊戲,按「匯入存檔」選那個檔案'] : ['1. 按「下載存檔」,檔案會出現在電腦的「下載」資料夾', '2. 把檔案複製到隨身碟', '3. 到另一台電腦打開遊戲,按「匯入存檔」選那個檔案'], '壞掉或不對的檔案不會蓋掉你目前的進度'].forEach((s, i) => txt(s, 292, 446 + i * 38, fitS(s, 20, 700), i < 3 ? '#fff' : '#6fe87a', 0));
   },
@@ -10190,6 +10195,19 @@ function uiNow(key) { // 在點擊(key:按確定鍵)的事件裡呼叫:選到的
   if (!key && !mouse.click || !G.ui || asleep || G.ui === 'levelup' || ui.t < 0.12 || !key && ui.t < 0.5 && Math.hypot(mouse.x - ui.dx, mouse.y - ui.dy) < 14) return;
   const b = key ? ui.items.find(i => i.id === ui.focus) : uiHit(ui.items); if (!b || !b.now) return; mouse.click = false; for (const k of UIK.ok) delete pressed[k]; ui.focus = b.id; sfx('ok'); b.fn();
 }
+// 複製用的短存檔:原本的存檔最少也有九千多字,傳訊息的軟體一則常常只能放一萬字,後面會被切掉。壓縮過、同一種資料放在一起,全部練滿也放得下
+const zPipe = async (u, T) => new Response(new Blob([u]).stream().pipeThrough(new T('deflate'))).arrayBuffer();
+async function shortSave(s) { // s:packSave 的結果
+  const o = JSON.parse(s), d = JSON.parse(o.data), c = {}, n = d.items.length; for (const it of d.items) for (const k in it) c[k] = 1; for (const k in c) c[k] = d.items.map(it => it[k] === undefined ? null : it[k]); d.items = c;
+  let b = ''; for (const q of new Uint8Array(await zPipe(JSON.stringify([o.ver, n, d]), CompressionStream))) b += String.fromCharCode(q); return 'MBS1:' + btoa(b).replace(/=+$/, '') + '!'; // 最後的 ! 用來看有沒有被切掉
+}
+async function longSave(t) { // 變回一般的存檔文字
+  const m = /MBS(\d+):([\w+/\s]*)(!?)/.exec(t); if (m[1] !== '1') throw new Error('這個存檔來自更新版的遊戲'); if (!m[3]) throw new Error(CUTMSG); if (typeof DecompressionStream !== 'function') throw new Error('這個瀏覽器太舊,請改用檔案');
+  try {
+    const [ver, n, d] = JSON.parse(new TextDecoder().decode(await zPipe(b64u(m[2].replace(/\s+/g, '')), DecompressionStream))), c = d.items; d.items = Array.from({ length: Math.min(n, 999) }, (e, i) => { const it = {}; for (const k in c) if (c[k][i] !== null) it[k] = c[k][i]; return it; });
+    const data = JSON.stringify(d); return JSON.stringify({ app: 'monster-brawl', ver, sum: checksum(data), data });
+  } catch (e) { throw new Error('檔案內容不完整或被改過'); }
+}
 const pickSave = () => TOUCH ? saveBox() : fileEl.click(), giveSave = () => TOUCH ? saveBox(1) : downloadSave();
 function svClose() { if (svBox) { svBox.remove(); svBox = null; clearInput(); scrollTo(0, 0); } }
 function saveSay(s) { if (svBox) svBox.say(s); else toast(s, '#ff6472', 5); }
@@ -10203,8 +10221,8 @@ function saveBox(out) { // out:下載存檔;不然就是匯入
   box.append(el('div', 'font-size:26px;color:#ffe14d', { textContent: out ? '下載存檔' : '匯入存檔' }));
   if (out) {
     const s = packSave(SV), save = el('button', bc('#4caf50', bh), { type: 'button', textContent: '存成檔案', onclick: () => shareSave(s) });
-    const copy = el('button', bc('#3a7bd0', 48), { type: 'button', textContent: '複製存檔文字', onclick: () => { let ok = false; ta.focus(); ta.setSelectionRange(0, s.length); try { ok = document.execCommand('copy'); } catch (e) { } svBox.say(ok ? '複製好了,可以貼到訊息或記事本' : '這裡不能自動複製,請長按上面的字,全選再複製', ok); } });
-    ta.value = s; ta.readOnly = true; box.append(row(save), tip('跳出選單時,選有「檔案」兩個字的那個'), ta, say, row(copy, shut));
+    const copy = el('button', bc('#3a7bd0', 48), { type: 'button', textContent: '複製存檔文字', onclick: () => { let ok = false; ta.focus(); ta.setSelectionRange(0, ta.value.length); try { ok = document.execCommand('copy'); } catch (e) { } svBox.say(ok ? '複製好了,可以貼到訊息或記事本' : '這裡不能自動複製,請長按上面的字,全選再複製', ok); } });
+    ta.value = s; ta.readOnly = true; if (typeof CompressionStream === 'function') shortSave(s).then(t => { ta.value = t; }, () => { }); box.append(row(save), tip('跳出選單時,選有「檔案」兩個字的那個'), ta, say, row(copy, shut));
   } else {
     const f = el('input', 'position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;font-size:60px', { type: 'file', onchange: () => { say.textContent = ''; readSaveFile(f.files[0]); f.value = ''; } }), pick = el('label', bc('#4caf50', bh)); pick.append('選存檔檔案', f);
     const go = el('button', bc('#3a7bd0', 48), { type: 'button', textContent: '用貼上的匯入', onclick: () => { if (ta.value.trim()) readSaveText(ta.value.trim()); else svBox.say('上面還沒有貼東西'); } });
@@ -10680,6 +10698,11 @@ function netPaste() { let s = null; try { s = window.prompt('把隊友傳來的�
 function netFromHash() { if (NET) return; const m = /[#&](?:j=(MB1[\w-]+)|r=(\d{6})(?!\d))/.exec(location.hash || ''); if (!m) return; try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { } pushUI('net'); if (m[1]) netJoin(m[1]); else netFind(m[2]); }
 addEventListener('hashchange', () => { if (!NET && G.scene === 'title') netFromHash(); });
 addEventListener('pagehide', () => { const N = NET; if (N) { netTell({ k: 'bye', p: N.me }); for (const K of N.K) if (K) K.close(); } else if (ROOM) roomClose(); else if (NU.link) NU.link.close(); }); // 關掉網頁:馬上告訴大家
+let wkL = null, wkB = 0; // 連線的時候不要讓手機自己鎖螢幕(等朋友掃 QR 碼時沒有人碰螢幕);切出去的時候瀏覽器會自己放掉,回來再要一次
+function wakeTick() {
+  const on = !document.hidden && !!(NET || G.ui === 'net' && NU.st !== 'menu' && NU.st !== 'fail'); if (on === !!wkL || wkB > performance.now() || !navigator.wakeLock) return;
+  if (!on) { const L = wkL; wkL = null; L.release().catch(() => { }); return; } wkB = performance.now() + 5000; try { navigator.wakeLock.request('screen').then(L => { wkL = L; wkB = 0; L.addEventListener('release', () => { if (wkL === L) wkL = null; }); }, () => { }); } catch (e) { }
+}
 document.addEventListener('visibilitychange', () => { const N = NET; if (N) netTell({ k: 'hid', p: N.me, n: N.hn = (N.hn || 0) + 1, v: document.hidden ? 1 : 0 }); });
 // ---------- 畫面 ----------
 function drawQR(q, x, y, S) { // 每一格都對齊螢幕的點,邊緣才會利
@@ -10913,11 +10936,12 @@ function sleepPage() { // 遊戲在別的視窗打開了:這裡先停,按一下�
   txt('遊戲已經在另一個視窗打開,這裡先停下來,', 640, 274, 22); txt('這樣兩邊的進度才不會互相蓋掉。', 640, 308, 22); btn('wake', 470, 370, 340, 80, '改在這裡玩', wakeWin, { c: '#4caf50', size: 28 }); uiInput();
 }
 function tick(raw) {
+  if (innerWidth !== szW || innerHeight !== szH) resize(); // iPhone 轉方向時,有時候先通知、過一下才換成新的大小
   if (asleep) { ui.t += Math.min(raw, 0.1); G.t0 += Math.min(raw, 0.1); if (AC && AC.state === 'running') AC.suspend(); sleepPage(); for (const k in pressed) delete pressed[k]; mouse.click = mouse.right = mouse.moved = mouse.down = false; mouse.wheel = 0; return; }
   perfTick(raw); if (fxJobs.length) fxTick(raw, G.scene === 'run' && !G.ui); const dt = Math.min(raw, 0.1); G.t0 += dt; ui.t += dt; G.toasts = G.toasts.filter(t => (t.t -= dt) > 0); if (G.banner && !G.ui && (G.banner.t -= dt) <= 0) G.banner = null;
   // 畫面慢的時候戰鬥分成幾小步算,不然 30 格會打得比 60 格少
   hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.0205)); if (NET) netFrame(Math.min(raw, 0.25)); else for (let i = 0; i < n && !cmdOn; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
-  X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); if (NET) netHUD(); else drawHUD(); } if (G.ui) { if (NET) netSolo(drawUI); else drawUI(); } drawToasts(); musicTick();
+  X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); if (NET) netHUD(); else drawHUD(); } if (G.ui) { if (NET) netSolo(drawUI); else drawUI(); } drawToasts(); musicTick(); wakeTick();
   for (const k in pressed) delete pressed[k]; mouse.click = false; mouse.right = false; if (G.ui) { mouse.down = false; if (!NET) for (const p of G.players) p.hold = null; } mouse.moved = false; mouse.wheel = 0;
 }
 addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); onBlur(); if (AC) AC.suspend(); } else if (AC && !asleep) AC.resume(); });
