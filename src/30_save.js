@@ -50,9 +50,10 @@ function cleanSave(o) {
   return s;
 }
 function checksum(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); }
+const CUTMSG = '存檔不完整,後面的字被切掉了';
 function packSave(s) { const data = JSON.stringify(s); return JSON.stringify({ app: 'monster-brawl', ver: SAVE_VER, sum: checksum(data), data }); }
 function unpackSave(text) {
-  let o; try { o = JSON.parse(text); } catch (e) { throw new Error('檔案壞掉了,或不是這個遊戲的存檔'); }
+  let o; try { o = JSON.parse(text); } catch (e) { throw new Error(/^\s*\{"app":"monster-brawl"/.test(text) ? CUTMSG : '檔案壞掉了,或不是這個遊戲的存檔'); }
   if (!o || o.app !== 'monster-brawl' || typeof o.data !== 'string') throw new Error('這不是怪物大亂鬥的存檔');
   if (o.ver > SAVE_VER) throw new Error('這個存檔來自更新版的遊戲');
   if (checksum(o.data) !== o.sum) throw new Error('檔案內容不完整或被改過');
@@ -79,21 +80,24 @@ function loadGame() { // 讀得出來就另外留一份;壞掉的先收起來不
   lastP = s && lastS === t ? packSave(s) : ''; return s;
 }
 const loadSay = () => { if (loadMsg) toast(loadMsg, '#ff8a8a', 9); loadMsg = ''; };
+function saveName() { const d = new Date(), z = n => String(n).padStart(2, '0'); return 'monster-brawl-save-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.json'; }
 function downloadSave() {
-  const d = new Date(), z = n => String(n).padStart(2, '0');
-  const name = 'monster-brawl-save-' +  d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.json';
-  const url = URL.createObjectURL(new Blob([packSave(SV)], { type: 'application/json' })), a = document.createElement('a');
+  const name = saveName(), url = URL.createObjectURL(new Blob([packSave(SV)], { type: 'application/json' })), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-  toast('已下載存檔:' + name, '#6fe87a');
+  if (svBox) svBox.say('已下載存檔:' + name, 1); else toast('已下載存檔:' + name, '#6fe87a');
 }
 const fileEl = document.getElementById('file');
 let importPending = null;
+function readSaveText(t) {
+  const ok = q => { importPending = unpackSave(q); svClose(); openUI('importok'); }, no = e => { sfx('no'); saveSay('匯入失敗:' + e.message + '(目前進度沒有改變)'); };
+  if (/MBS\d+:/.test(t)) { longSave(t).then(ok).catch(no); return; } try { ok(t); } catch (e) { no(e); }
+}
 function readSaveFile(f) {
   if (!f) return;
-  if (f.size > 5e6) { toast('檔案太大,不是存檔', '#ff6472'); return; }
+  if (f.size > 5e6) { saveSay('檔案太大,不是存檔'); return; }
   const r = new FileReader();
-  r.onload = () => { try { importPending = unpackSave(String(r.result)); openUI('importok'); } catch (e) { sfx('no'); toast('匯入失敗:' + e.message + '(目前進度沒有改變)', '#ff6472', 5); } };
-  r.onerror = () => toast('讀不到檔案(目前進度沒有改變)', '#ff6472');
+  r.onload = () => readSaveText(String(r.result));
+  r.onerror = () => saveSay('讀不到檔案(目前進度沒有改變)');
   r.readAsText(f);
 }
 if (/Android/i.test(navigator.userAgent)) fileEl.removeAttribute('accept'); // 舊的 Android 不認得 .json,限制檔案種類的話存檔會變灰、點不下去

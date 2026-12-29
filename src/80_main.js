@@ -29,11 +29,12 @@ function sleepPage() { // 遊戲在別的視窗打開了:這裡先停,按一下�
   txt('遊戲已經在另一個視窗打開,這裡先停下來,', 640, 274, 22); txt('這樣兩邊的進度才不會互相蓋掉。', 640, 308, 22); btn('wake', 470, 370, 340, 80, '改在這裡玩', wakeWin, { c: '#4caf50', size: 28 }); uiInput();
 }
 function tick(raw) {
+  if (innerWidth !== szW || innerHeight !== szH) resize(); // iPhone 轉方向時,有時候先通知、過一下才換成新的大小
   if (asleep) { ui.t += Math.min(raw, 0.1); G.t0 += Math.min(raw, 0.1); if (AC && AC.state === 'running') AC.suspend(); sleepPage(); for (const k in pressed) delete pressed[k]; mouse.click = mouse.right = mouse.moved = mouse.down = false; mouse.wheel = 0; return; }
   perfTick(raw); if (fxJobs.length) fxTick(raw, G.scene === 'run' && !G.ui); const dt = Math.min(raw, 0.1); G.t0 += dt; ui.t += dt; G.toasts = G.toasts.filter(t => (t.t -= dt) > 0); if (G.banner && !G.ui && (G.banner.t -= dt) <= 0) G.banner = null;
   // 畫面慢的時候戰鬥分成幾小步算,不然 30 格會打得比 60 格少
   hotkeys(); const n = Math.max(1, Math.ceil(dt / 0.0205)); if (NET) netFrame(Math.min(raw, 0.25)); else for (let i = 0; i < n && !cmdOn; i++) { update(dt / n); for (const k in pressed) if (i === 0 && n > 1 && !G.ui) delete pressed[k]; }
-  X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); if (NET) netHUD(); else drawHUD(); } if (G.ui) { if (NET) netSolo(drawUI); else drawUI(); } drawToasts(); musicTick();
+  X.imageSmoothingEnabled = true; X.lineJoin = 'round'; X.lineCap = 'round'; X.globalAlpha = 1; if (G.scene !== 'title' && G.map) { renderWorld(); if (NET) netHUD(); else drawHUD(); } if (G.ui) { if (NET) netSolo(drawUI); else drawUI(); } drawToasts(); musicTick(); wakeTick();
   for (const k in pressed) delete pressed[k]; mouse.click = false; mouse.right = false; if (G.ui) { mouse.down = false; if (!NET) for (const p of G.players) p.hold = null; } mouse.moved = false; mouse.wheel = 0;
 }
 addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); onBlur(); if (AC) AC.suspend(); } else if (AC && !asleep) AC.resume(); });

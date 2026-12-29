@@ -36,7 +36,7 @@ function touchEnd(e) {
   e.preventDefault(); initAudio(); const off = e.type === 'touchcancel';
   for (const t of e.changedTouches) {
     const o = TCH.get(t.identifier); if (!o) continue; TCH.delete(t.identifier);
-    if (o.ui) { if (G.ui && !o.drag && !off) { mousePos(t); mouse.moved = true; mouse.click = true; } }
+    if (o.ui) { if (G.ui && !o.drag && !off) { mousePos(t); mouse.moved = true; mouse.click = true; uiNow(); } }
     else if (o.joy) { JOY = null; if (!off) cmdTap(o); }
     else if (o.k) { if ((o.cancel || off) && G.players[0]) { const H = G.players[0].hold; if (NET) NET.can = 1; else if (H && H.ks.includes(o.k)) G.players[0].hold = null; delete pressed[o.k]; } keys[o.k] = false; }
   }
