@@ -111,7 +111,7 @@ const stageOpen = (i, d, s = SV) => (d === 0 || s.clear[d - 1][4]) && (i === 0 |
 // ---------- 每幀更新 ----------
 function update(dt) {
   if (!IRIS && (!G.ui || G.scene !== 'run')) G.t += dt; // 關卡裡開著選單或傳送時,時鐘要停(加成、大招的時間才不會偷偷用掉)
-  if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } if (NET) for (const s of NET.sv) s.time += dt; else SV.time += dt; const rd = dt; if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
+  if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } if (NET) for (const s of NET.sv) s.time += dt; else SV.time += dt; const rd = dt; T60 = NET || (t6a += dt * 60) > 0.999 ? 1 : 0; if (T60) t6a = clamp(t6a - 1, 0, 1); if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
   const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { if (NET) netTurn(p, dt); else updatePlayer(p, dt); if (G.ui) return; } if (NET) netTurn(null, dt); leash(dt); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); trlTick(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
@@ -133,7 +133,7 @@ const zPad = o => 140 + Math.max(o.big || 0, (o.r || 0) * 1.7, 90); // 看得到
 function renderWorld() {
   const c = G.cam, m = G.map, z = c.z * (1 + (c.pz || 0)), sx = c.sh ? rand(-c.sh, c.sh) : 0, sy = c.sh ? rand(-c.sh, c.sh) : 0, main = X, aw = VW / z * ART, ah = VH / z * ART, W = Math.ceil(aw) + 2, H = Math.ceil(ah) + 2;
   if (WC.width < W || WC.height < H) { WC.width = Math.max(W, Math.ceil(VW / 0.78 * ART) + 2); WC.height = Math.max(H, Math.ceil(VH / 0.78 * ART) + 2); }
-  const fx = c.x * ART - aw / 2 - sx * ART, fy = c.y * ART - ah / 2 - sy * ART, ox = Math.floor(fx), oy = Math.floor(fy); WTX = -ox; WTY = -oy; X = WX; WM = true; TXQ.length = 0; FRN++; wbFrame();
+  const fx = c.x * ART - aw / 2 - sx * ART, fy = c.y * ART - ah / 2 - sy * ART, ox = Math.floor(fx), oy = Math.floor(fy); WTX = -ox; WTY = -oy; X = WX; WM = true; TXQ.length = 0; FRN++; wbFrame(); d6a += clamp((G.t - dGt) * 60, 0, 2); dGt = G.t; D60 = d6a > 0.999 && !IRIS && (NET || !G.ui) ? 1 : 0; if (D60) d6a = Math.min(1, d6a - 1); else if (d6a > 1) d6a = 1;
   wPix(); X.imageSmoothingEnabled = false; X.globalAlpha = 1; X.fillStyle = TART[m.th.deco].bg; X.fillRect(0, 0, W, H); wBase();
   const L = c.x - VW / 2 / z - 20, R = c.x + VW / 2 / z + 20, T = c.y - VH / 2 / z - 20, B = c.y + VH / 2 / z + 20, S = CH * TILE, vis = (o, p = 90) => o.x > L - p && o.x < R + p && o.y > T - p && o.y < B + p + 60;
   for (let y = Math.floor(T / S); y <= Math.floor(B / S); y++) for (let x = Math.floor(L / S); x <= Math.floor(R / S); x++) { const q = chunk(m, x, y); wPix(); X.drawImage(q, x * S * ART + WTX, y * S * ART + WTY); wBase(); }
