@@ -5,7 +5,7 @@ const sparkUp = (x, y, r, c) => { ringFx(x, y - 6, r, c, 0.25, 6); fxAdd({ k: 'z
 const lob4 = (x0, y0, x1, y1, T, sp, C, fn, h, sc) => { lob(x0, y0, x1, y1, T, sp, fn, h, sc); G.lobs[G.lobs.length - 1].tc = C; }, VENC = ['#6fcf3a', '#c8f06a', '#ffffff'], COCC = ['#a5683a', '#e0b080', '#ffffff'];
 Object.assign(AI2, {
   dig(e, p, dt, { d, ux, uy, S }) { // 鑽進地下:打不到也撞不到,到腳下再衝出來
-    if (e.under) { if (e.st > 0) { if ((e.st -= dt) <= 0) { e.under = 0; e.cd = rand(3.2, 5); } return [0, 0]; } e.dg -= dt; if (chance(0.5)) part(e.x + rand(-12, 12), e.y, rand(-60, 60), rand(-110, -40), 0.35, 7, pick(SANDC), 0, 300);
+    if (e.under) { if (e.st > 0) { if ((e.st -= dt) <= 0) { e.under = 0; e.cd = rand(3.2, 5); } return [0, 0]; } e.dg -= dt; if (c60(0.5)) part(e.x + rand(-12, 12), e.y, rand(-60, 60), rand(-110, -40), 0.35, 7, pick(SANDC), 0, 300);
       if (d < 34 || e.dg <= 0) { e.st = 0.65; tele({ s: 'circle', x: e.x, y: e.y, r: 58, T: 0.65, d: e.dmg, src: e.def.n, by: e, fn: o => { burst(o.x, o.y - 6, 14, SANDC, 340, 9, 0.5, 0, 500); sfx('crate', o.x); } }); return [0, 0]; } return [ux * S * 2.2, uy * S * 2.2]; }
     if (e.cd <= 0 && d < 460 && d > 80) { e.under = 1; e.dg = 2.4; e.st = 0; burst(e.x, e.y - 6, 10, SANDC, 240, 8, 0.4, 0, 400); return [0, 0]; } return [ux * S, uy * S]; },
   spit(e, p, dt, { d, ux, uy, S }) {
@@ -29,7 +29,7 @@ Object.assign(AI2, {
   storm(e, p, dt, { d, ux, uy, S }) { // 從自己往玩家的方向,一格一格劈過去
     if (e.st > 0) { e.st -= dt; return [0, 0]; } if (e.cd <= 0 && d < 380) { e.cd = rand(3.2, 4.6); e.st = 0.9; const x0 = e.x, y0 = e.y; for (let i = 0; i < 4; i++) { const x = x0 + ux * (70 + i * 92), y = y0 + uy * (70 + i * 92); if (solidPx(x, y)) break; later(i * 0.16, () => { if (!e.dead) tele({ s: 'circle', x, y, r: 46, T: 0.62, d: e.dmg, src: '落雷', by: e, fn: () => { sparkUp(x, y, 46, '#ffe14d'); sfx('zap', x); } }); }); } return [0, 0]; } const w = Math.sin(e.t * 2) * S * 0.5; return d < 150 ? [-ux * S * 0.6, -uy * S * 0.6] : [ux * S - uy * w, uy * S + ux * w]; },
   swoop(e, p, dt, { d, ux, uy, S }) {
-    if (e.st > 0) { if ((e.st -= dt) <= 0) { e.lp = 0.62; sfx('swing', e.x); } return [0, 0]; } if (e.lp > 0) { e.lp -= dt; if (chance(0.5)) part(e.x, e.y - 24, rand(-40, 40), rand(-40, 40), 0.3, 6, pick(['#fff', '#8fc0ff'])); return [e.lx * 580, e.ly * 580]; }
+    if (e.st > 0) { if ((e.st -= dt) <= 0) { e.lp = 0.62; sfx('swing', e.x); } return [0, 0]; } if (e.lp > 0) { e.lp -= dt; if (c60(0.5)) part(e.x, e.y - 24, rand(-40, 40), rand(-40, 40), 0.3, 6, pick(['#fff', '#8fc0ff'])); return [e.lx * 580, e.ly * 580]; }
     if (e.cd <= 0 && d < 340 && d > 120) { e.cd = rand(2.6, 4); e.st = 0.6; e.lx = ux; e.ly = uy; tele({ s: 'line', x: e.x, y: e.y, a: Math.atan2(uy, ux), len: 360, w: 40, T: 0.6, by: e }); return [0, 0]; } const s = e.sd2 || (e.sd2 = chance(0.5) ? 1 : -1), k = d > 270 ? 0.9 : d < 190 ? -0.8 : 0; return [ux * S * k - uy * S * 0.8 * s, uy * S * k + ux * S * 0.8 * s]; },
   gust(e, p, dt, { d, ux, uy, S }) {
     if (e.st > 0) { e.st -= dt; return [0, 0]; } if (e.cd <= 0 && d < 240) { e.cd = rand(3.4, 4.8); e.st = 1.1; const a = Math.atan2(uy, ux); tele({ s: 'cone', x: e.x, y: e.y - 6, a, len: 290, w: 0.5, T: 0.7, d: e.dmg, src: '大風', by: e, fn: o => { sfx('swing', o.x); windAt(o.x, o.y, a, 300, 0.5, 0.4, 460); } }); return [0, 0]; } return d < 150 ? [-ux * S, -uy * S] : [ux * S - uy * S * 0.5, uy * S + ux * S * 0.5]; },

@@ -29,7 +29,7 @@ function startTower(from) {
 }
 function towerGo(f) { // 蓋出第 f 層
   const R = G.run, T = R.tower, bf = f % 10 === 0, bs = twBoss(f), last = R.stage; let s = bs; if (!bf) do s = randi(0, STAGES.length - 1); while (s === last); bagAll(); const sk = skyOf(G.map.th.deco).c; for (const c of G.map.chunks.values()) if (c !== sk && c.width) c.width = c.height = 0;
-  for (const k of ['en', 'shots', 'es', 'lobs', 'zones', 'tele', 'picks', 'props', 'spawns', 'solids']) G[k] = []; G.boss = G.air = null; G.lure = []; grid.clear(); if (f === T.from || f % 10 === 1) needFx(bs);
+  for (const k of ['en', 'shots', 'es', 'lobs', 'zones', 'tele', 'picks', 'props', 'spawns', 'solids']) G[k] = []; G.boss = G.air = null; G.lure = []; G.nums = []; G.parts = []; G.fx = G.fx.filter(q => G.players.includes(q.o)); calmCam(); grid.clear(); if (f === T.from || f % 10 === 1) needFx(bs);
   const th = STAGES[s], m = G.map = newMap(40, 32, th), r = addRoom(m, bf ? 'boss' : 'fight', 20, 16); r.seen = true; r.state = 'wait'; r.wt = 1.5; r.links = []; R.stage = s; T.f = f; T.up = 0; R.cl = 1 + Math.floor(f % 10 / 3); G.room = r; towerLv(R, f);
   if (!T.bag.length) T.bag = shuffle([...Object.keys(GOAL), 'clear', 'survive', 'nest', 'elite']); r.goal0 = T.bag.pop(); shapeRoom(m, r); fillRoom(r, th, 1);
   setMods(R, f < 4 || bf ? [] : f < 40 ? [pick(chance(0.65) ? MODB : MODG)] : [pick(MODB), pick(MODG)]); plSpread(r.cx, r.y + r.ph - 120, 40, 0, 1); G.players.forEach(p => { p.tr.length = 0; p.car = null; p.dashT = 0; p.inv = Math.max(p.inv, 1.6); }); for (const a of G.allies) { a.x = r.cx + rand(-50, 50); a.y = r.y + r.ph - 90; }
@@ -46,9 +46,10 @@ function towerDone(r) { // 打完一層
   banner('第 ' + f + ' 層通過!', '金幣 +' + c + (nw ? '・新紀錄' : ''), '#6fe87a', 1.8); later(0.7, () => { if (G.room !== r) return; T.up = 1; clearAt(r, q => Math.hypot(q.x - r.cx, q.y - r.y - 84) < 80); addProp('stairs', r.cx, r.y + 78); ringFx(r.cx, r.y + 60, 110, '#ffe14d', 0.5, 8); burst(r.cx, r.y + 40, 18, ['#ffe14d', '#fff'], 260, 8, 0.6); sfx('item'); });
 }
 function towerTick(R, r, dt) { if (r.state === 'wait' && (r.wt -= dt) <= 0) r.state = 'new'; }
-const twHint = (R, r) => r.state === 'wait' ? '準備好了嗎?' : '走上樓梯,往第 ' + (R.tower.f + 1) + ' 層';
+const wonHint = () => G.props.some(o => o.k === 'portal') ? '從傳送門離開' : '過關了!'; // 傳送門、樓梯真的出現了才叫人去
+const twHint = (R, r) => r.state !== 'clear' ? '準備好了嗎?' : !R.tower.up ? '過關了!' : '走上樓梯,往第 ' + (R.tower.f + 1) + ' 層';
 function towerHud(R, r, W, H, duo) { // 右上角:現在第幾層、這一層的特別規則
-  const M = R.mods || []; if (TOUCH && !R.tower && MMR) { const w = M.length * 52 + 8, x = MMR[0] - 96 - w; box(x, 14, w, 56, 'rgba(28,20,40,.86)', 10); M.forEach((k, i) => ds(icon(MODS[k].i), x + 30 + i * 52, 42, 0.56)); return; } // 手機右邊有按鈕,只放圖示
+  const M = R.mods || []; if (TOUCH && !R.tower && MMR) { const w = M.length * 52 + 8, x = MMR[0] - 96 - w, y = x < W / 2 + 180 ? 72 : 14; /* 螢幕窄:往下讓開中間的字 */ box(x, y, w, 56, 'rgba(28,20,40,.86)', 10); M.forEach((k, i) => ds(icon(MODS[k].i), x + 30 + i * 52, y + 28, 0.56)); return; } // 手機右邊有按鈕,只放圖示
   const ww = Math.max(R.tower ? 170 : 0, ...M.map(k => measure(MODS[k].n, 21) + 58)), h = (R.tower ? 54 : 0) + M.length * 34 + 8, x = W - 14 - ww; let y = R.tower ? duo ? H - 14 - h : 14 : MMR ? duo ? MMR[1] - h - 8 : MMR[1] + MMR[3] + (TOUCH ? 84 : 72) : 14; if (!M.length && !R.tower) return;
   box(x, y, ww, h, 'rgba(28,20,40,.86)', 10); if (R.tower) { ds(icon('tower'), x + 30, y + 31, 0.62); txt('第 ' + R.tower.f + ' 層', x + 58, y + 31, 25, '#ffe14d', 0); y += 52; } M.forEach((k, i) => { ds(icon(MODS[k].i), x + 26, y + 21 + i * 34, 0.44); txt(MODS[k].n, x + 46, y + 21 + i * 34, 21, MODS[k].g ? '#8aff9a' : '#ffa08a', 0); });
 }

@@ -22,7 +22,7 @@ function drawDrg(b) { // 龍頭往前衝,後面拖著一條火焰身體
 const pageOut = (b, x, y, n, d, hit) => { for (let i = 0; i < n; i++) shoot(b.p, x, y, b.a + Math.PI + (i - (n - 1) / 2) * 1.5 + rand(-0.3, 0.3), 440, { d, sp: 'pagb', r: 12, sc: 0.85, home: 8, life: 0.95, spin: 9, kb: 40, hit: hit ? [hit] : [] }); };
 Object.assign(SHD, {
   golb: { tk(b, dt) { b.d0 = b.d0 || b.d; b.fl = (b.fl || 0) + dt; b.d = b.d0 * (1 + Math.min(0.75, b.fl * 1.7)); }, on(e, b) { const g = b.fl > 0.26; spk5(e.x, e.y - e.h * 0.4, g ? 84 : 52, g ? 'gold' : 'green', g ? 0.22 : 0.15); if (g) { sfx('crit', e.x); burst(e.x, e.y - e.h * 0.4, 8, ['#fff', '#ffe14d', '#7fd08f'], 340, 8, 0.4, 0, 500); } } },
-  golbg: { tk(b, dt) { SHD.golb.tk(b, dt); if (chance(0.5)) part(b.x, b.y, rand(-40, 40), rand(-90, 0), 0.3, 8, pick(['#ffe27a', '#ff9a2e', '#f0481c'])); } },
+  golbg: { tk(b, dt) { SHD.golb.tk(b, dt); if (c60(0.5)) part(b.x, b.y, rand(-40, 40), rand(-90, 0), 0.3, 8, pick(['#ffe27a', '#ff9a2e', '#f0481c'])); } },
   prlb: { on(e, b) { burst(b.x, b.y, 4, ['#6b3a20', '#ecc08a', '#fff0d8'], 200, 7, 0.32, 0, 600); } }, prlbg: { nd: 1 },
   bokb: { dr: flapB, tk: pathTk, on(e, b) { spk5(e.x, e.y - e.h * 0.4, 46, 'pink'); pageOut(b, b.x, b.y, b.pg || 2, b.d * 0.34, e); } }, bokbg: { dr: flapB, tk: pathTk, on(e, b) { spk5(e.x, e.y - e.h * 0.4, 50, 'purple'); pageOut(b, b.x, b.y, b.pg || 2, b.d * 0.34, e); } }, pagb: { on(e, b) { burst(b.x, b.y, 3, ['#fff', '#f4e8d0'], 160, 6, 0.3, 0, 300); } },
   tyrb: { dr: tyreB, tk: pathTk, on: hitX('steel', 46) }, tyrbg: { dr: tyreB, tk: pathTk, on: hitX('fire', 60) },

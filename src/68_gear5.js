@@ -17,7 +17,7 @@ function gearAft(p, W, x, y, d) { const a = Math.atan2(y - p.y + 22, x - p.x), q
 Object.assign(TAIL, { foxfr: ['#e8fbff', '#2a5ae0', '#7ac0ff'], wblad: ['#fff', '#a8f0dc'], ambr: ['#fff6d0', '#ff8a1a', '#ffc85a'] });
 Object.assign(SHD, {
   foxfr: { tk(b, dt) { b.L1 = (b.L1 || 0) + dt; if (b.L1 > 0.17) b.home = 9; }, on: hitX('blue', 52) }, wblad: { on: hitX('mint', 48) }, ambr: { on: hitX('gold', 44) },
-  rapt: { dr(b) { const l = b.vx < 0, h = Math.abs(Math.sin((b.L1 || 1) * 15)) * 9; X.globalAlpha = 0.5; ds(shadowS(), b.x, b.y + 16, 0.7); X.globalAlpha = 1; ds(bspr('rapt'), b.x, b.y - h, (l ? -1 : 1) * b.sc, b.sc, Math.sin((b.L1 || 1) * 15) * 0.1 || 0.001); }, tk(b, dt) { b.L1 = (b.L1 || 0) + dt; if (chance(0.3)) part(b.x - b.vx * 0.04, b.y + 14, -b.vx * 0.1, -40, 0.3, 7, pick(['#d8c8a0', '#fff'])); }, on(e, b) { spk5(e.x, e.y - e.h * 0.4, 54, 'green'); sfx('k_bite', b.x); } },
+  rapt: { dr(b) { const l = b.vx < 0, h = Math.abs(Math.sin((b.L1 || 1) * 15)) * 9; X.globalAlpha = 0.5; ds(shadowS(), b.x, b.y + 16, 0.7); X.globalAlpha = 1; ds(bspr('rapt'), b.x, b.y - h, (l ? -1 : 1) * b.sc, b.sc, Math.sin((b.L1 || 1) * 15) * 0.1 || 0.001); }, tk(b, dt) { b.L1 = (b.L1 || 0) + dt; if (c60(0.3)) part(b.x - b.vx * 0.04, b.y + 14, -b.vx * 0.1, -40, 0.3, 7, pick(['#d8c8a0', '#fff'])); }, on(e, b) { spk5(e.x, e.y - e.h * 0.4, 54, 'green'); sfx('k_bite', b.x); } },
   coinb5: { dr(b) { trailDraw(b.H || [], b.x, b.y, 80, 9, ['#fff6c4', '#f0a424', '#ffd84d']); if (!fxDraw('coinsp', b.x, b.y + 36, G.t * 2.4, 0.95)) pel(b.x, b.y, 14, 14, '#ffd84d', OUT, 1); }, tk: pathTk, on(e, b) { spk5(e.x, e.y - e.h * 0.4, 58, 'gold'); burst(b.x, b.y, 5, ['#ffe14d', '#fff', '#f0a424'], 260, 8, 0.35, 0, 600); } },
 });
 fx01({

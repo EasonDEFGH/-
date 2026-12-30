@@ -4,11 +4,12 @@ const ALTAR = (o, p) => [['atk', '力量', '最大生命 -20%', '攻擊 +30%', (
 function altarDo(o, p, i) { const w = ALTAR(o, p)[i]; w[4](); o.used = 1; o.lab = '祭壇(用過了)'; sfx('ult'); burst(o.x, o.y - 60, 30, ['#b04dff', '#fff', '#ffe14d'], 320, 8, 0.8); toast('願望實現了:' + w[3], '#d9a8ff'); }
 const addPend = (n, p) => { if (!NET) { G.run.pend += n; return; } for (const q of p ? [p] : G.players) q.pd = (q.pd || 0) + n; }; // 存起來的升級:連線時每個人各有自己的
 const canLv = () => { const ok = (NET ? [ME()] : G.players).some(p => p && asP(p, () => skillPool(p).length)); if (!ok) { sfx('no'); toast('技能都練滿了,不用再選了', '#ff8a8a'); } return ok; }; // 花錢多選一次之前:還有東西可以選才收錢
-const pendAny = R => NET ? G.players.some(p => p.pd) : R.pend;
+const pendAny = R => NET ? G.players.some(p => p.pd) : R.pend, PKW = 12;
+const pendWait = R => NET ? G.players.some(p => p.pd && !(p.sel && p.selT > PKW)) : R.pend; // 進房間前等還沒選的人;有人一直不選,最多等 12 秒就開打,他之後還是可以選
 function netPick(R, dt) { // 連線時選技能不會讓遊戲停下來:各選各的,選的時候有保護
   for (const f of R.lvf) f.t += dt; if (R.lvf.length && R.lvf[0].t > 0.62) R.lvf.shift(); if (R.over || R.won || !alive().length) return false;
   const calm = !R.endless && G.room.state !== 'active'; if (!calm) R.pickT = 0; else if (!R.ask && pendAny(R)) { let n = 0; for (const q of G.picks) if (q.k[0] === 'x') { n++; if (q.t > 0.4 && !q.fly) q.fly = nearestPlayer(q.x, q.y); } R.pickT += dt; if (R.pickT > 1.3 && !n || R.pickT > 3) R.ask = 1; }
-  for (const p of G.players) { if (p.pd && (p.wantPick || R.ask) && !p.sel && !p.tf) { p.sel = 1; p.selT = 0; if (p.i === NET.me) NET.wantLv = 1; } p.wantPick = 0; if (p.sel) { p.selT += dt; if (!p.pd) p.sel = 0; else if (p.selT < 12 && !p.down) p.inv = Math.max(p.inv, 0.2); } } if (R.ask) R.ask = R.pickT = 0; return false;
+  for (const p of G.players) { if (p.pd && (p.wantPick || R.ask) && !p.sel && !p.tf) { p.sel = 1; p.selT = 0; if (p.i === NET.me) NET.wantLv = 1; } p.wantPick = 0; if (p.sel) { p.selT += dt; if (!p.pd) p.sel = 0; else if (p.selT < PKW && !p.down) p.inv = Math.max(p.inv, 0.2); } } if (R.ask) R.ask = R.pickT = 0; return false;
 }
 function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   const p = PLN(i), R = G.run, N = NET, mine = i === N.me;

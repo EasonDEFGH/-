@@ -80,7 +80,7 @@ function startRevive(p, f, quick) { p.down = false; p.rev = 0; p.rz = quick ? RZ
 function reviveAnim(p, dt) {
   const u0 = RZ - p.rz; p.rz -= dt; const u = RZ - p.rz; p.inv = 1;
   if (!p.rzQ && u0 < 0.45 && u >= 0.45) { sfx('heal'); burst(p.x, p.y - 16, 14, ['#bfe8ff', '#fff'], 160, 8, 0.7); }
-  if (u > 0.45 && u < RZBOOM && chance(0.8)) { const a = rand(0, TAU), r = rand(70, 120); part(p.x + Math.cos(a) * r, p.y - 24 + Math.sin(a) * r * 0.8, -Math.cos(a) * r * 2.2, -Math.sin(a) * r * 1.8, 0.42, rand(4, 8), pick(['#ffe27a', '#fff', '#6fe87a'])); }
+  if (u > 0.45 && u < RZBOOM && c60(0.8)) { const a = rand(0, TAU), r = rand(70, 120); part(p.x + Math.cos(a) * r, p.y - 24 + Math.sin(a) * r * 0.8, -Math.cos(a) * r * 2.2, -Math.sin(a) * r * 1.8, 0.42, rand(4, 8), pick(['#ffe27a', '#fff', '#6fe87a'])); }
   if (u0 < RZUP && u >= RZUP) sfx('ult');
   if (u >= RZBOOM && !p.rzB) { p.rzB = 1; p.hp = p.s.hp * p.rzF; if (!p.rzQ) treeRev(p); p.wg = 1.6; pfx('rise', p.x, p.y); sfx('win'); ringFx(p.x, p.y, 280, '#6fe87a', 0.6, 14); ringFx(p.x, p.y, 190, '#ffe27a', 0.45, 8); burst(p.x, p.y - 30, 26, ['#ffe27a', '#fff', '#6fe87a'], 340, 8, 0.8); if (p.rzQ) pfx('hearts', p.x, p.y + 10); num(p.x, p.y - 96, p.rzQ ? '救回來了!' : '復活!', '#6fe87a', 1); eachNear(p.x, p.y, 260, e => { hitEnemy(e, p.s.atk * (p.rzQ ? 1.5 : 3), p, { a: angTo(p, e), kb: 520, np: 1 }); }); if (!p.rzQ) banner('復活!', G.run && G.run.lives > 0 ? '還可以再復活 ' + G.run.lives + ' 次' : '這一關的復活機會用掉了,小心!', '#6fe87a'); }
   if (p.rz <= 0) { p.rz = 0; p.inv = p.rzQ ? 2.5 : 3; }

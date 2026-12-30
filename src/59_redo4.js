@@ -5,7 +5,7 @@ function hackUlt(p, A) {
   const x = p.x, y = p.y, L = foes(x, y, 620, 80), C = []; G.es.length = 0; pfx('glitch', x, y - 30, 1.6); G.flash = 0.2; sfx('zap'); ringFx(x, y, 620, '#3df090', 0.5, 8);
   const z = zone({ x, y, r: 620, T: CGT + 0.1, k: 'cage', p, big: 760, C, up(z) { // 籠子落地、快炸開時往裡吸
     for (const c of C) { const e = c.e, t = z.t - c.d; if (e.dead || t < 0.24) continue; if (!c.l) { c.l = 1; if (!z.s) { z.s = 1; shake(7); sfx('door'); sfx('forge'); } burst(e.x, e.y, Q === FXL[0] ? 2 : 6, CGC, 200, 6, 0.3); }
-      if (CGT - z.t < 0.55 && chance(Q === FXL[0] ? 0.1 : 0.3)) { const a = rand(0, TAU), r = c.w * 2.2; part(e.x + Math.cos(a) * r, e.y - e.h * 0.4 + Math.sin(a) * r, -Math.cos(a) * r * 4, -Math.sin(a) * r * 4, 0.22, 7, pick(['#fff', '#ff8aa0', '#3df090'])); } }
+      if (CGT - z.t < 0.55 && c60(Q === FXL[0] ? 0.1 : 0.3)) { const a = rand(0, TAU), r = c.w * 2.2; part(e.x + Math.cos(a) * r, e.y - e.h * 0.4 + Math.sin(a) * r, -Math.cos(a) * r * 4, -Math.sin(a) * r * 4, 0.22, 7, pick(['#fff', '#ff8aa0', '#3df090'])); } }
   }, dr(z) { drawCages(z, 0); } });
   L.forEach(e => { if (e.boss) { e.slowT = Math.max(e.slowT || 0, 4); fxAdd({ k: 'virus', e, T: CGT }); return; } e.stunT = Math.max(e.stunT || 0, CGT + 0.7); e.cg = z; C.push({ e, d: 0.06 + Math.hypot(e.x - x, e.y - y) / 620 * 0.3, w: Math.min(74, e.r + 16), h: e.h + 16, s: rand(0, 9), l: 0 }); });
   fxAdd({ k: 'cagef', z, x, y, T: CGT + 0.1 });
