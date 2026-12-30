@@ -44,7 +44,11 @@ function fxAdd(o) {
 const ringFx = (x, y, r, c, T = 0.35, w = 8) => fxAdd({ k: 'ring', x, y, r, c, T, w });
 const shake = v => { if ((NET ? NET.lo : OPT).shake) G.cam.sh = Math.min(18, Math.max(G.cam.sh, v)); };
 const NUMX = [0, 26, -26, 13, -13, 39, -39], NUMY = [0, -7, -7, -19, -19, -14, -14]; // 同一個地方連續跳數字:往兩旁和上面錯開,不會疊成一團
-function num(x, y, s, c, big) { const L = G.nums; if (L.length >= Q.nums) L.splice(Math.max(0, L.findIndex(n => n.v)), 1); let n = 0; for (let i = L.length - 1, e = Math.max(0, i - 14); i >= e; i--) { const o = L[i]; if (o.t > 0.38 && Math.abs(o.ox - x) < 30 && Math.abs(o.oy - y) < 24) { n = o.n + 1; break; } } const i = n % 7; L.push({ x: x + NUMX[i] + rand(-3, 3), y: y + NUMY[i], ox: x, oy: y, n, s: String(s), c, t: 0.7, big: big || 0 }); }
+const WORDN = /[^\d.+\-萬億]/, numHW = (s, big) => s.length * (big ? 12.5 : 9), numHH = (w, big) => w ? big ? 13 : 9 : big ? 19 : 12;
+function numUp(L, x, y, s, big, w) { // 字比數字寬,往旁邊錯開還是會疊到:把同一個地方先出現的字往上推
+  let v = y, g = numHH(w, big); const h = numHW(s, big), A = L.slice(-14).filter(o => Math.abs(o.x - x) < h + numHW(o.s, o.big)).sort((a, b) => b.y - a.y); for (const o of A) { if (!w && !o.w) continue; const k = numHH(o.w, o.big); if (o.y > v - g - k && o.y < v + g + k) { v = o.y = v - g - k; g = k; w = 1; } }
+}
+function num(x, y, s, c, big) { const L = G.nums; if (L.length >= Q.nums) L.splice(Math.max(0, L.findIndex(n => n.v)), 1); let n = 0; for (let i = L.length - 1, e = Math.max(0, i - 14); i >= e; i--) { const o = L[i]; if (o.t > 0.38 && !o.w && Math.abs(o.ox - x) < 30 && Math.abs(o.oy - y) < 24) { n = o.n + 1; break; } } s = String(s); const w = WORDN.test(s) ? 1 : 0; if (w) n = 0; const i = n % 7, X1 = x + NUMX[i] + rand(-3, 3), Y1 = y + NUMY[i]; numUp(L, X1, Y1, s, big, w); L.push({ x: X1, y: Y1, ox: x, oy: y, n, s, c, t: 0.7, big: big || 0, w }); }
 const tagN = (x, y, s, c) => { let k = 0; for (const n of G.nums) if (n.s === s) k++; if (k < 2) num(x, y, s, c, 0); }; // 「斬殺」「暈!」這種字同時最多兩個
 function dnum(e, d, c, cr) { // 傷害數字:同一隻怪短時間內連續被打,加在同一個數字上
   const n = e.nm; if (n && n.t > 0.42 && G.t - n.t0 < 0.9 && G.nums.includes(n)) { n.v += d; n.s = fmt(n.v); n.t = Math.max(n.t, 0.62); if (cr) n.c = c; return; }
