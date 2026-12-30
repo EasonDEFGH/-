@@ -46,9 +46,10 @@ function towerDone(r) { // 打完一層
   banner('第 ' + f + ' 層通過!', '金幣 +' + c + (nw ? '・新紀錄' : ''), '#6fe87a', 1.8); later(0.7, () => { if (G.room !== r) return; T.up = 1; clearAt(r, q => Math.hypot(q.x - r.cx, q.y - r.y - 84) < 80); addProp('stairs', r.cx, r.y + 78); ringFx(r.cx, r.y + 60, 110, '#ffe14d', 0.5, 8); burst(r.cx, r.y + 40, 18, ['#ffe14d', '#fff'], 260, 8, 0.6); sfx('item'); });
 }
 function towerTick(R, r, dt) { if (r.state === 'wait' && (r.wt -= dt) <= 0) r.state = 'new'; }
-const twHint = (R, r) => r.state !== 'clear' ? '準備好了嗎?' : '走上樓梯,往第 ' + (R.tower.f + 1) + ' 層';
+const wonHint = () => G.props.some(o => o.k === 'portal') ? '從傳送門離開' : '過關了!'; // 傳送門、樓梯真的出現了才叫人去
+const twHint = (R, r) => r.state !== 'clear' ? '準備好了嗎?' : !R.tower.up ? '過關了!' : '走上樓梯,往第 ' + (R.tower.f + 1) + ' 層';
 function towerHud(R, r, W, H, duo) { // 右上角:現在第幾層、這一層的特別規則
-  const M = R.mods || []; if (TOUCH && !R.tower && MMR) { const w = M.length * 52 + 8, x = MMR[0] - 96 - w; box(x, 14, w, 56, 'rgba(28,20,40,.86)', 10); M.forEach((k, i) => ds(icon(MODS[k].i), x + 30 + i * 52, 42, 0.56)); return; } // 手機右邊有按鈕,只放圖示
+  const M = R.mods || []; if (TOUCH && !R.tower && MMR) { const w = M.length * 52 + 8, x = MMR[0] - 96 - w, y = x < W / 2 + 180 ? 72 : 14; /* 螢幕窄:往下讓開中間的字 */ box(x, y, w, 56, 'rgba(28,20,40,.86)', 10); M.forEach((k, i) => ds(icon(MODS[k].i), x + 30 + i * 52, y + 28, 0.56)); return; } // 手機右邊有按鈕,只放圖示
   const ww = Math.max(R.tower ? 170 : 0, ...M.map(k => measure(MODS[k].n, 21) + 58)), h = (R.tower ? 54 : 0) + M.length * 34 + 8, x = W - 14 - ww; let y = R.tower ? duo ? H - 14 - h : 14 : MMR ? duo ? MMR[1] - h - 8 : MMR[1] + MMR[3] + (TOUCH ? 84 : 72) : 14; if (!M.length && !R.tower) return;
   box(x, y, ww, h, 'rgba(28,20,40,.86)', 10); if (R.tower) { ds(icon('tower'), x + 30, y + 31, 0.62); txt('第 ' + R.tower.f + ' 層', x + 58, y + 31, 25, '#ffe14d', 0); y += 52; } M.forEach((k, i) => { ds(icon(MODS[k].i), x + 26, y + 21 + i * 34, 0.44); txt(MODS[k].n, x + 46, y + 21 + i * 34, 21, MODS[k].g ? '#8aff9a' : '#ffa08a', 0); });
 }
