@@ -4,8 +4,8 @@ let SV = null, saveOK = true;
 function newSave() {
   const s = {
     ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, tw: 0, trl: 0, day: 0, dayN: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
-    p: ['batter', 'archer'], coop: false, seen: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
-    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0 },
+    p: ['batter', 'archer'], coop: false, seen: {}, rls: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
+    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0 },
   };
   for (const h of HEROK) { s.lv[h] = { l: 1, x: 0 }; s.own[h] = HEROES[h].cost ? 0 : 1; s.eq[h] = bareGear(); }
   starter(s, s.p[0]); return s;
@@ -31,7 +31,7 @@ function cleanSave(o) {
   }
   for (const it of s.items) growTrait(it); // 舊存檔裡已經強化過的裝備補上被動
   if (Array.isArray(o.shop) && o.shop.length === 8 && o.shop.every(g => g && typeof g.b === 'string' && has(BASE, g.b))) s.shop = o.shop.map(g => { const it = one(g, 0); it.p = 0; it.q = []; it.k = 0; if (g.sold) it.sold = 1; return it; }); // 商店的商品也要記住,不然關掉重開就整批換掉
-  s.nid = Math.max(1, ...[...ids].map(i => i + 1));
+  s.nid = Math.max(1, ...[...ids].map(i => i + 1)); for (const k of RELK) if (obj(o.rls)[k]) s.rls[k] = 1;
   for (const h of HEROK) {
     const L = obj(obj(o.lv)[h]); s.lv[h] = { l: int(L.l, 1, 60, 1), x: int(L.x, 0, 1e7, 0) }; s.own[h] = HEROES[h].cost ? (obj(o.own)[h] ? 1 : 0) : 1; s.eq[h] = bareGear();
     if (s.own[h]) for (const [sl] of SLOTS) { const id = obj(obj(o.eq)[h])[sl], it = s.items.find(i => i.id === id); if (sl === 'weapon' && id === -1) s.eq[h][sl] = -1; else if (it && BASE[it.b].slot === sl) s.eq[h][sl] = id; else if (o.kit && id == null) delete s.eq[h][sl]; } // 沒有 kit 的是舊存檔:空的格子等上場時補

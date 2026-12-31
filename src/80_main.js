@@ -4,14 +4,15 @@ function fullscreen() { // 舊的平板要用 webkit 開頭的名字;有些手�
   try { if (D.fullscreenElement || D.webkitFullscreenElement) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const p = (E.requestFullscreen || E.webkitRequestFullscreen).call(E); if (p && p.catch) p.catch(no); } } catch (e) { no(); }
 }
 function toTitle() { clearWorld(); G.run = null; G.scene = 'title'; G.map = null; openUI('title'); music('base'); }
-function onBlur() { if (G.scene !== 'title') saveGame(); if (G.scene === 'run' && !G.ui && !(G.run && G.run.over)) openUI('pause'); }
+function onBlur() { if (G.scene !== 'title') saveGame(); if (busy_() && !G.ui) openUI('pause'); }
+const busy_ = () => G.scene === 'run' ? G.run && !G.run.over : G.play && G.play.st !== 3; // 正在打關卡或玩小遊戲(還沒結束)
 // 手機的「返回」(從螢幕旁邊滑一下)很容易不小心碰到:打關卡時先變成暫停,再按一次才會離開
-let bkOn = 0; const backGuard = () => { if (bkOn || G.scene !== 'run' || G.ui || !G.run || G.run.over) return; try { history.pushState({ mb: 1 }, ''); bkOn = 1; } catch (e) { } };
-cv.addEventListener('touchend', backGuard); addEventListener('mousedown', backGuard); addEventListener('popstate', () => { if (!bkOn) return; bkOn = 0; if (G.scene !== 'run' || !G.run || G.run.over) return; onBlur(); toast('再按一次「返回」就會離開遊戲', '#ffe14d', 4); });
+let bkOn = 0; const backGuard = () => { if (bkOn || G.ui || !busy_()) return; try { history.pushState({ mb: 1 }, ''); bkOn = 1; } catch (e) { } };
+cv.addEventListener('touchend', backGuard); addEventListener('mousedown', backGuard); addEventListener('popstate', () => { if (!bkOn) return; bkOn = 0; if (!busy_()) return; onBlur(); toast('再按一次「返回」就會離開遊戲', '#ffe14d', 4); });
 G.t0 = 0; let lastT = 0;
 function hotkeys() {
   if (pressed.KeyM) { OPT.mute = !OPT.mute; saveOpt(); toast(OPT.mute ? '已靜音(按 M 打開)' : '聲音已打開'); } if (pressed.KeyF) fullscreen();
-  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 && !NET ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB) openUI('bag', { p: ui.hero });
+  if (G.ui || (G.run && G.run.over)) return; if (pressed.KeyR) { OPT.atk = manAtk() ? 'auto' : 'manual'; saveOpt(); toast(manAtk() ? '普通攻擊:手動(按住 ' + (G.players.length > 1 && !NET ? '1P「G」、2P「,」' : '「J」或滑鼠左鍵') + ')' : '普通攻擊:自動', '#ffe14d'); } if (pressed.KeyT) { OPT.skill = manSkill() ? 'auto' : 'manual'; saveOpt(); toast(manSkill() ? '技能:自己按' : '技能:自動放', '#ffe14d'); } if (pressed.Escape || pressed.KeyP) { openUI('pause'); return; } mapKey(); if (G.ui) return; if (pressed.KeyB && !G.play) openUI('bag', { p: ui.hero });
 }
 function frame(ts) {
   requestAnimationFrame(frame); if (lock30() && ts - lastT > 0 && ts - lastT < 26) return; const raw = clamp((ts - lastT) / 1000 || 0, 0, 1); lastT = ts;

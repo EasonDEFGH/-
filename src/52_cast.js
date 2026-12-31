@@ -18,11 +18,11 @@ const skillD = (k, l, p) => { const S = skV(k, p); return S.act && manSkill() ? 
 const gainD = (k, l, n, p) => { const S = skV(k, p), D = S.own ? 0 : skillD(k, l, p); return S.own ? S.d(l, n) : S.act && l > n && D === skillD(k, l - n, p) ? D + '。效果更強' : S.act || S.d.length || n < 2 ? D : S.d().replace(/([+-]|(?:多射|穿過|多彈|另加|回復) )(\d+(?:\.\d+)?)/g, (m, a, v) => a + +(v * n).toFixed(1)); };
 const castSkill = (p, k) => inSnd('s_' + k, () => castSkill1(p, k));
 function castSkill1(p, k) {
-  const C = CAST[k], l = p.sk[k], S = l > 5; if (p.scd[k] > 0) { sfx('no'); return false; }
+  const C = CAST[k], l = p.sk[k], S = l > 5; if (p.scd[k] > 0 || onlyNo(p, k)) { sfx('no'); return false; }
   if (C.near && !p.aimS[k] && !nearestEnemy(p.x, p.y - 22, C.near)) { sfx('no'); num(p.x, p.y - 92, '附近沒有敵人', '#cfc6e6', 0); return false; }
-  onCast(p); p.scd[k] = castCd(p, k); if (p.s.sp.has('reset') && chance(0.25)) { p.scd[k] = 0.25; ringFx(p.x, p.y, 60, '#ffb53d', 0.3, 8); } p.swT = p.swD = 0.2; sfx('cast'); if (Q.glow) ringFx(p.x, p.y - 8, 46, '#ffe14d', 0.25, 5);
-  const again = pas(p, 'skx') && chance(pas(p, 'skx') * 0.1); if (again) ringFx(p.x, p.y, 60, '#ff8ad5', 0.3, 8); if (C.T) { p.on[k] = C.T; p.tm[k] = 0; if (k === 'trail') for (let i = 0; i < 6; i++) { const a = i * TAU / 6; zone({ x: p.x + Math.cos(a) * 56, y: p.y + Math.sin(a) * 44, r: (S ? 40 : 27) * areaMul(p), T: 3, k: 'fire', d: p.s.atk * (1 + l * 0.4) * C.m * (1 + p.s.skd / 100), p }); } }
-  else if (C.n) { p.vol[k] = C.n[S ? 1 : 0] * (again ? 2 : 1); p.tm[k] = 0; }
+  onCast(p); p.scd[k] = castCd(p, k) * (p.only ? 0.4 : 1); if (p.s.sp.has('reset') && chance(0.25)) { p.scd[k] = 0.25; ringFx(p.x, p.y, 60, '#ffb53d', 0.3, 8); } p.swT = p.swD = 0.2; sfx('cast'); if (Q.glow) ringFx(p.x, p.y - 8, 46, '#ffe14d', 0.25, 5);
+  if (p.rl.dice && chance(0.19)) { p.scd[k] = Math.min(p.scd[k], 0.25); rlDice(p); } const again = pas(p, 'skx') && chance(pas(p, 'skx') * 0.1); if (again) ringFx(p.x, p.y, 60, '#ff8ad5', 0.3, 8); if (C.T) { p.on[k] = C.T; p.tm[k] = 0; if (k === 'trail') for (let i = 0; i < 6; i++) { const a = i * TAU / 6; zone({ x: p.x + Math.cos(a) * 56, y: p.y + Math.sin(a) * 44, r: (S ? 40 : 27) * areaMul(p), T: 3, k: 'fire', d: p.s.atk * (1 + l * 0.4) * C.m * (1 + p.s.skd / 100), p }); } }
+  else if (C.n) { p.vol[k] = C.n[S ? 1 : 0] * (again ? 2 : 1) * (p.rl.glass ? 2 : 1); p.tm[k] = 0; }
   else { p.shield = Math.max(p.shield, S ? 3 : l > 2 ? 2 : 1); sfx('ice'); ringFx(p.x, p.y - 20, 130 * areaMul(p), '#6fd6ff', 0.35, 9); eachNear(p.x, p.y - 14, 130 * areaMul(p), e => { hitEnemy(e, p.s.atk * (1 + l * 0.4) * (1 + p.s.skd / 100), p, { np: 1, a: angTo(p, e), kb: 420 }); }); }
   return true;
 }
@@ -55,7 +55,7 @@ function shapeOf(p, k) {
   const am = areaMul(p), l = p.sk[k] || 0, S = l > 5, fan = (n, g) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * g), n = Math.ceil(l / 2) + (S ? 2 : 0);
   if (k === 'ult') return { batter: { R: 500, s: 240 * am }, archer: { R: 560, s: 200 * am }, hooper: { R: 440, s: 230 * am }, ninja: { c: 340 * am }, mage: { R: 640 }, chef: { R: 440, s: 210 * am }, engineer: { R: 560 }, nurse: { c: 315 * am },
     priest: { c: 620 }, lumber: { c: 460 }, boxer: { c: 320 }, samurai: { c: 560 }, knight: { R: 420, s: 245 * am }, pirate: { c: 560 }, scientist: { c: 150 + 150 * am }, fisher: { c: 480 }, farmer: { c: 440 }, magician: { c: 540 }, rocker: { c: 240 + 190 * am }, bee: { c: 420 }, astronaut: { c: 340 + 60 * am }, delivery: { c: 350 }, miner: { c: 560 } }[p.h] || ulS(ULTC[p.h], am) || { c: 300 };
-  const s2 = SHAPE2(k, l, S, am) || SHAPE3(k, l, S, am) || SHAPE4(k, l, S, am) || SHAPE5(k, l, S, am) || SHAPE6(k, l, S, am); if (s2) return s2;
+  const s2 = SHAPE2(k, l, S, am) || SHAPE3(k, l, S, am) || SHAPE4(k, l, S, am) || SHAPE5(k, l, S, am) || SHAPE6(k, l, S, am) || SHAPEF(k, am); if (s2) return s2;
   return { orbit: { c: 108 * am }, zap: { R: 460, s: 90 * am }, bomb: { R: 400, s: (S ? 150 : 95) * am }, peel: { c: 104 }, star: { R: 420 }, trail: { c: 56 + (S ? 40 : 27) * am }, frost: { c: (120 + l * 16) * am }, cloud: { c: (80 + l * 14) * am }, boom: { R: 235, w: 36, as: S ? fan(n, TAU / n) : fan(n, 0.4) },
     drone: { R: 420 }, meteor: { R: 460, s: 110 * am }, beam: { R: 600, w: (18 + l * 3) * am, as: S ? [0, TAU / 4, TAU / 2, TAU * 0.75] : l > 2 ? [0, TAU / 2] : [0] }, shield: { c: 130 * am }, bowl: { R: 520, w: 44 * am, as: fan(n, 0.35) } }[k];
 }

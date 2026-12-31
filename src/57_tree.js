@@ -99,9 +99,9 @@ function treeBuffs(p) {
 const treeSlow = () => G.players.some(p => tbOn(p, 'slow')) ? 0.5 : 1;
 const castTree = (p, k, P) => inSnd('t_' + k, () => castTree1(p, k, P));
 function castTree1(p, k, P) {
-  const C = TACT[k], l = treeLv(k); if (!l || p.down) return false; if (p.tcd[k] > 0) { sfx('no'); return false; } const no = C.no && C.no(p); if (no) { sfx('no'); num(p.x, p.y - 92, no, '#cfc6e6', 0); return false; } if (C.need && !P && !nearestEnemy(p.x, p.y - 22, C.need)) { sfx('no'); num(p.x, p.y - 92, '附近沒有敵人', '#cfc6e6', 0); return false; }
+  const C = TACT[k], l = treeLv(k); if (!l || p.down) return false; if (p.tcd[k] > 0 || p.only) { sfx('no'); return false; } const no = C.no && C.no(p); if (no) { sfx('no'); num(p.x, p.y - 92, no, '#cfc6e6', 0); return false; } if (C.need && !P && !nearestEnemy(p.x, p.y - 22, C.need)) { sfx('no'); num(p.x, p.y - 92, '附近沒有敵人', '#cfc6e6', 0); return false; }
   p.tcd[k] = treeCd(p, k); const T = C.T ? C.T(l) * treeDur(k) : 0; if (T) for (const q of C.all ? G.players : [p]) if (q === p || !q.down && !q.rz && dist(p, q) < C.all) q.tb[k] = q.tt[k] = T; // all:旁邊的隊友也有
-  p.swT = p.swD = 0.2; onCast(p); const am = treeAm(p); treePre(p, k); C.go(p, l, treeA(p), am, P); treeCast(p, k, () => C.go(p, l, treeA(p), am, P), T); return true;
+  p.swT = p.swD = 0.2; onCast(p); const am = treeAm(p); treePre(p, k); C.go(p, l, treeA(p), am, P); treeCast(p, k, () => C.go(p, l, treeA(p), am, P), T); if (p.rl.glass && !T) later(0.4, () => { if (!p.down) C.go(p, l, treeA(p), am, P); }); return true;
 }
 const treeDur = k => (1 + treeLv('tdur') * 0.06) * (TNODE[k].b === 'def' ? 1 + treeLv('tdurd') * 0.08 : 1); // 持續時間的加成
 // 每一幀:冷卻、持續效果、自動施放

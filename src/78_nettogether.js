@@ -20,7 +20,7 @@ const netFar = () => [...G.lobs].filter(l => l.mq);
 function netMove(p, dt) {
   for (const k of ['hf', 'hfT', 'hfCd', 'thCd', 'mealCd', 'joinCd', 'rvT']) if (p[k] > 0) p[k] -= dt; if (p.emo && (p.emo.t -= dt) <= 0) p.emo = null; for (const l of G.lobs) if (l.mq === p) { l.x1 = p.x; l.y1 = p.y; }
   if (p.kx || p.ky) { moveEnt(p, p.kx * dt, p.ky * dt, p.r); const f = Math.exp(-5.5 * dt); p.kx *= f; p.ky *= f; if (Math.abs(p.kx) + Math.abs(p.ky) < 24) p.kx = p.ky = 0; }
-  const S = NET.sumo, fight = S && S.st === 2 && S.P.includes(p.i); p.mt = ''; p.mq = null; if (p.down || p.rz > 0) return; const b = p.dashT > 0 && p.bmp !== p.dashId && calmNow() && other(p, o => !o.down && !(o.air > 0) && !isBig(o) && dist(p, o) < 42 && (!S || S.st !== 2 || fight && S.P.includes(o.i)));
+  const S = NET.sumo, fight = S && S.st === 2 && S.P.includes(p.i); p.mt = ''; p.mq = null; if (p.down || p.rz > 0 || G.play) return; const b = p.dashT > 0 && p.bmp !== p.dashId && calmNow() && other(p, o => !o.down && !(o.air > 0) && !isBig(o) && dist(p, o) < 42 && (!S || S.st !== 2 || fight && S.P.includes(o.i)));
   if (fight && p.dashCd > 0.6) p.dashCd = 0.6;
   if (b) { const q = b; p.bmp = p.dashId; const v = fight ? 700 : 420, a = fight && dist(p, q) > 4 ? angTo(p, q) : Math.atan2(p.dy, p.dx); q.kx = Math.cos(a) * v; q.ky = Math.sin(a) * v; p.dashT = Math.min(p.dashT, 0.03); q.dashT = 0; ringFx((p.x + q.x) / 2, (p.y + q.y) / 2 - 24, 60, '#fff', 0.25, 5); burst((p.x + q.x) / 2, (p.y + q.y) / 2 - 24, 8, ['#fff', '#ffe14d'], 260, 7, 0.35); sfx('bounce'); } // 衝刺撞隊友:把他推開
   let q = other(p, o => o.down && dist(p, o) < (isBig(p) ? 130 : 70)); if (q) p.mt = 'save';
@@ -101,7 +101,7 @@ function mateBar(q, x, y, w, h) { // 頭像、血、大招
   hudC('mate' + q.i, [sprId(face), Math.round(hp * 86), q.down, ur, G.run ? Math.round(q.ult / ultMax(q) * 43) : 0, isBig(q), q.down && bk, y, w].join(), x - 4, y - 4, w + 8, h + 8, () => { box(x, y, w, h, 'rgba(36,28,52,.88)', 12); X.lineWidth = 3; X.strokeStyle = c; rr(X, x + 5, y + 5, f, f, 8, q.down ? '#6a2438' : '#51466e'); X.save(); X.beginPath(); X.rect(x + 7, y + 7, f - 4, f - 4); X.clip(); ds(face, x + 5 + f / 2, y + h + (big ? 6 : 4), big ? 0.72 : 0.54); X.restore(); if (q.down) { gauge(gx, y + 7, gw, h - 14, 0, '#ff3a4a'); txt(big ? '倒地了!快去救' : '倒地!快去救', gx + gw / 2, y + h / 2 + 1, big ? 20 : 18, bk ? '#ff6472' : '#fff'); } else { gauge(gx, y + 7, gw, G.run ? t : h - 14, hp, hp < 0.3 ? '#ff3a4a' : '#ff5a62'); if (G.run) gauge(gx, y + 7 + t + 3, gw, h - 17 - t, 1 - clamp(q.ult / ultMax(q), 0, 1), ur ? '#e0a020' : '#7a48c8'); } });
   if (q.emo) { const k = Math.min(1, (q.emo.T - q.emo.t) * 7, q.emo.t * 6); ds(icon('e_' + q.emo.k), x + 5 + f / 2, y + h / 2, (big ? 0.8 : 0.6) * k); }
 }
-function mateHUD() {
+function mateHUD() { if (G.play) return;
   const N = NET, me = ME(); if (!me || G.players.length < 2) return; const L = mates(me), n = L.length, HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS, bk = Math.sin(G.t0 * 9) > 0, [x, y, w] = mateBox(H, 0, n), h = n < 2 ? 56 : 44; L.forEach((q, k) => { const b = mateBox(H, k, n); mateBar(q, ...b); });
   if (!G.ui) { const A = []; for (const q of L) mateArrow(q, W, H, NPC[q.i], A); for (const z of G.zones) if (z.k === 'flag' && z.by !== me) edgeArrow(z, NPC[z.by.i], W, H); }
   const by0 = G.banner ? H * 0.27 + 94 : 0; /* 有大字的時候往下讓 */ if (me.down && !G.ui) { txt('你倒下了!隊友可以救你', W / 2, by0 || H * 0.3, 34, '#ff6472'); if (me.rev > 0) gauge(W / 2 - 130, (by0 || H * 0.3) + 30, 260, 24, me.rev, '#6fe87a'); }
