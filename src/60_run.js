@@ -1,6 +1,6 @@
 // ---------- 關卡流程 ----------
 const calmCam = () => { G.dr = null; G.hs = G.hsc = 0; G.cam.sh = G.cam.pz = 0; TRL = []; }; // 換場:上一場的大招變暗、震動、腳步特效不要帶過來
-function clearWorld() { calmCam(); IRIS = DIM = G.banner = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = G.fsT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
+function clearWorld() { calmCam(); G.play = null; IRIS = DIM = G.banner = null; G.calmT = 0; for (const k of ['players', 'allies', 'en', 'shots', 'es', 'lobs', 'zones', 'tele', 'parts', 'fx', 'nums', 'picks', 'props', 'spawns', 'solids']) G[k] = []; timers.length = 0; G.boss = null; G.room = null; G.air = null; G.flash = 0; G.lure = []; G.hidT = G.fsT = 0; grid.clear(); GFLY.length = 0; gDark = 0; gHush(0.2); }
 function plSpread(x, y, d, v, row) { const n = G.players.length, r = row && n > 2; G.players.forEach((p, i) => { const a = r ? (i - (n - 1) / 2) * 72 : n > 1 ? i & 1 ? d : -d : 0, b = n > 2 && !r ? i > 1 ? 32 : -32 : 0; p.x = x + (v ? b : a); p.y = y + (v ? a : b); }); } // 站開一點。v:前後站;row:地方夠大,三、四個人站一排,不然站成兩排
 function placePlayers(x, y) { needFx(G.scene === 'run' && G.run ? G.run.endless ? 'all' : G.run.stage : -1); const list = NET ? NET.L : SV.coop ? [0, 1] : [0]; G.players = list.map(i => { if (NET) netCx(i); return makePlayer(i, NET ? SV.p[0] : SV.p[i]); }); if (NET) netCx(0); plSpread(x, y, 40, 0, 1); G.cam.x = x; G.cam.y = y - 30; G.cam.z = 1; }
 const BASETH = Object.assign({}, STAGES[0], { v: '#3a5a38' });
@@ -10,6 +10,7 @@ function enterBase() {
   const B = (k, x, y, verb, ui, o) => addProp(k, r.x + x, r.y + y, Object.assign({ solid: 1, r: 60, h: 170, verb, bld: 1, use: (p) => ui === 'stage' ? openUI('stage') : openUI(ui, { p: p.i }) }, o));
   B('b_gate', 960, 250, '選關卡出發', 'stage', { r: 66, h: 205 }); B('b_shop', 400, 330, '買裝備', 'shop'); B('b_smith', 1520, 330, '強化裝備', 'smith'); B('b_store', 260, 620, '換裝備', 'bag'); B('b_room', 1660, 620, '換角色', 'heroes'); B('b_gym', 420, 960, '技能樹(永久變強)', 'tree');
   B('b_save', 1330, 930, '下載/匯入存檔', 'save', { r: 36, h: 118 }); B('b_book', 1530, 930, '看圖鑑和成就', 'book', { r: 34, h: 118 });
+  B('b_play', 1240, 330, '玩小遊戲', 'play', { r: 56, h: 188 });
   addProp('sign', r.x + 760, r.y + 560, { verb: '看操作說明' }); addProp('dummy', r.x + 720, r.y + 1010); addProp('dummy', r.x + 830, r.y + 1060); addProp('hoop', r.x + 1130, r.y + 1010); addProp('soccer', r.x + 1010, r.y + 1080); addProp('spring', r.x + 1200, r.y + 560);
   addProp('camp', r.x + 700, r.y + 800, { solid: 1, r: 26 });
   for (const [x, y] of [[90, 140], [150, 1220], [1800, 160], [1830, 1200], [640, 150], [1260, 140], [90, 850], [1820, 880]]) addProp('tree', r.x + x, r.y + y);
@@ -113,7 +114,7 @@ function update(dt) {
   if (!IRIS && (!G.ui || G.scene !== 'run')) G.t += dt; // 關卡裡開著選單或傳送時,時鐘要停(加成、大招的時間才不會偷偷用掉)
   if (G.scene !== 'run' && G.scene !== 'base') return; if (G.hit > 0) G.hit -= dt; if (G.flash > 0) G.flash -= dt; if (G.ui) { G.cam.sh = 0; return; } if (IRIS) { irisTick(dt); return; } if (NET) for (const s of NET.sv) s.time += dt; else SV.time += dt; const rd = dt; T60 = NET || (t6a += dt * 60) > 0.999 ? 1 : 0; if (T60) t6a = clamp(t6a - 1, 0, 1); if (G.hs > 0) { G.hs -= dt; dt *= 0.05; } // 打中瞬間頓一下
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); if (G.ui) return; }
-  const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { if (NET) netTurn(p, dt); else updatePlayer(p, dt); if (G.ui) return; } if (NET) netTurn(null, dt); leash(dt); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl * foeSlow()); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); trlTick(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
+  const sl = rzSlow() ? dt * 0.15 : dt; buildGrid(); for (const p of G.players) { if (NET) netTurn(p, dt); else updatePlayer(p, dt); if (G.ui) return; } if (NET) netTurn(null, dt); if (G.play) { playTick(dt); if (!G.play) return; } else leash(dt); updateAllies(sl); if (G.scene === 'run') { updateEnemies(sl * foeSlow()); } updateShots(sl); updateZones(sl); updateProps(sl); updatePicks(sl); if (G.scene === 'run') updateRun(sl); updateFx(dt); trlTick(dt); if (GFLY.length) gFlyTick(dt); updateCam(rd);
 }
 function leash(dt) { if (G.players.length < 2) return; const [a, b] = G.players, MX = Math.min(1180, VW / 0.8 - 160), MY = VH / 0.8 - 300, dx = b.x - a.x, dy = b.y - a.y, ox = Math.abs(dx) - MX, oy = Math.abs(dy) - MY; if (ox > 260 || oy > 260) { const [p, q] = a.down || a.i ? [a, b] : [b, a]; p.x = q.x; p.y = q.y; return; }
   let w = false; if (ox > 0) { const s = Math.sign(dx) * ox / 2, i = moveEnt(a, s, 0, a.r), j = moveEnt(b, -s, 0, b.r); w = ox > 0.5 && !!(i || j); } if (oy > 0) { const s = Math.sign(dy) * oy / 2, i = moveEnt(a, 0, s, a.r), j = moveEnt(b, 0, -s, b.r); w = w || oy > 0.5 && !!(i || j); }
@@ -121,7 +122,7 @@ function leash(dt) { if (G.players.length < 2) return; const [a, b] = G.players,
   const go = (p, q) => !p.down && ((ox > 0 ? p.wx * (p.x - q.x) : 0) > 0 || (oy > 0 ? p.wy * (p.y - q.y) : 0) > 0), A = w && go(a, b), B = w && go(b, a); if (!A && !B) { G.lsT = Math.max(0, (G.lsT || 0) - dt * 2); return; }
   if ((G.lsT = (G.lsT || 0) + dt) < (A && B || G.room && G.room.state === 'active' ? 2.5 : 1)) return; G.lsT = 0; const [p, q] = A ? [b, a] : [a, b]; burst(p.x, p.y - 16, 8, ['#fff', '#bfe8ff'], 160, 8, 0.4); p.x = q.x; p.y = q.y; p.inv = Math.max(p.inv, 0.6); burst(p.x, p.y - 16, 8, ['#fff', '#bfe8ff'], 160, 8, 0.4); sfx('swing'); }
 function updateCam(dt) {
-  if (gCam(dt)) return; dramaTick(dt);
+  if (G.play) { playCam(dt); return; } if (gCam(dt)) return; dramaTick(dt);
   const c = G.cam, P = G.players; let x = 0, y = 0, z = 1; for (const p of P) { x += p.x; y += p.y - 24; } x /= P.length; y /= P.length; if (P.length > 1) { z = clamp(Math.min(VW / (Math.abs(P[0].x - P[1].x) + 420), VH / (Math.abs(P[0].y - P[1].y) + 420)), 0.78, 1); y -= 46; } // 往上多留一點:兩個人的狀態欄在上面,不要蓋到人
   else { x += P[0].mx * 34; y += P[0].my * 26; }
   if (G.boss) z = Math.min(z, 0.88); const k = Math.min(1, dt * 6); c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (z - c.z) * Math.min(1, dt * 3);

@@ -5,7 +5,7 @@ function newSave() {
   const s = {
     ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, tw: 0, trl: 0, day: 0, dayN: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
     p: ['batter', 'archer'], coop: false, seen: {}, rls: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
-    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0 },
+    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0 },
   };
   for (const h of HEROK) { s.lv[h] = { l: 1, x: 0 }; s.own[h] = HEROES[h].cost ? 0 : 1; s.eq[h] = bareGear(); }
   starter(s, s.p[0]); return s;

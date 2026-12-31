@@ -20,7 +20,7 @@ const netFar = () => [...G.lobs].filter(l => l.mq);
 function netMove(p, dt) {
   for (const k of ['hf', 'hfT', 'hfCd', 'thCd', 'mealCd', 'joinCd', 'rvT']) if (p[k] > 0) p[k] -= dt; if (p.emo && (p.emo.t -= dt) <= 0) p.emo = null; for (const l of G.lobs) if (l.mq === p) { l.x1 = p.x; l.y1 = p.y; }
   if (p.kx || p.ky) { moveEnt(p, p.kx * dt, p.ky * dt, p.r); const f = Math.exp(-5.5 * dt); p.kx *= f; p.ky *= f; if (Math.abs(p.kx) + Math.abs(p.ky) < 24) p.kx = p.ky = 0; }
-  const S = NET.sumo, fight = S && S.st === 2 && S.P.includes(p.i); p.mt = ''; p.mq = null; if (p.down || p.rz > 0) return; const b = p.dashT > 0 && p.bmp !== p.dashId && calmNow() && other(p, o => !o.down && !(o.air > 0) && !isBig(o) && dist(p, o) < 42 && (!S || S.st !== 2 || fight && S.P.includes(o.i)));
+  const S = NET.sumo, fight = S && S.st === 2 && S.P.includes(p.i); p.mt = ''; p.mq = null; if (p.down || p.rz > 0 || G.play) return; const b = p.dashT > 0 && p.bmp !== p.dashId && calmNow() && other(p, o => !o.down && !(o.air > 0) && !isBig(o) && dist(p, o) < 42 && (!S || S.st !== 2 || fight && S.P.includes(o.i)));
   if (fight && p.dashCd > 0.6) p.dashCd = 0.6;
   if (b) { const q = b; p.bmp = p.dashId; const v = fight ? 700 : 420, a = fight && dist(p, q) > 4 ? angTo(p, q) : Math.atan2(p.dy, p.dx); q.kx = Math.cos(a) * v; q.ky = Math.sin(a) * v; p.dashT = Math.min(p.dashT, 0.03); q.dashT = 0; ringFx((p.x + q.x) / 2, (p.y + q.y) / 2 - 24, 60, '#fff', 0.25, 5); burst((p.x + q.x) / 2, (p.y + q.y) / 2 - 24, 8, ['#fff', '#ffe14d'], 260, 7, 0.35); sfx('bounce'); } // 衝刺撞隊友:把他推開
   let q = other(p, o => o.down && dist(p, o) < (isBig(p) ? 130 : 70)); if (q) p.mt = 'save';

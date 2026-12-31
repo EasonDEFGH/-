@@ -47,6 +47,7 @@ function joyDir() { if (!JOY) return null; const l = Math.hypot(JOY.x, JOY.y); i
 // 觸控版的按鈕位置
 const touchPad = (W, H) => ({ atk: [W - 82, H - 84, 56], sk: [[W - 277, H - 84], [W - 251, H - 182], [W - 180, H - 253], [W - 82, H - 279]], ult: [W - 278, H - 280, 44], dash: [W - 376, H - 80, 38], act: [W - 376, H - 182, 42], tk: [0, 1, 2, 3].map(i => [W - 466 - i * 74, H - 92]) });
 function touchHUD(W, H) {
+  if (G.play) { playPad(W, H); return; }
   TBTN = []; const p = G.players[0], add = (x, y, r, k) => TBTN.push({ x, y, r, k }), T = touchPad(W, H), run = G.scene === 'run';
   const round = (x, y, r, ic, label, c, k, sc = 1) => { X.lineWidth = 4; X.strokeStyle = c; rr(X, x - r, y - r, r * 2, r * 2, r, 'rgba(74,58,104,.85)'); if (ic) ds(icon(ic), x, y - (label ? 6 : 0), r / 33 * sc); if (label) txt(label, x, y + r - 9, 17, '#fff'); add(x, y, r, k); };
   const py = run ? 142 : 34, px = run ? 292 : 320, pr = 28; X.lineWidth = 3; X.strokeStyle = OUT; for (const [i, k] of ['KeyP', 'KeyB'].entries()) { const x = px + i * 74; rr(X, x - pr, py - pr, pr * 2, pr * 2, pr, 'rgba(36,28,52,.88)'); if (i) ds(icon('bag'), x, py, 0.72); else { X.fillStyle = '#fff'; X.fillRect(x - 11, py - 12, 8, 24); X.fillRect(x + 3, py - 12, 8, 24); } add(x, py, pr, k); }
@@ -64,5 +65,5 @@ function touchHUD(W, H) {
 function touchHelp() {
   const e = UE; dim(); panel(110 - e, 60, 1060 + e * 2, 610, '手機操作說明');
   [['mspd', '左半邊:按住拖曳就是搖桿,控制移動'], ['star', '技能鈕:點一下自動瞄準;按住拖曳可以自己瞄準,放開才施放'], ['lock', '不想放了?把手指拖到紅色「取消」再放開'], ['dash', '衝刺:短時間無敵,拿來躲攻擊'], ['gift', '靠近寶箱、商店、裝備時會出現黃色按鈕,點它'], ['crit', '地上出現紅色區域代表快要被打,趕快離開'], ['exp', '撿藍色寶石升級,打完這一間再選技能;想先選就點金色箭頭'], ['gear', '左上角可以暫停和開背包;下面中間的小圓鈕是技能樹學來的招式']].forEach(([i, s], n) => { ds(icon(i), 162 - e, 134 + n * 56, 0.75); txt(s, 206 - e, 135 + n * 56, fitS(s, 25, 950 + e * 2), '#fff', 0); });
-  btn('back', 520, 588, 240, 66, '知道了', closeUI, { c: '#4caf50', size: 26 });
+  btn('back', 654, 588, 220, 66, '知道了', closeUI, { c: '#4caf50', size: 26 }); btn('more', 406, 588, 220, 66, '更多玩法', () => pushUI('help2'), { c: '#3f7ab8', size: 26 });
 }

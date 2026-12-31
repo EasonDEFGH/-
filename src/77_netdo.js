@@ -13,7 +13,8 @@ function netPick(R, dt) { // 連線時選技能不會讓遊戲停下來:各選�
 }
 function netDo(i, f, a) { // i:誰做的。這裡面 SV 是那個人的存檔
   const p = PLN(i), R = G.run, N = NET, mine = i === N.me;
-  if (f === 'home') { if (G.scene !== 'base' && (!R || R.over)) enterBase(); }
+  if (f === 'playx') { if (G.play) playBack(); }
+  else if (f === 'home') { if (G.scene !== 'base' && (!R || R.over)) enterBase(); }
   else if (f === 'quit') { if (R && !R.over) { endRun(false); banner(mine ? '回基地' : netName(i) + '決定回基地', '', '#ffe14d', 2); } }
   else if (f === 'ask') { if (!Array.isArray(a) || !Array.isArray(a[1]) || N.ask) return; N.ask = { i, k: a[0], a: a[1], s: a[2] | 0, d: a[3] | 0, y: [i], t: N.T }; if (!mine) sfx('level'); }
   else if (f === 'no') { if (!N.ask) return; if (!mine) toast(N.ask.i === i ? '取消出發了' : netName(i) + '說先等一下', '#ffb53d'); N.ask = null; }
@@ -41,7 +42,7 @@ const netName = i => NET.L.length < 3 ? '隊友' : HEROES[NET.sv[i].p[0]].n;
 function netVote() { const q = NET.ask; if (q && NET.L.every(i => q.y.includes(i))) netGo(); } // 大家都答應就出發
 function netGo() { const q = NET.ask; NET.ask = null; netLaunch({ k: q.k, a: q.a, s: q.s, d: q.d }); }
 function netLaunch(g) { // 出發:每一台用同一個種子蓋出一樣的地圖
-  const N = NET, F = { startRun, startTower, startDay }, v = g.a.map(q => q === true ? q : Math.floor(+q) || 0); if (!hasK(F, g.k)) return false; N.run0 = g; N.day = g.d; N.seed = g.s; N.rn = 0; netReset(); if (g.k === 'startRun') startRun(clamp(v[0] || 0, 0, STAGES.length - 1), clamp(v[1] || 0, 0, DIFF.length - 1), !!v[2]); else if (g.k === 'startTower') startTower(clamp(v[0] || 1, 1, 9999)); else startDay(); return true;
+  const N = NET, F = { startRun, startTower, startDay, startPlay }, v = g.a.map(q => q === true ? q : Math.floor(+q) || 0); if (!hasK(F, g.k)) return false; N.run0 = g; N.day = g.d; N.seed = g.s; N.rn = 0; netReset(); if (g.k === 'startRun') startRun(clamp(v[0] || 0, 0, STAGES.length - 1), clamp(v[1] || 0, 0, DIFF.length - 1), !!v[2]); else if (g.k === 'startPlay') startPlay(PLAYK[clamp(v[0] || 0, 0, 2)], clamp(v[1] || 0, 0, 2)); else if (g.k === 'startTower') startTower(clamp(v[0] || 1, 1, 9999)); else startDay(); return true;
 }
 const ONCE = { chest: 1, altar: 1, fountain: 1, cage: 1, crate: 1, barrel: 1, slots: 1, ev_curse: 1, ev_shade: 1, ev_solo: 1, ev_grow: 1, ev_blood: 1, ev_wheel: 1, ev_box: 1 }; // 打開、打破之後就沒有的東西
 function netSnap() { // 開房間的那台記下打到哪裡
@@ -62,7 +63,7 @@ const hasK = (o, k) => Object.prototype.hasOwnProperty.call(o, k), NACT = {}; //
 function netAsk(k, a) { // 想出發:先問隊友
   const N = NET; if (N.ask) return; G.ui = null; ui.stack = []; resetUI(); netSync(); netSay('ask', [k, a, Math.random() * 4294967296 | 0, dayKey()]);
 }
-const netWhat = q => q.k === 'startTower' ? '怪物塔 第 ' + q.a[0] + ' 層' : q.k === 'startDay' ? '今日挑戰' : q.a[2] ? '無盡模式' : '第 ' + (q.a[0] + 1) + ' 關 ' + (STAGES[q.a[0]] || STAGES[0]).n + '・' + (DIFF[q.a[1]] || DIFF[0]).n;
+const netWhat = q => q.k === 'startPlay' ? '小遊戲:' + PLAYG[PLAYK[clamp(q.a[0] | 0, 0, 2)]].n : q.k === 'startTower' ? '怪物塔 第 ' + q.a[0] + ' 層' : q.k === 'startDay' ? '今日挑戰' : q.a[2] ? '無盡模式' : '第 ' + (q.a[0] + 1) + ' 關 ' + (STAGES[q.a[0]] || STAGES[0]).n + '・' + (DIFF[q.a[1]] || DIFF[0]).n;
 P.netask = () => {
   const N = NET, q = N && N.ask; if (!q) { G.ui = null; return; } dim(0.4); const me = q.i === N.me, ok = q.y.includes(N.me), L = N.L, many = L.length > 2, h = many ? 430 : 320, y = 360 - h / 2 - 10; panel(320, y, 640, h, ok ? '等隊友答應' : (many ? netName(q.i) : '隊友') + '想出發'); txt(netWhat(q), 640, y + 90, fitS(netWhat(q), 34, 600), '#ffe14d'); let v = y + 150;
   if (many) { L.forEach((i, k) => { const x = 640 + (k - (L.length - 1) / 2) * 140, on = q.y.includes(i); netFace(x, v + 20, 44, i); if (on) ds(icon('e_ok'), x + 34, v + 48, 0.55); txt(on ? '好了' : '還沒好', x, v + 86, 19, on ? '#6fe87a' : '#cfc6e6'); }); v += 128; }

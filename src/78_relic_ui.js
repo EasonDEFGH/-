@@ -18,3 +18,9 @@ function rlBook(cell, cx, iw) { // 圖鑑
   const k = ui.sel && ui.sel.slice(1), R = RELIC[k]; if (R) { let s = icon(R[1]); if (!S[k]) s = tinted('rb' + k, s, '#1c1424', 1); ds(s, cx, 250, 2.1); txt(S[k] ? R[0] : '還沒拿過', cx, 356, 29, '#ffe14d'); if (S[k]) { const y = 404 + para(R[3], cx, 404, 21, '#fff', iw, 0.5), M = RLS.filter(q => q.includes(k)).map(q => q[0] === k ? q[1] : q[0]).filter(q => S[q]).slice(0, 4); if (M.length) { txt('跟這些一起用更強', cx, y + 26, 18, '#8fd0ff'); M.forEach((q, i) => ds(icon(RELIC[q][1]), cx + (i - (M.length - 1) / 2) * 62, y + 74, 0.76)); } } else para('打倒菁英怪,就有機會拿到', cx, 404, 20, '#cfc6e6', iw, 0.5); }
   txt('拿過 ' + RELK.filter(k => S[k]).length + ' / ' + RELK.length, cx, 638, 18, '#cfc6e6');
 }
+// ---------- 操作說明的第二頁:更多玩法 ----------
+P.help2 = () => {
+  const e = UE; dim(); panel(110 - e, 60, 1060 + e * 2, 610, '更多玩法');
+  [['dash', '閃避反擊', '快被打中的那一刻衝刺:敵人變慢,你的下一下攻擊變成重擊,旁邊的子彈也會變成你的飛刀'], ['fire', '屬性反應', '火、冰、水、雷、毒打在同一隻怪身上會起反應,例如火加毒會爆炸、水加冰會整隻凍住'], ['star', '技能合體', '兩招特定的技能都練到滿級,升級的時候就會出現合體技,圖鑑裡看得到有哪些'], ['gift', '寶物', '打倒菁英怪之後三選一,效果只在這一場有效,可以一直疊上去'], ['evq', '神祕房', '每次都不一樣:詛咒寶箱、命運輪盤、影子對決、一招挑戰、會長大的寶箱……'], ['gold', '小遊戲', '基地的小遊戲攤:搶金幣、躲避球、踢足球。一個人、兩個人或連線都能玩']].forEach(([i, n, s], k) => { const y = 106 + k * 78; box(134 - e, y, 1012 + e * 2, 70, '#3a3052', 10); ds(icon(i), 174 - e, y + 35, 0.8); txt(n, 216 - e, y + 36, 25, '#ffe14d', 0); const w = 780 + e * 2; if (measure(s, 22) <= w) txt(s, 350 - e, y + 36, 22, '#fff', 0); else para(s, 350 - e, y + 22, 22, '#fff', w, 0, 1.2); });
+  btn('back', 520, 592, 240, 62, '知道了', closeUI, { c: '#4caf50', size: 26 });
+};
