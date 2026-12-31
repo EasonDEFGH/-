@@ -18,9 +18,9 @@ const skillD = (k, l, p) => { const S = skV(k, p); return S.act && manSkill() ? 
 const gainD = (k, l, n, p) => { const S = skV(k, p), D = S.own ? 0 : skillD(k, l, p); return S.own ? S.d(l, n) : S.act && l > n && D === skillD(k, l - n, p) ? D + '。效果更強' : S.act || S.d.length || n < 2 ? D : S.d().replace(/([+-]|(?:多射|穿過|多彈|另加|回復) )(\d+(?:\.\d+)?)/g, (m, a, v) => a + +(v * n).toFixed(1)); };
 const castSkill = (p, k) => inSnd('s_' + k, () => castSkill1(p, k));
 function castSkill1(p, k) {
-  const C = CAST[k], l = p.sk[k], S = l > 5; if (p.scd[k] > 0) { sfx('no'); return false; }
+  const C = CAST[k], l = p.sk[k], S = l > 5; if (p.scd[k] > 0 || onlyNo(p, k)) { sfx('no'); return false; }
   if (C.near && !p.aimS[k] && !nearestEnemy(p.x, p.y - 22, C.near)) { sfx('no'); num(p.x, p.y - 92, '附近沒有敵人', '#cfc6e6', 0); return false; }
-  onCast(p); p.scd[k] = castCd(p, k); if (p.s.sp.has('reset') && chance(0.25)) { p.scd[k] = 0.25; ringFx(p.x, p.y, 60, '#ffb53d', 0.3, 8); } p.swT = p.swD = 0.2; sfx('cast'); if (Q.glow) ringFx(p.x, p.y - 8, 46, '#ffe14d', 0.25, 5);
+  onCast(p); p.scd[k] = castCd(p, k) * (p.only ? 0.4 : 1); if (p.s.sp.has('reset') && chance(0.25)) { p.scd[k] = 0.25; ringFx(p.x, p.y, 60, '#ffb53d', 0.3, 8); } p.swT = p.swD = 0.2; sfx('cast'); if (Q.glow) ringFx(p.x, p.y - 8, 46, '#ffe14d', 0.25, 5);
   if (p.rl.dice && chance(0.19)) { p.scd[k] = Math.min(p.scd[k], 0.25); rlDice(p); } const again = pas(p, 'skx') && chance(pas(p, 'skx') * 0.1); if (again) ringFx(p.x, p.y, 60, '#ff8ad5', 0.3, 8); if (C.T) { p.on[k] = C.T; p.tm[k] = 0; if (k === 'trail') for (let i = 0; i < 6; i++) { const a = i * TAU / 6; zone({ x: p.x + Math.cos(a) * 56, y: p.y + Math.sin(a) * 44, r: (S ? 40 : 27) * areaMul(p), T: 3, k: 'fire', d: p.s.atk * (1 + l * 0.4) * C.m * (1 + p.s.skd / 100), p }); } }
   else if (C.n) { p.vol[k] = C.n[S ? 1 : 0] * (again ? 2 : 1) * (p.rl.glass ? 2 : 1); p.tm[k] = 0; }
   else { p.shield = Math.max(p.shield, S ? 3 : l > 2 ? 2 : 1); sfx('ice'); ringFx(p.x, p.y - 20, 130 * areaMul(p), '#6fd6ff', 0.35, 9); eachNear(p.x, p.y - 14, 130 * areaMul(p), e => { hitEnemy(e, p.s.atk * (1 + l * 0.4) * (1 + p.s.skd / 100), p, { np: 1, a: angTo(p, e), kb: 420 }); }); }

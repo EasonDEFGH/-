@@ -43,9 +43,9 @@ function netGo() { const q = NET.ask; NET.ask = null; netLaunch({ k: q.k, a: q.a
 function netLaunch(g) { // 出發:每一台用同一個種子蓋出一樣的地圖
   const N = NET, F = { startRun, startTower, startDay }, v = g.a.map(q => q === true ? q : Math.floor(+q) || 0); if (!hasK(F, g.k)) return false; N.run0 = g; N.day = g.d; N.seed = g.s; N.rn = 0; netReset(); if (g.k === 'startRun') startRun(clamp(v[0] || 0, 0, STAGES.length - 1), clamp(v[1] || 0, 0, DIFF.length - 1), !!v[2]); else if (g.k === 'startTower') startTower(clamp(v[0] || 1, 1, 9999)); else startDay(); return true;
 }
-const ONCE = { chest: 1, altar: 1, fountain: 1, cage: 1, crate: 1, barrel: 1, slots: 1 }; // 打開、打破之後就沒有的東西
+const ONCE = { chest: 1, altar: 1, fountain: 1, cage: 1, crate: 1, barrel: 1, slots: 1, ev_curse: 1, ev_shade: 1, ev_solo: 1, ev_grow: 1, ev_blood: 1, ev_wheel: 1, ev_box: 1 }; // 打開、打破之後就沒有的東西
 function netSnap() { // 開房間的那台記下打到哪裡
-  const R = G.run, N = NET; if (!N.run0 || !G.map) return null; const q = {}; for (const k in R) { const t = typeof R[k]; if (t === 'boolean' || t === 'string' || t === 'number' && isFinite(R[k])) q[k] = R[k]; } if (!R.endless && q.cl && G.room.state === 'active') q.cl--; // 這一間要重打,不能算兩次
+  const R = G.run, N = NET; if (!N.run0 || !G.map) return null; const q = {}; for (const k in R) { const t = typeof R[k]; if (t === 'boolean' || t === 'string' || t === 'number' && isFinite(R[k])) q[k] = R[k]; } if (!R.endless && q.cl && G.room.state === 'active' && G.room.type !== 'altar') q.cl--; // 這一間要重打,不能算兩次
   return netCopy2({ g: N.run0, q, f: R.tower ? R.tower.f : 0, old: R.tower ? R.tower.old : 0, it: R.items, C: G.map.rooms.map(r => r.state === 'clear' ? 2 : r.seen ? 1 : 0), cur: G.map.rooms.indexOf(G.room), P: G.players.map(p => ({ i: p.i, sk: p.sk, pas: p.pas, rl: p.rl, am: p.am || 0, run: p.run, pd: p.pd || 0, ult: p.ult, dmg: p.dmg, kills: p.kills, grow: p.grow || 0, hp: p.down ? 0 : p.hp / p.s.hp })), O: G.props.filter(o => (ONCE[o.k] || KEEPP[o.k]) && !o.gone && !o.used).map(o => [o.k, o.x | 0, o.y | 0, KEEPP[o.k] ? { n: o.n, min: o.min, hero: o.hero, ch: o.ch, got: o.got } : 0]), A: G.allies.filter(o => o.k === 'comp').map(o => [o.h, o.p ? o.p.i : 0]) });
 }
 function netResume(a) { // 蓋出同一張地圖,打過的房間還是打過的,技能都還在

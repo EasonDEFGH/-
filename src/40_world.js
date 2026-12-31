@@ -73,13 +73,13 @@ function newMap(w, h, th) { return { w, h, t: new Uint8Array(w * h), rooms: [], 
 const tileAt = (m, x, y) => x < 0 || y < 0 || x >= m.w || y >= m.h ? 0 : m.t[y * m.w + x];
 const solidPx = (x, y) => { const t = tileAt(G.map, Math.floor(x / TILE), Math.floor(y / TILE)); return t === 0 || t === 2; };
 function carve(m, x, y, w, h, v) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (v === 1 || !m.t[j * m.w + i]) m.t[j * m.w + i] = v; }
-const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [13, 10], fun: [15, 11], arena: [32, 24], base: [30, 21] };
-const ROOMN = { start: '起點', fight: '戰鬥房', elite: '菁英房', boss: '頭目房', shop: '商人', treasure: '寶箱房', altar: '祭壇', fun: '遊樂場' };
+const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [17, 13], fun: [15, 11], arena: [32, 24], base: [30, 21] };
+const ROOMN = { start: '起點', fight: '戰鬥房', elite: '菁英房', boss: '頭目房', shop: '商人', treasure: '寶箱房', altar: '神祕房', fun: '遊樂場' };
 function addRoom(m, type, cx, cy) { const [w, h] = RSIZE[type], x = Math.round(cx - w / 2), y = Math.round(cy - h / 2), r = { type, tx: x, ty: y, w, h, x: x * TILE, y: y * TILE, pw: w * TILE, ph: h * TILE, cx: (x + w / 2) * TILE, cy: (y + h / 2) * TILE, state: 'new', seen: false, doors: [], links: [], id: m.rooms.length }; carve(m, x, y, w, h, 1); m.rooms.push(r); return r; }
 const PITX = 30, PITY = 22; // 房間和房間的距離(格):走道短一點,不用一直走路
 function genStage(th, si = 0) {
   const plan = buildPlan(th, si), kind = FLOWS[si][0], turn = DIRS[kind] || ((x, y) => [x, y]); if (plan) { const L = plan.list, m = layRooms(L, th, turn); L.forEach((n, i) => { for (const j of n.f) linkRooms(m, L[j].r, n.r); if (n.seal) n.r.seal = 1; }); finishPlan(m, si); return m; }
-  const main = ['start', 'fight', 'fight', 'fight', 'elite', 'fight', 'boss'], side = shuffle(['treasure', 'altar', 'fun']), D = [[1, 0], [0, -1], [0, 1]];
+  const main = ['start', 'fight', 'fight', 'fight', 'elite', 'fight', 'boss'], side = shuffle(['treasure', 'altar', chance(0.55) ? 'altar' : 'fun']), D = [[1, 0], [0, -1], [0, 1]];
   for (let tries = 0; ; tries++) {
     const occ = new Map(), k = (x, y) => x + ',' + y, list = []; let x = 0, y = 0, last = -1, ok = true;
     main.forEach((type, i) => { if (!ok) return; if (i) { const o = D.map((d, j) => j).filter(j => !(last > 0 && j > 0 && j !== last) && Math.abs(y + D[j][1]) <= 1 && !occ.has(k(x + D[j][0], y + D[j][1]))); if (!o.length) { ok = false; return; } last = weighted(o, j => j ? 1 : 1.3); x += D[last][0]; y += D[last][1]; } const n = { type, x, y, from: i - 1 }; occ.set(k(x, y), n); list.push(n); });
@@ -219,7 +219,7 @@ function fillRoom(r, th, idx) {
   if (r.type === 'start') { at('sign', r.cx - 130, r.cy - 90); at('crate', r.x + 80, r.y + 90); at('crate', r.x + 130, r.y + 90); at('crate', r.x + 80, r.y + 140); return; }
   if (r.type === 'shop') { at('stall', r.cx, r.cy - 40, { goods: null }); at('crate', r.x + 80, r.y + 90); at('crate', r.x + r.pw - 80, r.y + 90); return; }
   if (r.type === 'treasure') { at('chest', r.cx, r.cy - 40, { n: 2, min: 1 }); at('chest', r.cx - 150, r.cy + 60, { mimic: chance(0.55) }); at('chest', r.cx + 150, r.cy + 60, { mimic: chance(0.3) }); return; }
-  if (r.type === 'altar') { at('altar', r.cx, r.cy - 30); return; }
+  if (r.type === 'altar') { evRoom(r); return; }
   if (r.type === 'fun') { at('slots', r.cx - 160, r.cy - 60); at('fountain', r.cx + 140, r.cy - 40); at('soccer', r.cx, r.cy + 110); return; }
   const doorClear = q => Math.abs(q.y - r.cy) > 150 && Math.abs(q.x - r.cx) > 150, spot = m => { let q; for (let i = 0; i < 30; i++) { q = freeSpot(r, m || 110); if (doorClear(q)) return q; } return q; };
   const n = r.type === 'boss' ? 2 : r.type === 'arena' ? 14 : randi(5, 8); for (let i = 0; i < n; i++) { const q = spot(); at(pick(th.obs), q.x, q.y); }

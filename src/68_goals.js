@@ -21,11 +21,11 @@ function shapeRoom(m, r) {
   for (const [x, y, w, h] of S) for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { if (half && fx === fy) continue; r.walls = 1; const X0 = fx ? r.w - x - w : x, Y0 = fy ? r.h - y - h : y; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) m.t[(r.ty + Y0 + j) * m.w + r.tx + X0 + i] = 0; }
 }
 function stageGoals(si, n) { // 這一關除了第一間以外的 n 間要玩什麼
-  const R = G.run, all = Object.keys(GOAL), sig = FLOWS[si][1], old = shuffle((R && R.diff ? all : all.filter(k => FLOWS.findIndex(f => f[1] === k) < si)).filter(k => k !== sig)), L = [sig]; if (n > 4) L.push(sig); const mix = [...old.slice(0, 2), ...shuffle(['survive', 'nest']), 'clear', ...old.slice(2)]; for (const k of mix) if (L.length < n) L.push(k); return shuffle(L);
+  const R = G.run, all = Object.keys(GOAL).filter(k => !GOAL[k].ev), sig = FLOWS[si][1], old = shuffle((R && R.diff ? all : all.filter(k => FLOWS.findIndex(f => f[1] === k) < si)).filter(k => k !== sig)), L = [sig]; if (n > 4) L.push(sig); const mix = [...old.slice(0, 2), ...shuffle(['survive', 'nest']), 'clear', ...old.slice(2)]; for (const k of mix) if (L.length < n) L.push(k); return shuffle(L);
 }
 function buildPlan(th, si) { // 有固定形狀的關卡;排不出來就傳回 null,改走一條路
   const kind = FLOWS[si][0], N = kind === 'maze' ? planMaze() : PLANS[kind]; if (!N) return null; const fl = kind !== 'maze' && chance(0.5) ? -1 : 1, list = N.map(([type, x, y, f, seal]) => ({ type, x, y: y * fl, f: (f || []).slice(), seal })), occ = new Set(list.map(n => n.x + ',' + n.y)), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  if (kind !== 'maze') for (const type of ['shop', ...shuffle(['treasure', 'altar', 'fun'])]) { let ok = 0; for (const i of shuffle(list.map((n, i) => i).filter(i => i && ['fight', 'elite'].includes(list[i].type)))) { for (const [a, b] of shuffle(D4.slice())) { const x = list[i].x + a, y = list[i].y + b; if (Math.abs(y) > 2 || occ.has(x + ',' + y)) continue; occ.add(x + ',' + y); list.push({ type, x, y, f: [i] }); ok = 1; break; } if (ok) break; } }
+  if (kind !== 'maze') for (const type of ['shop', ...shuffle(['treasure', 'altar', chance(0.55) ? 'altar' : 'fun'])]) { let ok = 0; for (const i of shuffle(list.map((n, i) => i).filter(i => i && ['fight', 'elite'].includes(list[i].type)))) { for (const [a, b] of shuffle(D4.slice())) { const x = list[i].x + a, y = list[i].y + b; if (Math.abs(y) > 2 || occ.has(x + ',' + y)) continue; occ.add(x + ',' + y); list.push({ type, x, y, f: [i] }); ok = 1; break; } if (ok) break; } }
   return { list, kind };
 }
 const DIRS = { dive: (x, y) => [y, x], climb: (x, y) => [y, -x] }; // 一條路轉成往下或往上
