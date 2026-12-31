@@ -47,7 +47,7 @@ function playScore(S, t, s) { // 一隊得分
 }
 function playEnd(S, win) { // 結束:贏的人戴皇冠、大家領金幣
   S.st = 3; S.t = 6; S.ch = G.t + 9; S.W = S.A.filter(win); if (NET) NET.own = 1; /* 各領各的 */ const n = G.players.length; for (const a of S.A) { a.down = a.dash = a.cat = 0; a.win = S.W.includes(a); if (a.p) { a.p.crown = a.win ? 1 : 0; asP(a.p, () => { const v = Math.round((50 + SV.clear.flat().filter(Boolean).length * 10) * (a.win ? 1 : 0.35) * (n > 1 ? 1 : 0.7)); a.rw = v; SV.coins += v; if (NET || a.p === G.players[0]) SV.stat.play++; if (a.win) { SV.stat.playw++; SV.stat.playm |= 1 << PLAYK.indexOf(S.k); } }); } }
-  sfx('win'); saveGame(); vfx(() => { for (const a of S.W) { pfx('confetti', a.x - 40, a.y); pfx('confetti', a.x + 40, a.y, 1, 0, 1); } });
+  farmGrow(); sfx('win'); saveGame(); vfx(() => { for (const a of S.W) { pfx('confetti', a.x - 40, a.y); pfx('confetti', a.x + 40, a.y, 1, 0, 1); } });
 }
 function playBack() { enterBase(); const r = G.room; plSpread(r.x + 1240, r.y + 440, 40, 0, 1); G.cam.x = r.x + 1240; G.cam.y = r.y + 410; }
 function playCam(dt) { const S = G.play, c = G.cam, k = Math.min(1, dt * 6), z = clamp(Math.min(VW / (S.hw * 2 + (S.k === 'dodge' ? 190 : 120)), VH / (S.hh * 2 + (S.hh > 200 ? 350 : 300))), 0.6, 1.25); if (S.k === 'race') { raceCam(S, c, k); return; } c.x += (S.x - c.x) * k; c.y += (S.y - (S.hh > 200 ? 54 : 34) - c.y) * k; c.z += (z - c.z) * k; }

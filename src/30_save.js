@@ -5,7 +5,7 @@ function newSave() {
   const s = {
     ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, tw: 0, trl: 0, day: 0, dayN: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
     p: ['batter', 'archer'], coop: false, seen: {}, rls: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
-    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0, playm: 0 },
+    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0, playm: 0, catch: 0, evo: 0, crop: 0, fish: 0, cook: 0 }, pet: {}, pon: ['', ''], food: { t: 0, c: 0, g: 0, f: 0 }, farm: Array(8).fill(null), dish: '', sd: '', fsh: 6,
   };
   for (const h of HEROK) { s.lv[h] = { l: 1, x: 0 }; s.own[h] = HEROES[h].cost ? 0 : 1; s.eq[h] = bareGear(); }
   starter(s, s.p[0]); return s;
@@ -41,7 +41,7 @@ function cleanSave(o) {
   for (const k of HEROK.concat('co')) { const a = obj(o.ad)[k]; if (Array.isArray(a) && a.length === 2) s.ad[k] = a.map(v => num(v, -2, 60, 0)); }
   s.tw = int(o.tw, 0, 9999, 0); s.trl = int(o.trl, 0, 10, 0); if (s.trl * 10 > s.tw) s.trl = 0; s.day = int(o.day, 0, 1e8, 0); s.dayN = int(o.dayN, 0, 1e5, 0); s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
   if (Array.isArray(o.p) && o.p.length === 2 && o.p.every(h => typeof h === 'string' && has(HEROES, h) && s.own[h]) && o.p[0] !== o.p[1]) s.p = o.p.slice();
-  cleanKits(s, o, obj, has);
+  cleanKits(s, o, obj, has); cleanPet(s, o, int, obj); cleanFarm(s, o, int, obj);
   for (const k of BASEK) if (obj(o.seen)[k]) s.seen[k] = 1;
   for (const k of Object.keys(EN).concat(Object.keys(BOSS))) { const v = int(obj(o.kill)[k], 0, 1e9, 0); if (v) s.kill[k] = v; }
   for (const a of ACH) if (obj(o.ach)[a[0]]) s.ach[a[0]] = 1;

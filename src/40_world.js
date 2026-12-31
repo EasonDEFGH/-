@@ -73,7 +73,7 @@ function newMap(w, h, th) { return { w, h, t: new Uint8Array(w * h), rooms: [], 
 const tileAt = (m, x, y) => x < 0 || y < 0 || x >= m.w || y >= m.h ? 0 : m.t[y * m.w + x];
 const solidPx = (x, y) => { const t = tileAt(G.map, Math.floor(x / TILE), Math.floor(y / TILE)); return t === 0 || t === 2; };
 function carve(m, x, y, w, h, v) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (v === 1 || !m.t[j * m.w + i]) m.t[j * m.w + i] = v; }
-const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [17, 13], fun: [15, 11], arena: [32, 24], base: [30, 21], play: [22, 13], race: [94, 13] };
+const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [17, 13], fun: [15, 11], arena: [32, 24], base: [46, 21], play: [22, 13], race: [94, 13] };
 const ROOMN = { start: '起點', fight: '戰鬥房', elite: '菁英房', boss: '頭目房', shop: '商人', treasure: '寶箱房', altar: '神祕房', fun: '遊樂場' };
 function addRoom(m, type, cx, cy) { const [w, h] = RSIZE[type], x = Math.round(cx - w / 2), y = Math.round(cy - h / 2), r = { type, tx: x, ty: y, w, h, x: x * TILE, y: y * TILE, pw: w * TILE, ph: h * TILE, cx: (x + w / 2) * TILE, cy: (y + h / 2) * TILE, state: 'new', seen: false, doors: [], links: [], id: m.rooms.length }; carve(m, x, y, w, h, 1); m.rooms.push(r); return r; }
 const PITX = 30, PITY = 22; // 房間和房間的距離(格):走道短一點,不用一直走路
