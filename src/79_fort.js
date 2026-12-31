@@ -78,7 +78,7 @@ function fortHand(p, K) { // 傳回 true:這一下互動鍵是蓋東西用的
   if (act && p.mt !== 'save' && !p.near && !p.nearItem && !p.dzE && !p.mt) { fortHold(p, p.bl || 0); return true; } return false;
 }
 Object.assign(PROPS, {
-  core6: { r: 44, h: 150, solid: 1, flat6: 1, can: () => { const D = fortOn(); return !!D && G.room.state !== 'active' && D.T > 1 && !D.go; }, verb: '準備好了,下一波!', use(p, o) { const D = fortOn(); if (!D) return; D.go = 1; D.money += 10; sfx('ready'); } },
+  core6: { r: 44, h: 150, solid: 1, flat6: 1, can: () => { const D = fortOn(); return !!D && G.room.state !== 'active' && D.T > 1 && !D.go; }, verb: '準備好了,下一波!', use(p, o) { const D = fortOn(); if (!D) return; D.go = 1; D.money += 10; sfx('w_bell'); } },
   fort6: { r: 30, h: 82, flat6: 1, can: (o, p) => o.lv < 3 && p.bd == null && G.t > o.bt + 0.5, verb: o => '升級' + FORT[o.m].n + '(' + fUp(o) + ' 元)', use(p, o) { const D = fortOn(), c = fUp(o); if (!D) return; if (D.money < c) { sfx('no', p.x); toast('錢不夠,還差 ' + Math.ceil(c - D.money) + ' 元', '#ff8a8a', 2); return; } D.money -= c; o.lv++; const m = FORT[o.m].hp * [1, 1.9, 3.4][o.lv - 1]; o.hp = Math.min(m, o.hp + m - o.mhp); o.mhp = m; o.sq = 0.24; sfx('x_tada', o.x); vfx(() => gold6(o.x, o.y - 24, 70)); } },
   b_def: { solid: 1 },
 });

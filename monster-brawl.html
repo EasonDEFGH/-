@@ -70,7 +70,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = '9a0642'; // 版本號,打包時填進來
+const BUILD = '6032dc'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -5232,8 +5232,8 @@ const uAims = S => S.s || S.as || S.L, ulS = (S, am) => S && Object.assign({}, S
 const uAuto = (p, R) => { const t = spotOf(p, R); return { x: t.x, y: t.y, h: 0, a: Math.atan2(t.y - p.y + 10, t.x - p.x) }; };
 function aimU(p, P) { p.uP = null; const S = shapeOf(p, 'ult'); if (P) { const [x, y] = openTo(p, P); p.uP = { x, y }; p.aim = P.a; if (Math.abs(x - p.x) > 4) p.face = x < p.x ? -1 : 1; } else if (S.as) p.aim = uAuto(p, S.R).a; }
 function drawRange(p) {
-  if (p.down || p.tf) return; const H = p.hold, gs = p.gi && H && GSK[H.k]; if (p.gi && !gs) return;
-  if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((NET || G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
+  if (p.down || p.tf || p.ai) return; const H = p.hold, gs = p.gi && H && GSK[H.k]; if (p.gi && !gs) return;
+  if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey(NET ? KMSOLO.atk : keyMap(p).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
   const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!gs && !ult && !tk && !p.sk[H.k]) return; const S = gs ? gShape(H.k) : shapeOf(p, H.k), R = S.R || S.c, ok = gs ? !(p.gcd[H.k] > 0) : ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
   if (gs && S.c) hardPoly(gArea(p, H.k), c, 0.3, 1, c); else { X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2); }
   if (uAims(S)) { const T = ult && !H.m && !holdVec(H) ? uAuto(p, S.R) : aimAt(p, H, S.R); if (S.L) { const u = S.px ? p.x : T.x, L = S.L, h = S.H; hardPoly([u - L, T.y - h, u + L, T.y - h, u + L, T.y + h, u - L, T.y + h], c, 0.4, 1, '#fff'); } else if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { const a = Math.cos(T.a + q), b = Math.sin(T.a + q), w = S.w / 2, at = (u, v) => [p.x + a * u - b * v, y + b * u + a * v]; hardPoly([].concat(at(18, -w), at(S.R, -w), at(S.R, w), at(18, w)), c, 0.4, 1, '#fff'); } }
@@ -7183,7 +7183,7 @@ function adapt() {
 function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟著變
   const R = G.run, A = hard(), h = R ? R.hk : 1, m = R ? R.mk : 1, bm = bossMk(m), old = OPT.hard; OPT.hard = v; const B = hard(); if (!R || R.over || A === B) return; const s = A.spd * (1 + R.tf * 0.35), M = R.hm || (R.hm = {}); M[old] = [h * enemyHpMul(R.lv), m * enemyDmgMul(R.lv)]; adStart(R); R.tk = hurtSum();
   if (M[v] && B.lead) { R.hk = M[v][0] / enemyHpMul(R.lv); R.mk = M[v][1] / enemyDmgMul(R.lv); adSet(R, 1, 1); } // 切回用過的強度:回到離開時的樣子,來回切不會越切越弱
-  for (const e of G.en) { const b = e.boss, k = b ? B.boss / A.boss * pw(R.hk / h, 0.75) : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
+  for (const e of G.en) { const b = e.boss; if (b && R.lord) continue; /* 頭目是玩家自己:難度不影響他 */ const k = b ? B.boss / A.boss * pw(R.hk / h, 0.75) : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
 }
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = NET || SV.coop; G.scene = 'run'; G.ui = null;
@@ -11751,7 +11751,7 @@ function fortHand(p, K) { // 傳回 true:這一下互動鍵是蓋東西用的
   if (act && p.mt !== 'save' && !p.near && !p.nearItem && !p.dzE && !p.mt) { fortHold(p, p.bl || 0); return true; } return false;
 }
 Object.assign(PROPS, {
-  core6: { r: 44, h: 150, solid: 1, flat6: 1, can: () => { const D = fortOn(); return !!D && G.room.state !== 'active' && D.T > 1 && !D.go; }, verb: '準備好了,下一波!', use(p, o) { const D = fortOn(); if (!D) return; D.go = 1; D.money += 10; sfx('ready'); } },
+  core6: { r: 44, h: 150, solid: 1, flat6: 1, can: () => { const D = fortOn(); return !!D && G.room.state !== 'active' && D.T > 1 && !D.go; }, verb: '準備好了,下一波!', use(p, o) { const D = fortOn(); if (!D) return; D.go = 1; D.money += 10; sfx('w_bell'); } },
   fort6: { r: 30, h: 82, flat6: 1, can: (o, p) => o.lv < 3 && p.bd == null && G.t > o.bt + 0.5, verb: o => '升級' + FORT[o.m].n + '(' + fUp(o) + ' 元)', use(p, o) { const D = fortOn(), c = fUp(o); if (!D) return; if (D.money < c) { sfx('no', p.x); toast('錢不夠,還差 ' + Math.ceil(c - D.money) + ' 元', '#ff8a8a', 2); return; } D.money -= c; o.lv++; const m = FORT[o.m].hp * [1, 1.9, 3.4][o.lv - 1]; o.hp = Math.min(m, o.hp + m - o.mhp); o.mhp = m; o.sq = 0.24; sfx('x_tada', o.x); vfx(() => gold6(o.x, o.y - 24, 70)); } },
   b_def: { solid: 1 },
 });
@@ -12320,7 +12320,7 @@ const PETS = { // 種類: [進化成哪個頭目('' = 自己變大隻), 專屬�
   tofu: ['bobak', 'pois', 'g'], tako: ['kraken', 'boom', 'g'], tang: ['', 'heal', 't'], tinsol: ['jack', 'volley', 'c'], wmouse: ['', 'dig', 'c'], blocky: ['', 'split', 't'],
   speaker: ['djking', 'sound', 't'], vinyl: ['djking', 'sound', 'c'], note: ['', 'sound', 'g'],
 };
-const PETK = Object.keys(PETS), PSH = { skeleton: 'bone', imp: 'evil', puffer: 'spine', robot: 'plasb', cobra: 'poisonb', monkey: 'banana', alien: 'plasb', ufo: 'plasb', blinker: 'evil', kitsubi: 'fireb', tinsol: 'cball', cloudy: 'note', note: 'note', speaker: 'note', vinyl: 'vinyb', cart: 'rockb', tang: 'haw', kappa: 'water', tako: 'inkb' }; delete PSH.cloudy; // 會射東西的射什麼
+const PETK = Object.keys(PETS), PSH = { skeleton: 'bone', imp: 'evil', puffer: 'spine', robot: 'plasb', cobra: 'poisonb', monkey: 'banana', alien: 'plasb', ufo: 'plasb', blinker: 'evil', kitsubi: 'fireb', tinsol: 'cball', cloudy: 'note', note: 'note', speaker: 'note', vinyl: 'vinyb', cart: 'rockb', tang: 'haw', kappa: 'water', tako: 'inkball' }; delete PSH.cloudy; // 會射東西的射什麼
 const PMV = { // 招式: 名字、圖示、說明、冷卻、敵人多近才用
   dash: ['衝撞', 'dash', '一路衝過去,把擋路的怪物都撞飛', 7, 380], stomp: ['震地', 'g_stomp', '跳起來重重踩下去,把旁邊的怪物震暈', 9, 260], fire: ['噴火', 'fire', '噴出一大片火,燒到前面的怪物', 9, 230],
   ice: ['冰凍', 'ice', '把旁邊的怪物都凍住', 10, 170], pois: ['毒液', 'poison', '吐出一大灘毒,踩到的怪物一直受傷', 9, 320], zap: ['放電', 'thunder', '閃電在怪物之間跳來跳去', 8, 300], heal: ['補血', 'heal', '你受傷的時候,幫大家補血', 13, 0],
@@ -12341,7 +12341,7 @@ function cleanPet(s, o, int, obj) { // 匯入存檔時檢查
 function petDizzy(e, p) {
   const R = G.run; if (!PETS[e.kind] || e.dzN || e.quiet || e.mini || e.smB || e.boss || e.under || (e.z || 0) > 30 || !R || R.won || R.over || R.nopet || G.room && !R.endless && G.room.state !== 'active' || (R.dzT || 0) > R.t || !G.players.includes(p)) return 0;
   if (!chance(e.elite ? 0.5 : petSv(p).pet[e.kind] ? 0.035 : 0.13)) return 0; R.dzT = R.t + 22; e.dzN = 1; e.dz = 5; e.dzP = p; e.net = null; e.hp = 1; e.under = 1; e.burnT = e.poiT = e.freezeT = e.stunT = e.slowT = e.stone = e.kx = e.ky = 0; e.st = 0;
-  sfx('t_star7', e.x); sfx('q_char', e.x); vfx(() => { spk5(e.x, e.y - e.h * 0.5, 60, 'gold'); }); const s = petSv(p); if (!s.tut.net) { s.tut.net = 1; if (!NET || p.i === NET.me) toast('怪物暈頭轉向了!走過去按互動鍵丟網子,抓回家養', '#ffe14d', 6); } return 1;
+  sfx('q_star1', e.x); sfx('q_char', e.x); vfx(() => { spk5(e.x, e.y - e.h * 0.5, 60, 'gold'); }); const s = petSv(p); if (!s.tut.net) { s.tut.net = 1; if (!NET || p.i === NET.me) toast('怪物暈頭轉向了!走過去按互動鍵丟網子,抓回家養', '#ffe14d', 6); } return 1;
 }
 function dizzyTick(e, dt) {
   const N = e.net, p = N ? N.p : null; e.hp = Math.max(1, e.hp); e.under = 1; if (G.room && G.room.state === 'active' && !N && !G.players.some(q => !q.down)) e.dz -= dt;

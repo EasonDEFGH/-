@@ -36,7 +36,7 @@ function adapt() {
 function setHard(v) { // 打到一半改強度:場上的怪物和頭目馬上跟著變
   const R = G.run, A = hard(), h = R ? R.hk : 1, m = R ? R.mk : 1, bm = bossMk(m), old = OPT.hard; OPT.hard = v; const B = hard(); if (!R || R.over || A === B) return; const s = A.spd * (1 + R.tf * 0.35), M = R.hm || (R.hm = {}); M[old] = [h * enemyHpMul(R.lv), m * enemyDmgMul(R.lv)]; adStart(R); R.tk = hurtSum();
   if (M[v] && B.lead) { R.hk = M[v][0] / enemyHpMul(R.lv); R.mk = M[v][1] / enemyDmgMul(R.lv); adSet(R, 1, 1); } // 切回用過的強度:回到離開時的樣子,來回切不會越切越弱
-  for (const e of G.en) { const b = e.boss, k = b ? B.boss / A.boss * pw(R.hk / h, 0.75) : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
+  for (const e of G.en) { const b = e.boss; if (b && R.lord) continue; /* 頭目是玩家自己:難度不影響他 */ const k = b ? B.boss / A.boss * pw(R.hk / h, 0.75) : B.hp / A.hp * R.hk / h; e.hp *= k; e.mhp *= k; e.dmg *= b ? B.bdmg / A.bdmg * bossMk(R.mk) / bm : B.dmg / A.dmg * R.mk / m; if (!b) { e.spd *= B.spd * (1 + R.tf * 0.35) / s; e.ld = Math.random() * B.lead; } }
 }
 function startRun(stage, diff, endless) {
   clearWorld(); const th = STAGES[stage], coop = NET || SV.coop; G.scene = 'run'; G.ui = null;

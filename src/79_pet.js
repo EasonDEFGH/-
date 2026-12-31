@@ -12,7 +12,7 @@ const PETS = { // 種類: [進化成哪個頭目('' = 自己變大隻), 專屬�
   tofu: ['bobak', 'pois', 'g'], tako: ['kraken', 'boom', 'g'], tang: ['', 'heal', 't'], tinsol: ['jack', 'volley', 'c'], wmouse: ['', 'dig', 'c'], blocky: ['', 'split', 't'],
   speaker: ['djking', 'sound', 't'], vinyl: ['djking', 'sound', 'c'], note: ['', 'sound', 'g'],
 };
-const PETK = Object.keys(PETS), PSH = { skeleton: 'bone', imp: 'evil', puffer: 'spine', robot: 'plasb', cobra: 'poisonb', monkey: 'banana', alien: 'plasb', ufo: 'plasb', blinker: 'evil', kitsubi: 'fireb', tinsol: 'cball', cloudy: 'note', note: 'note', speaker: 'note', vinyl: 'vinyb', cart: 'rockb', tang: 'haw', kappa: 'water', tako: 'inkb' }; delete PSH.cloudy; // 會射東西的射什麼
+const PETK = Object.keys(PETS), PSH = { skeleton: 'bone', imp: 'evil', puffer: 'spine', robot: 'plasb', cobra: 'poisonb', monkey: 'banana', alien: 'plasb', ufo: 'plasb', blinker: 'evil', kitsubi: 'fireb', tinsol: 'cball', cloudy: 'note', note: 'note', speaker: 'note', vinyl: 'vinyb', cart: 'rockb', tang: 'haw', kappa: 'water', tako: 'inkball' }; delete PSH.cloudy; // 會射東西的射什麼
 const PMV = { // 招式: 名字、圖示、說明、冷卻、敵人多近才用
   dash: ['衝撞', 'dash', '一路衝過去,把擋路的怪物都撞飛', 7, 380], stomp: ['震地', 'g_stomp', '跳起來重重踩下去,把旁邊的怪物震暈', 9, 260], fire: ['噴火', 'fire', '噴出一大片火,燒到前面的怪物', 9, 230],
   ice: ['冰凍', 'ice', '把旁邊的怪物都凍住', 10, 170], pois: ['毒液', 'poison', '吐出一大灘毒,踩到的怪物一直受傷', 9, 320], zap: ['放電', 'thunder', '閃電在怪物之間跳來跳去', 8, 300], heal: ['補血', 'heal', '你受傷的時候,幫大家補血', 13, 0],
@@ -33,7 +33,7 @@ function cleanPet(s, o, int, obj) { // 匯入存檔時檢查
 function petDizzy(e, p) {
   const R = G.run; if (!PETS[e.kind] || e.dzN || e.quiet || e.mini || e.smB || e.boss || e.under || (e.z || 0) > 30 || !R || R.won || R.over || R.nopet || G.room && !R.endless && G.room.state !== 'active' || (R.dzT || 0) > R.t || !G.players.includes(p)) return 0;
   if (!chance(e.elite ? 0.5 : petSv(p).pet[e.kind] ? 0.035 : 0.13)) return 0; R.dzT = R.t + 22; e.dzN = 1; e.dz = 5; e.dzP = p; e.net = null; e.hp = 1; e.under = 1; e.burnT = e.poiT = e.freezeT = e.stunT = e.slowT = e.stone = e.kx = e.ky = 0; e.st = 0;
-  sfx('t_star7', e.x); sfx('q_char', e.x); vfx(() => { spk5(e.x, e.y - e.h * 0.5, 60, 'gold'); }); const s = petSv(p); if (!s.tut.net) { s.tut.net = 1; if (!NET || p.i === NET.me) toast('怪物暈頭轉向了!走過去按互動鍵丟網子,抓回家養', '#ffe14d', 6); } return 1;
+  sfx('q_star1', e.x); sfx('q_char', e.x); vfx(() => { spk5(e.x, e.y - e.h * 0.5, 60, 'gold'); }); const s = petSv(p); if (!s.tut.net) { s.tut.net = 1; if (!NET || p.i === NET.me) toast('怪物暈頭轉向了!走過去按互動鍵丟網子,抓回家養', '#ffe14d', 6); } return 1;
 }
 function dizzyTick(e, dt) {
   const N = e.net, p = N ? N.p : null; e.hp = Math.max(1, e.hp); e.under = 1; if (G.room && G.room.state === 'active' && !N && !G.players.some(q => !q.down)) e.dz -= dt;
