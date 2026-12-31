@@ -5,7 +5,7 @@ function newSave() {
   const s = {
     ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, tw: 0, fw: 0, trl: 0, day: 0, dayN: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
     p: ['batter', 'archer'], coop: false, seen: {}, rls: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
-    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0, playm: 0, catch: 0, evo: 0, crop: 0, fish: 0, cook: 0, ride: 0, build: 0 }, pet: {}, pon: ['', ''], food: { t: 0, c: 0, g: 0, f: 0 }, farm: Array(8).fill(null), dish: '', sd: '', fsh: 6,
+    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0, playm: 0, catch: 0, evo: 0, crop: 0, fish: 0, cook: 0, ride: 0, build: 0, lord: 0 }, lb: {}, pet: {}, pon: ['', ''], food: { t: 0, c: 0, g: 0, f: 0 }, farm: Array(8).fill(null), dish: '', sd: '', fsh: 6,
   };
   for (const h of HEROK) { s.lv[h] = { l: 1, x: 0 }; s.own[h] = HEROES[h].cost ? 0 : 1; s.eq[h] = bareGear(); }
   starter(s, s.p[0]); return s;
@@ -39,7 +39,7 @@ function cleanSave(o) {
   cleanTree(s, o, int); cleanGiant(s, o, int, obj);
   for (let d = 0; d < 3; d++) for (let i = 0; i < STAGES.length; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
   for (const k of HEROK.concat('co')) { const a = obj(o.ad)[k]; if (Array.isArray(a) && a.length === 2) s.ad[k] = a.map(v => num(v, -2, 60, 0)); }
-  s.tw = int(o.tw, 0, 9999, 0); s.fw = int(o.fw, 0, 9999, 0); s.trl = int(o.trl, 0, 10, 0); if (s.trl * 10 > s.tw) s.trl = 0; s.day = int(o.day, 0, 1e8, 0); s.dayN = int(o.dayN, 0, 1e5, 0); s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
+  s.tw = int(o.tw, 0, 9999, 0); s.fw = int(o.fw, 0, 9999, 0); if (o.lb && typeof o.lb === 'object') for (const g of STAGES) { const v = int(o.lb[g.boss], 0, 5, 0); if (v) s.lb[g.boss] = v; } s.trl = int(o.trl, 0, 10, 0); if (s.trl * 10 > s.tw) s.trl = 0; s.day = int(o.day, 0, 1e8, 0); s.dayN = int(o.dayN, 0, 1e5, 0); s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;
   if (Array.isArray(o.p) && o.p.length === 2 && o.p.every(h => typeof h === 'string' && has(HEROES, h) && s.own[h]) && o.p[0] !== o.p[1]) s.p = o.p.slice();
   cleanKits(s, o, obj, has); cleanPet(s, o, int, obj); cleanFarm(s, o, int, obj);
   for (const k of BASEK) if (obj(o.seen)[k]) s.seen[k] = 1;
@@ -72,7 +72,7 @@ function wakeWin() { // 改回這個視窗玩:別的視窗有新進度就讀新�
   if (t && t !== lastS) { SV = loadGame() || SV; toTitle(); loadSay(); } else { ui.focus = null; onBlur(); }
 }
 const SVS = () => NET && NSIM ? NET.sv : [SV], statUp = k => { for (const s of SVS()) s.stat[k]++; }; // 一起打的進度:連線時每個人的存檔都要記
-function saveGame() { const S = NET && (NSIM || G.scene === 'run') ? NET.sv[NET.me] : SV; if (!S || !winMine()) return; const p = packSave(S); /* 連線時只存自己的,不會存到隊友的 */ if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }
+function saveGame() { const S = NET && (NSIM || G.scene === 'run') ? NET.sv[NET.me] : SV; if (!S || S.ai || !winMine()) return; const p = packSave(S); /* 連線時只存自己的,不會存到隊友的 */ if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }
 function loadGame() { // 讀得出來就另外留一份;壞掉的先收起來不丟掉,改用留著的那份
   const t = lget(SAVE_KEY); let s = null; loadMsg = '';
   if (t) try { s = unpackSave(t); lastS = t; try { localStorage.setItem(SAVE_LAST, t); } catch (e) { } } catch (e) { try { localStorage.setItem(SAVE_BAD, t); } catch (_) { } }
