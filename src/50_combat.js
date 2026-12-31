@@ -57,7 +57,7 @@ function kill(e, p) {
 const heal = (p, v, quiet) => { if (p.down || p.rz > RZ - RZBOOM) return; const b = p.hp; v *= 1 + p.s.healb / 100; if (b + v > p.s.hp) overHeal(p, b + v - p.s.hp); p.hp = Math.min(p.s.hp, p.hp + v); if (p.gi) p.ghp = Math.min(p.gmhp, p.ghp + v); if (!quiet && p.hp - b >= 1) num(p.x, p.y - (p.gi ? 300 : 80), '+' + fmt(p.hp - b), '#6fe87a', 1); };
 function hurt(p, d, src, how) { // how:1 碰到怪、2 踩到地上的毒,這兩種不容易算成剛好閃過
   if (p.dgA > G.t && how !== 2 && (how !== 1 || G.t - p.dgS < 0.1)) dodged(p);
-  if (p.tf || p.down || p.rz > 0 || p.inv > 0 || p.dashT > 0 || p.star > 0 || G.ui || G.run && G.run.won) return false; if (p.gi) return gHurt(p, d, src); if (treeGuard(p, src) || rlBlock(p)) return false;
+  if (p.tf || p.down || p.rz > 0 || p.inv > 0 || p.dashT > 0 || p.star > 0 || G.ui || G.run && G.run.won) return false; if (p.gi) return gHurt(p, d, src); if (p.rd) return rdHurt(p, d, src); if (treeGuard(p, src) || rlBlock(p)) return false;
   if (chance((p.s.dodge + p.tv.d) / 100)) { p.inv = 0.35; p.dgT = 3; treeBlock(p, 0); num(p.x, p.y - 80, '閃避', '#9ce8ff', 0); return false; }
   if (p.s.sp.has('chrono') && chance(0.2)) { p.inv = 0.6; num(p.x, p.y - 80, '時光倒流!', '#c99aff', 1); ringFx(p.x, p.y - 24, 70, '#c99aff'); return false; }
   d = Math.max(1, d * 60 / (60 + Math.max(0, p.s.def)) * treeHurt(src) * (1 - Math.min(65, p.s.red + (p.s.tr.clutch && p.hp < p.s.hp * 0.3 ? 20 * p.s.tr.clutch : 0)) / 100) * (1 - Math.min(75, p.tv.r) / 100));
@@ -68,6 +68,7 @@ function hurt(p, d, src, how) { // how:1 碰到怪、2 踩到地上的毒,這兩
   if (p.hp <= 0) goDown(p); return true;
 }
 function goDown(p) {
+  if (p.rd) rideOff(p, 1);
   if (G.run && (rlDown(p) || treeSave(p))) return;
   if (G.run && p.s.sp.has('last') && !p.lastU) { p.lastU = 1; p.hp = 1; p.inv = 3; num(p.x, p.y - 96, '不屈!', '#ffb53d', 1); pfx('rise', p.x, p.y); sfx('ult'); return; }
   p.hp = 0; const R = G.run; if (!R) { p.hp = p.s.hp; return; }
@@ -89,7 +90,7 @@ function lob(x0, y0, x1, y1, T, sp, fn, h = 110, sc = 1) { G.lobs.push({ sx: SCX
 function zone(o) { o.t = 0; o.tick = 0; o.sx = SCX; if (NET) { o.cx = NET.c; o.vis = !NSIM; } if (UC && !(NET && !NSIM)) o.ut = UC; G.zones.push(o); if (G.zones.length > 70) { if (NET) netTrim(o); else G.zones.shift(); } return o; }
 function eshot(x, y, a, spd, d, sp, life = 3, r = 9, o) { if (CHE && CHE.chP) { shoot(CHE.chP, x, y, a, spd * 1.3, { d: CHE.chP.s.atk * (1 + tLv(CHE.chP, 'charm') * 0.2), sp, r: r + 3, life: life * 0.8, hit: [CHE] }); return; } if (G.es.length < 260) G.es.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, d, sp, life, r, a, rot: a }, o)); }
 function tele(o) { o.t = 0; o.sx = SCX; G.tele.push(o); return o; } // 攻擊預告:s 形狀 circle/line/cone
-function inTele(o, p) { const px = p.x, py = p.y - 8, gr = p.gi ? 40 : p.rl.tiny ? 4 : p.rl.mush ? 11 : 8; if (o.s === 'circle') return Math.hypot(px - o.x, py - o.y) < o.r + gr; if (o.s === 'ring') { const q = Math.hypot(px - o.x, py - o.y); return q < o.r + gr * 0.5 && q > o.r0 - gr * 0.5; } const dx = px - o.x, dy = py - o.y, c = Math.cos(o.a), s = Math.sin(o.a), u = dx * c + dy * s, v = Math.abs(-dx * s + dy * c); if (o.s === 'line') return u > 0 && u < o.len && v < o.w / 2 + gr; return Math.hypot(dx, dy) < o.len && Math.abs(angDiff(o.a, Math.atan2(dy, dx))) < o.w; }
+function inTele(o, p) { if (rdFly(p)) return false; const px = p.x, py = p.y - 8, gr = p.gi ? 40 : p.rl.tiny ? 4 : p.rl.mush ? 11 : 8; if (o.s === 'circle') return Math.hypot(px - o.x, py - o.y) < o.r + gr; if (o.s === 'ring') { const q = Math.hypot(px - o.x, py - o.y); return q < o.r + gr * 0.5 && q > o.r0 - gr * 0.5; } const dx = px - o.x, dy = py - o.y, c = Math.cos(o.a), s = Math.sin(o.a), u = dx * c + dy * s, v = Math.abs(-dx * s + dy * c); if (o.s === 'line') return u > 0 && u < o.len && v < o.w / 2 + gr; return Math.hypot(dx, dy) < o.len && Math.abs(angDiff(o.a, Math.atan2(dy, dx))) < o.w; }
 
 // ---------- 掉落物 ----------
 const PKS = ['magnet', 'bomb', 'freeze', 'inv', 'gun', 'zapall', 'fast', 'shld'];
@@ -136,7 +137,7 @@ function updatePlayer(p, dt) {
   if (NET || p.i === 0 && !p.bot) { const j = NET ? NET.mv[p.i] : joyDir(); if (j) { p.wx = j[0]; p.wy = j[1]; if (!(p.rootT > G.t)) [mx, my] = j; } } // wx、wy:玩家想往哪走(定住時也算)
   if (G.play) { playMove(p, dt, mx, my, K); return; }
   if (p.down) { reviveTick(p, dt); return; } if (p.fish) { fishTick(p, dt, K, mx, my); return; }
-  if (p.tf || p.gi) { updateGiant(p, dt, K, mx, my); return; }
+  if (p.tf || p.gi) { updateGiant(p, dt, K, mx, my); return; } if (p.rd) { rideTick(p, dt, K, mx, my); return; }
   if (p.s.tr.crowd && (p.crT = (p.crT || 0) - dt) <= 0) { p.crT = 0.25; p.crowd = 0; eachNear(p.x, p.y - 14, 180, () => { p.crowd++; }); }
   p.focT = (p.focT || 0) + dt; p.mx = mx; p.my = my; { const f = Math.min(1, dt * 3.5), x = p.gx || 0, y = p.gy || 0; p.gx = x + ((mx || 0) - x) * f; p.gy = y + ((my || 0) - y) * f; } // gx、gy:最近往哪邊走(怪物用來包抄)
   if (mx) p.face = mx > 0 ? 1 : -1;
@@ -246,7 +247,7 @@ const inPool = (z, p) => Math.hypot(p.x - z.x, (p.y - z.y) / (z.k === 'web' ? 0.
 function updateZones(dt) {
   for (const z of G.zones) {
     if (z.cut) continue; if (NET) netCx(z.cx); SCX = z.sx || null; z.t += dt; z.tick -= dt; const hit = z.tick <= 0; if (hit) z.tick = z.iv || 0.4; if (z.vis) { if (z.up) vfx(() => z.up(z, hit, dt)); continue; } if (z.up) { if (z.ut) inUlt(z.ut, () => z.up(z, hit, dt)); else z.up(z, hit, dt); continue; }
-    if (z.foe) { if (hit) for (const p of G.players) if (!p.down && p.air <= 0 && inPool(z, p)) { hurt(p, z.d, z.k === 'ink' ? '墨汁' : z.k === 'fire' ? '火焰' : '毒液', 2); if (z.k === 'web' || z.k === 'ink') p.slow = 0.8 * (1 - tLv(p, 'slowr') * 0.15); } if (z.k === 'fire' && c60(0.3)) part(z.x + rand(-z.r, z.r) * 0.7, z.y + rand(-z.r, z.r) * 0.5, 0, -90, 0.5, 9, pick(['#ff8a2a', '#ffe14d'])); continue; }
+    if (z.foe) { if (hit) for (const p of G.players) if (!p.down && p.air <= 0 && !rdFly(p) && inPool(z, p)) { hurt(p, z.d, z.k === 'ink' ? '墨汁' : z.k === 'fire' ? '火焰' : '毒液', 2); if (z.k === 'web' || z.k === 'ink') p.slow = 0.8 * (1 - tLv(p, 'slowr') * 0.15); } if (z.k === 'fire' && c60(0.3)) part(z.x + rand(-z.r, z.r) * 0.7, z.y + rand(-z.r, z.r) * 0.5, 0, -90, 0.5, 9, pick(['#ff8a2a', '#ffe14d'])); continue; }
     if (z.k === 'peel') { eachNear(z.x, z.y - 8, z.r, e => { if (e.fly && !e.boss) return; z.T = 0; if (!e.boss) { e.stunT = 1.1; e.slip = 1.1; } hitEnemy(e, z.d, z.p, { np: 1, a: rand(0, TAU), kb: 200 }); sfx('slip'); return true; }); continue; }
     if (z.k === 'hole') { if (z.act && z.t > z.act) continue; eachNear(z.x, z.y - 10, z.r, e => { if (e.boss || e.still) return; const a = Math.atan2(z.y - e.y, z.x - e.x), f = (e.heavy ? 130 : 300) * dt; if (dist(e, z) > 14) { e.x += Math.cos(a) * f; e.y += Math.sin(a) * f; } }); if (c60(0.5)) { const a = rand(0, TAU); part(z.x + Math.cos(a) * z.r * 0.8, z.y + Math.sin(a) * z.r * 0.8, -Math.cos(a) * 260, -Math.sin(a) * 260, 0.4, 6, z.wat ? '#e8faff' : '#c99aff'); } }
     if (z.k === 'torn') { const nx = z.x + z.vx * dt, ny = z.y + z.vy * dt; if (solidPx(nx, z.y)) z.vx *= -1; else z.x = nx; if (solidPx(z.x, ny)) z.vy *= -1; else z.y = ny; eachNear(z.x, z.y - 10, z.r * 1.5, e => { if (e.boss || e.still) return; const a = Math.atan2(z.y - e.y, z.x - e.x) + 0.5, f = (e.heavy ? 110 : 270) * dt; if (dist(e, z) > 16) { e.x += Math.cos(a) * f; e.y += Math.sin(a) * f; } }); }
@@ -345,7 +346,7 @@ function updateEnemies(dt) {
   let j = 0; for (const e of G.en) if (!e.dead) G.en[j++] = e; G.en.length = j;
 }
 function dot(e, d) { e.hp -= d; if (e.dotP) e.dotP.dmg += d; if (e.hp <= 0) kill(e, e.dotP || G.players[0]); }
-function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && !rlSafe(e, p) && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - treeTm('tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n, 1)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
+function contact(e) { if (e.dead || !e.dmg || e.ac > 0 || e.air > 0 || e.under || e.kind === 'bomber') return; for (const p of G.players) if (!p.down && p.air <= 0 && !rlSafe(e, p) && !(rdFly(p) && !e.fly) && Math.hypot(p.x - e.x, (p.y - e.y) * 1.15) < e.r * 0.8 + (p.gi ? 62 : p.r)) { if (hurt(p, e.dmg * (e.wkT > G.t ? 1 - treeTm('tduel') * 0.08 : 1), e.boss ? BOSS[e.kind].n : e.def.n, 1)) { e.ac = 0.7; if (p.s.thorn) hitEnemy(e, p.s.atk * p.s.thorn * 1.2, p, { np: 1, a: angTo(p, e), kb: 260 }); } } }
 function aiStep(e, p, dt) {
   let d = Math.hypot(p.x - e.x, p.y - e.y) || 1; const ai = e.def.ai, k = e.ld && d > 80 ? Math.min(e.ld * 212, (d - 80) * 0.9) : 0, dx = p.x + (k && p.gx || 0) * k - e.x, dy = p.y + (k && p.gy || 0) * k - e.y, D = Math.hypot(dx, dy) || 1, S = e.spd * (e.slowT > 0 ? 0.6 : 1); let ux = dx / D, uy = dy / D; if ((navOn || e.nvF > G.t) && navDir(e, p)) { ux = NV.x; uy = NV.y; d = Math.max(d, NV.d * TILE + 200); } let vx = ux * S, vy = uy * S; e.cd -= dt * hard().act * (1 + tuf() * 0.5);
   if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
