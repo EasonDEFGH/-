@@ -156,9 +156,9 @@ function updatePlayer(p, dt) {
   for (const o of G.props) if (o.use && !(o.can && !o.can(o, p))) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < 34 && d < bd) { bd = d; p.near = o; } }
   p.dzE = null; if (G.scene === 'run') { let b = 250; for (const e of G.en) if (e.dz > 0 && !e.net && !e.dead) { const d = dist(p, e); if (d < b) { b = d; p.dzE = e; } } if (p.dzE) p.near = null; }
   p.nearItem = null; if (G.scene === 'run' && !p.dzE) for (const q of G.picks) if (q.k === 'item' && !q.gone && q.t > 0.4) { const d = Math.hypot(q.x - p.x, q.y - p.y) - 12; if (d < 40 && d < bd) { bd = d; p.nearItem = q; p.near = null; } }
-  if (G.run && G.run.def && fortHand(p, K)) { /* 守城:在蓋東西 */ } else if ((anyPressed(K.act) || p.botAct) && p.mt !== 'save') { if (p.dzE) petThrow(p, p.dzE); else if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); }
+  const fh = G.run && G.run.def && fortHand(p, K); if (fh) { /* 守城:在蓋東西 */ } else if ((anyPressed(K.act) || p.botAct) && p.mt !== 'save') { if (p.dzE) petThrow(p, p.dzE); else if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); }
   if (G.scene === 'run') { if (p.ult > 0) p.ult -= dt; if (p.botUlt) castUlt(p); }
-  if (p.gone) return; if (G.scene === 'run') castInput(p, K, dt); attack(p, dt, K); if (G.scene === 'run') updateSkills(p, dt);
+  if (p.gone || p.rd) return; /* 剛騎上坐騎的那一格不能再放大招 */ if (G.scene === 'run') castInput(p, K, dt, fh); attack(p, dt, K); if (G.scene === 'run') updateSkills(p, dt);
 }
 function reviveTick(p, dt) { if (p.out) return; let on = false; for (const q of G.players) if (q !== p && !q.down && dist(p, q) < (q.gi ? 130 : 70) && (anyKey(keyMap(q).act) || q.botAct)) { on = true; p.rev += dt / 2; q.rvT = 0.15; } if (!on) p.rev = Math.max(0, p.rev - dt * 0.4); if (p.rev >= 1) reviveP(p, 0.5); }
 function reviveP(p, f) { startRevive(p, f, 1); }

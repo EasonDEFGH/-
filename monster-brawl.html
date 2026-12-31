@@ -70,7 +70,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = 'a9091f'; // 版本號,打包時填進來
+const BUILD = 'a0184d'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -3838,7 +3838,7 @@ function cleanSave(o) {
   };
   s.items = []; const ids = new Set();
   for (const it of o.items.slice(0, BAGMAX * 2)) {
-    if (!it || typeof it.b !== 'string' || !has(BASE, it.b) || !Number.isInteger(it.id) || it.id < 1 || ids.has(it.id)) continue;
+    if (!it || typeof it.b !== 'string' || !has(BASE, it.b) || !Number.isInteger(it.id) || it.id < 1 || it.id > 1e12 || ids.has(it.id)) continue;
     ids.add(it.id); s.items.push(one(it, it.id));
   }
   for (const it of s.items) growTrait(it); // 舊存檔裡已經強化過的裝備補上被動
@@ -3916,7 +3916,7 @@ if (/Android/i.test(navigator.userAgent)) fileEl.removeAttribute('accept'); // �
 fileEl.addEventListener('change', () => { readSaveFile(fileEl.files[0]); fileEl.value = ''; });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (G.scene !== 'run') readSaveFile(e.dataTransfer.files[0]); });
-function applyImport() { try { const cur = localStorage.getItem(SAVE_KEY); if (cur) localStorage.setItem(SAVE_BAK, cur); } catch (e) { } SV = importPending; importPending = null; saveGame(); }
+function applyImport() { try { const cur = localStorage.getItem(SAVE_KEY); if (cur) localStorage.setItem(SAVE_BAK, cur); } catch (e) { } SV = importPending; importPending = null; if (SV.coop && TOUCH && !matchMedia('(any-pointer: fine)').matches) setParty(() => { SV.coop = false; }); /* 手機沒有第二組按鍵:雙人的存檔改成單人 */ saveGame(); }
 function undoImport() { try { const t = localStorage.getItem(SAVE_BAK); if (!t) return false; SV = unpackSave(t); localStorage.removeItem(SAVE_BAK); saveGame(); return true; } catch (e) { return false; } }
 const hasUndo = () => { try { return !!localStorage.getItem(SAVE_BAK); } catch (e) { return false; } };
 
@@ -4809,9 +4809,9 @@ function updatePlayer(p, dt) {
   for (const o of G.props) if (o.use && !(o.can && !o.can(o, p))) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < 34 && d < bd) { bd = d; p.near = o; } }
   p.dzE = null; if (G.scene === 'run') { let b = 250; for (const e of G.en) if (e.dz > 0 && !e.net && !e.dead) { const d = dist(p, e); if (d < b) { b = d; p.dzE = e; } } if (p.dzE) p.near = null; }
   p.nearItem = null; if (G.scene === 'run' && !p.dzE) for (const q of G.picks) if (q.k === 'item' && !q.gone && q.t > 0.4) { const d = Math.hypot(q.x - p.x, q.y - p.y) - 12; if (d < 40 && d < bd) { bd = d; p.nearItem = q; p.near = null; } }
-  if (G.run && G.run.def && fortHand(p, K)) { /* 守城:在蓋東西 */ } else if ((anyPressed(K.act) || p.botAct) && p.mt !== 'save') { if (p.dzE) petThrow(p, p.dzE); else if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); }
+  const fh = G.run && G.run.def && fortHand(p, K); if (fh) { /* 守城:在蓋東西 */ } else if ((anyPressed(K.act) || p.botAct) && p.mt !== 'save') { if (p.dzE) petThrow(p, p.dzE); else if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); }
   if (G.scene === 'run') { if (p.ult > 0) p.ult -= dt; if (p.botUlt) castUlt(p); }
-  if (p.gone) return; if (G.scene === 'run') castInput(p, K, dt); attack(p, dt, K); if (G.scene === 'run') updateSkills(p, dt);
+  if (p.gone || p.rd) return; /* 剛騎上坐騎的那一格不能再放大招 */ if (G.scene === 'run') castInput(p, K, dt, fh); attack(p, dt, K); if (G.scene === 'run') updateSkills(p, dt);
 }
 function reviveTick(p, dt) { if (p.out) return; let on = false; for (const q of G.players) if (q !== p && !q.down && dist(p, q) < (q.gi ? 130 : 70) && (anyKey(keyMap(q).act) || q.botAct)) { on = true; p.rev += dt / 2; q.rvT = 0.15; } if (!on) p.rev = Math.max(0, p.rev - dt * 0.4); if (p.rev >= 1) reviveP(p, 0.5); }
 function reviveP(p, f) { startRevive(p, f, 1); }
@@ -5194,9 +5194,9 @@ function castSkill1(p, k) {
   return true;
 }
 // 按住:顯示範圍;放開:施放。按住時滑鼠有動就照滑鼠瞄準(單人),按互動鍵或滑鼠右鍵取消
-function castInput(p, K, dt) {
+function castInput(p, K, dt, fh) { // fh:這一下按鍵已經拿去蓋東西(收起卡片的 Q 不能順便放大招)
   for (const o of [p.scd, p.on]) for (const k in o) if (o[k] > 0) o[k] -= dt;
-  if (p.bd != null) { p.hold = null; return; }
+  if (p.bd != null || fh) { p.hold = null; return; }
   const solo = G.players.length === 1, A = manSkill() ? slots(p) : [], begin = (k, ks) => holdOn(p, k, ks, solo, holdGo);
   if (solo && mouse.down) G.mUse = G.t;
   A.forEach((k, i) => { if (!(k in p.scd)) p.scd[k] = 0; begin(k, K.sk[i]); if (p.botSk && p.scd[k] <= 0) { p.aimS[k] = null; castSkill(p, k); } }); begin('ult', K.ult); treeSlots(p).forEach((k, i) => { if (k) begin('t_' + k, K.tk[i]); });
@@ -5304,7 +5304,7 @@ function touchHUD(W, H) {
   } else if (p && !p.down) {
     const dc = Math.max(0, p.dashCd); X.globalAlpha = dc > 0 ? 0.5 : 1; round(...T.dash, 'dash', '衝刺', dc > 0 ? '#6b6480' : '#6fd6ff', 'TDash'); X.globalAlpha = 1;
     if (p.fish) round(...T.act, 'net6', '拉', p.fish.st === 2 ? '#7fdc4a' : '#8a82a5', 'TAct'); else if (p.dzE && p.mt !== 'save') round(...T.act, 'net6', '丟網子', '#ffe14d', 'TAct'); else if (p.mt === 'save' || p.mt && !p.near && !p.nearItem) round(...T.act, ...MACT[p.mt], 'TAct', 0.86); else if (p.bd != null) round(...T.act, 'hammer6', '蓋下去', '#7fdc4a', 'TAct'); else if (p.near || p.nearItem) round(...T.act, p.nearItem ? 'bag' : 'gift', p.nearItem ? '換上' : '互動', '#ffe14d', 'TAct'); else if (fortOn()) round(...T.act, 'hammer6', '建造', '#6fd6ff', 'TAct');
-    if (p.bd != null) { T.sk.forEach(([x, y], i) => add(x, y, 42, 'TSk' + i)); add(...T.ult, 'TUlt'); } else if (run) { T.sk.forEach(([x, y], i) => { if (manSkill() && slots(p)[i]) add(x, y, 42, 'TSk' + i); }); treeSlots(p).forEach((k, i) => { if (k) add(T.tk[i][0], T.tk[i][1], 29, 'TTk' + i); }); add(...T.ult, 'TUlt'); if (G.run.pend) add(...pickPos(W, H), 'TPick'); } if (run) add(...T.atk, 'TAtk'); else if (manAtk()) { padBtn(...T.atk, itemIcon('weapon', p.wid), '普攻', 0, 1, '#ff8a5a', { w: 1 }); add(...T.atk, 'TAtk'); } // 營地:手動才需要(打練習假人)
+    if (p.bd != null) { T.sk.forEach(([x, y], i) => add(x, y, 42, 'TSk' + i)); add(...T.ult, 'TUlt'); if (G.run.pend) add(...pickPos(W, H), 'TPick'); } else if (run) { T.sk.forEach(([x, y], i) => { if (manSkill() && slots(p)[i]) add(x, y, 42, 'TSk' + i); }); treeSlots(p).forEach((k, i) => { if (k) add(T.tk[i][0], T.tk[i][1], 29, 'TTk' + i); }); add(...T.ult, 'TUlt'); if (G.run.pend) add(...pickPos(W, H), 'TPick'); } if (run) add(...T.atk, 'TAtk'); else if (manAtk()) { padBtn(...T.atk, itemIcon('weapon', p.wid), '普攻', 0, 1, '#ff8a5a', { w: 1 }); add(...T.atk, 'TAtk'); } // 營地:手動才需要(打練習假人)
     if (keys.TAtk && pressed.TAtk && !manAtk()) toast('普攻現在是自動,到「暫停 → 設定」可以改手動', '#ffe9a8');
   }
   const J = JOY || { bx: 140, by: H - 130, x: 0, y: 0 }; X.globalAlpha = JOY ? 0.75 : 0.35; X.lineWidth = 4; X.strokeStyle = '#fff'; rr(X, J.bx - 76, J.by - 76, 152, 152, 76, 'rgba(36,28,52,.5)'); rr(X, J.bx + J.x * 60 - 32, J.by + J.y * 60 - 32, 64, 64, 32, '#d9d0f0'); X.globalAlpha = 1; X.strokeStyle = OUT; X.lineWidth = 3;
@@ -10192,7 +10192,7 @@ const P = {
   },
   heroes() {
     const e = UE, x0 = 60 - e, W = 1160 + e * 2, gx = x0 + 22, L = SV.coop ? [0, 1] : [0], slot = SV.coop ? ui.hero % 2 : 0, a = G.arg, HP = heroPage(), NP = Math.ceil(HP.length / 24), pgOf = h => Math.floor(HP.indexOf(h) / 24); dim(); panel(x0, 44, W, 642, '選角色'); if (a.pg == null) { a.pg = pgOf(SV.p[slot]); ui.hv = SV.p[slot]; } if (mouse.wheel) a.pg = clamp(a.pg + (mouse.wheel > 0 ? 1 : -1), 0, NP - 1);
-    if (NET || TOUCH) btn('co', gx, 82, 200, 48, NET ? '邀請隊友' : '和隊友連線', () => { if (NET) { pushUI('netroom'); return; } netReset2(); pushUI('net'); }, { c: '#3a7bd0', size: 18 }); else btn('co', gx, 82, 200, 48, SV.coop ? '目前:雙人合作' : '目前:單人遊玩', () => { setParty(() => { SV.coop = !SV.coop; }); ui.hero = 0; refreshParty(); }, { c: '#3a7bd0', size: 18 }); L.forEach(i => btn('sl' + i, gx + 210 + i * 200, 82, 192, 48, (i + 1) + 'P:' + HEROES[SV.p[i]].n, () => { ui.hero = i; ui.hv = SV.p[i]; a.pg = pgOf(SV.p[i]); }, { c: slot === i ? '#e07a3a' : '#51466e', size: 18 })); if (SV.coop) txt('先點 1P 或 2P,再選角色', gx + 622, 107, 17, '#ffe9a8', 0);
+    if (NET || TOUCH && !SV.coop) btn('co', gx, 82, 200, 48, NET ? '邀請隊友' : '和隊友連線', () => { if (NET) { pushUI('netroom'); return; } netReset2(); pushUI('net'); }, { c: '#3a7bd0', size: 18 }); else btn('co', gx, 82, 200, 48, SV.coop ? '目前:雙人合作' : '目前:單人遊玩', () => { setParty(() => { SV.coop = !SV.coop; }); ui.hero = 0; refreshParty(); }, { c: '#3a7bd0', size: 18 }); L.forEach(i => btn('sl' + i, gx + 210 + i * 200, 82, 192, 48, (i + 1) + 'P:' + HEROES[SV.p[i]].n, () => { ui.hero = i; ui.hv = SV.p[i]; a.pg = pgOf(SV.p[i]); }, { c: slot === i ? '#e07a3a' : '#51466e', size: 18 })); if (SV.coop) txt('先點 1P 或 2P,再選角色', gx + 622, 107, 17, '#ffe9a8', 0);
     const pickH = (h, sure) => { const H = HEROES[h], own = SV.own[h]; if (!own && TOUCH && !sure && ui.tp !== h) { ui.tp = ui.hv = h; if (SV.coins >= H.cost) toast('再點一次就解鎖 ' + H.n, '#ffe14d'); return; } ui.hv = h; if (!own) { if (SV.coins < H.cost) { sfx('no'); toast('金幣不夠(需要 ' + H.cost + ')', '#ff8a8a'); return; } SV.coins -= H.cost; SV.own[h] = 1; sfx('win'); toast('解鎖 ' + H.n + '!', '#ffe14d'); saveGame(); return; } setParty(() => { if (SV.p[1 - slot] === h) SV.p[1 - slot] = SV.p[slot]; SV.p[slot] = h; }); refreshParty(); if (SV.coop && slot === 0 && G.arg.first) ui.hero = 1; };
     const PH = HP.slice(a.pg * 24, a.pg * 24 + 24), gb = GHERO[ui.hv] && PH.includes(ui.hv) ? ui.hv : PH.find(h => GHERO[h]); if (gb) { const y = 136 + Math.ceil(PH.length / 6) * 119 + 3; gHeroCard(gb, gx, y, 721, 609 - y, pickH); }
     PH.forEach((h, i) => { const H = HEROES[h], x = gx + (i % 6) * 121, y = 136 + Math.floor(i / 6) * 119, own = SV.own[h], who = L.findIndex(q => SV.p[q] === h);
@@ -10330,8 +10330,8 @@ function pickBtn(W, H) {
   if (R.pend) for (const f of R.lvf) { const k = f.t / 0.62, e = k * k, x0 = W / 2 + (f.x - G.cam.x) * z, y0 = H / 2 + (f.y - G.cam.y) * z; for (let i = 0; i < 4; i++) { const u = Math.max(0, e - i * 0.05), a = x0 + (x - x0) * u, b = y0 + (y - y0) * u - Math.sin(u * Math.PI) * 90; X.globalAlpha = 1 - i * 0.24; ds(icon('pip'), a, b, 0.62 - i * 0.11); } X.globalAlpha = 1; }
 }
 function padHUD(p, x, y, W, H) {
-  const N = keyName(p), solo = G.players.length === 1, um = ultMax(p), ub = { busy: p.ult <= 0 && ulting(p), no: p.only }, A = manSkill() ? slots(p) : [], wi = itemIcon('weapon', p.wid), tp = TOUCH ? touchPad(W, H) : null, at = i => [x + 28 + i * 56, y + PANH + 36], P = tp ? tp.sk : solo ? [[W - 266, H - 82], [W - 241, H - 175], [W - 173, H - 243], [W - 80, H - 268]] : [2, 3, 4, 5].map(at);
-  P.forEach(([a, b], i) => { const k = A[i], r = tp ? 42 : solo ? 37 : 24; if (k) padBtn(a, b, r, icon(SKILLS[k].i), N.sk[i], p.scd[k] || 0, castCd(p, k), '#6fd6ff', { lv: p.sk[k], on: p.on[k] > 0 || p.vol[k] > 0, no: onlyNo(p, k) }); else if (tp && manSkill()) { X.globalAlpha = 0.3; X.lineWidth = 3; X.strokeStyle = '#6b6480'; rr(X, a - r, b - r, r * 2, r * 2, r, 'rgba(36,28,52,.6)'); X.globalAlpha = 1; } });
+  const N = keyName(p), solo = G.players.length === 1, um = ultMax(p), bd = p.bd != null /* 拿著建築卡:1~4 和大招鍵先給建築用 */, ub = { busy: p.ult <= 0 && ulting(p), no: p.only || bd }, A = manSkill() ? slots(p) : [], wi = itemIcon('weapon', p.wid), tp = TOUCH ? touchPad(W, H) : null, at = i => [x + 28 + i * 56, y + PANH + 36], P = tp ? tp.sk : solo ? [[W - 266, H - 82], [W - 241, H - 175], [W - 173, H - 243], [W - 80, H - 268]] : [2, 3, 4, 5].map(at);
+  P.forEach(([a, b], i) => { const k = A[i], r = tp ? 42 : solo ? 37 : 24; if (k) padBtn(a, b, r, icon(SKILLS[k].i), N.sk[i], p.scd[k] || 0, castCd(p, k), '#6fd6ff', { lv: p.sk[k], on: p.on[k] > 0 || p.vol[k] > 0, no: onlyNo(p, k) || bd }); else if (tp && manSkill()) { X.globalAlpha = 0.3; X.lineWidth = 3; X.strokeStyle = '#6b6480'; rr(X, a - r, b - r, r * 2, r * 2, r, 'rgba(36,28,52,.6)'); X.globalAlpha = 1; } });
   const ac = manAtk() ? '#ff8a5a' : '#8a82a5', al = manAtk() ? N.atk : '自動';
   if (tp) { padBtn(...tp.atk, wi, manAtk() ? '普攻' : '自動', 0, 1, ac, { w: 1 }); padBtn(...tp.ult, icon('star'), '大招', p.ult, um, '#ffe14d', ub); return; }
   if (solo) { padBtn(W - 80, H - 82, 50, wi, manAtk() ? N.atk + ' / 滑鼠' : al, 0, 1, ac, { w: 1 }); padBtn(W - 267, H - 269, 44, icon('star'), N.ult, p.ult, um, '#ffe14d', ub); } else { padBtn(...at(0), 24, wi, al, 0, 1, ac, { w: 1 }); padBtn(...at(1), 24, icon('star'), N.ult, p.ult, um, '#ffe14d', ub); }
@@ -10342,7 +10342,7 @@ function drawHUD() {
   if (G.play) { playHUD(W, H); hudMsg(W, H); return; }
   if (G.scene === 'base') { if (!G.ui) fishHud(W, H); box(14, 12, 268, 44, 'rgba(36,28,52,.88)', 20); ds(icon('gold'), 38, 34, 0.54); txt(fmt(SV.coins), 60, 35, 21, '#ffe14d', 0); ds(icon('stone'), 166, 34, 0.54); txt(fmt(SV.stones), 188, 35, 21, '#b5c2ff', 0); if (!G.ui) { txt(TOUCH ? '走到建築物旁邊,點「互動」' : '基地:走到建築物旁邊按互動鍵', TOUCH ? W / 2 + 130 : W / 2, 34, 22); if (!TOUCH) txt('P 暫停・B 背包・F 全螢幕・M 靜音', W / 2, H - 22, 18, '#fff'); } hudMsg(W, H); return; }
   G.players.forEach((p, i) => {
-    if (p.lord) { lordPanel(p, i ? W - 344 : 14, 14, W, H); return; } const w = 330, x = i ? W - w - 14 : 14, y = 14, gx = x + 82, gw = w - 92, giant = p.gi || p.tf || p.rd, face = heroSpr(p.h, 0, p.down ? 2 : 0), low = p.hp < p.s.hp * 0.3, hs = Math.min(Math.ceil(p.hp), Math.round(p.s.hp)) + ' / ' + Math.round(p.s.hp), um = ultMax(p), ur = !p.down && ultOk(p), us = ur ? (TOUCH ? '可以放「' : '按 ' + keyName(p).ult + ' 放「') + HEROES[p.h].u + '」' : p.ult <= 0 ? p.down ? '大招好了' : '大招進行中' : '大招 ' + Math.ceil(p.ult) + ' 秒';
+    if (p.lord) { lordPanel(p, i ? W - 344 : 14, 14, W, H); return; } const w = 330, x = i ? W - w - 14 : 14, y = 14, gx = x + 82, gw = w - 92, giant = p.gi || p.tf || p.rd, face = heroSpr(p.h, 0, p.down ? 2 : 0), low = p.hp < p.s.hp * 0.3, hs = Math.min(Math.ceil(p.hp), Math.round(p.s.hp)) + ' / ' + Math.round(p.s.hp), um = ultMax(p), ur = !p.down && ultOk(p), us = ur ? (TOUCH || p.bd != null ? '可以放「' : '按 ' + keyName(p).ult + ' 放「') + HEROES[p.h].u + '」' : p.ult <= 0 ? p.down ? '大招好了' : '大招進行中' : '大招 ' + Math.ceil(p.ult) + ' 秒';
     const panel_ = () => { box(x, y, w, PANH, 'rgba(36,28,52,.88)', 14); X.lineWidth = 3; X.strokeStyle = NPC[p.i]; rr(X, x + 7, y + 7, 67, 86, 10, '#51466e'); X.save(); X.beginPath(); X.rect(x + 9, y + 9, 63, 82); X.clip(); if (gBig(p)) gHeadPic(p, x + 40, y + 224, 0.33); else if (p.rd) rdFace(p, x + 40, y + 9); else ds(face, x + 40, y + 104, 1.1); X.restore();
     gauge(gx, y + 7, gw, 33, p.hp / p.s.hp, low ? '#ff3a4a' : '#ff5a62'); txt(hs, gx + gw / 2, y + 24, 22);
     if (giant) (p.rd ? rdBars : gHudBars)(p, y, gx, gw, R.lives && (!i || R.lord)); else { gauge(gx, y + 42, gw, 28, 1 - p.ult / um, ur ? '#e0a020' : '#7a48c8'); txt(us, gx + gw / 2, y + 56, fitS(us, 20, gw - 12), '#fff'); }
@@ -10481,7 +10481,7 @@ P.tree = function () {
 // 關卡裡的 Z X C V 按鈕
 function treePads(p, x, y, W, H) {
   const A = treeSlots(p); if (!A.some(Boolean)) return; const solo = G.players.length === 1, tp = TOUCH ? touchPad(W, H) : null, N = TOUCH ? ['', '', '', ''] : TKEYS[solo ? 0 : p.i], y1 = y + padRow(p);
-  A.forEach((k, i) => { if (!k) return; const [a, b] = tp ? tp.tk[i] : solo ? [W / 2 + (i - 1.5) * 76, H - 88] : [x + 28 + i * 56, y1], r = tp ? 29 : solo ? 31 : 24; padBtn(a, b, r, icon(TNODE[k].i), N[i], p.tcd[k] || 0, treeCd(p, k), TREEB[TNODE[k].b][2], { on: tbOn(p, k), no: p.only }); });
+  A.forEach((k, i) => { if (!k) return; const [a, b] = tp ? tp.tk[i] : solo && G.run && G.run.def ? [46 + i * 68, H - 112] /* 守城:中間是建築卡片 */ : solo ? [W / 2 + (i - 1.5) * 76, H - 88] : [x + 28 + i * 56, y1], r = tp ? 29 : solo ? 31 : 24; padBtn(a, b, r, icon(TNODE[k].i), N[i], p.tcd[k] || 0, treeCd(p, k), TREEB[TNODE[k].b][2], { on: tbOn(p, k), no: p.only || p.bd != null }); });
 }
 
 // ===== 72_hue.js =====
@@ -12336,7 +12336,7 @@ const petAtk = a => { const p = a.p, q = petRow(petSv(p), a.kind) || [1, 0, 0]; 
 function ownSave(p) { if (NET) { NET.own = 1; if (p.i === NET.me) saveGame(); } else saveGame(); }
 function cleanPet(s, o, int, obj) { // 匯入存檔時檢查
   for (const k of PETK) { const q = obj(o.pet)[k]; if (!Array.isArray(q)) continue; const l = int(q[0], 1, PETMAX, 1); s.pet[k] = [l, int(q[1], 0, petNeed(PETMAX), 0), int(q[2], 0, l >= PEVL[2] ? 2 : l >= PEVL[1] ? 1 : 0, 0)]; }
-  for (const i of [0, 1]) { const k = Array.isArray(o.pon) ? o.pon[i] : ''; s.pon[i] = typeof k === 'string' && s.pet[k] && !(i && s.pon[0] === k) ? k : ''; } for (const k of FOODK) s.food[k] = int(obj(o.food)[k], 0, 999, 0);
+  for (const i of [0, 1]) { const k = Array.isArray(o.pon) ? o.pon[i] : ''; s.pon[i] = typeof k === 'string' && hasK(s.pet, k) && !(i && s.pon[0] === k) ? k : ''; } for (const k of FOODK) s.food[k] = int(obj(o.food)[k], 0, 999, 0);
 }
 // ---- 抓:剩一口氣的怪物有機會暈頭轉向,丟網子,掙扎三下沒逃走就抓到了 ----
 function petDizzy(e, p) {

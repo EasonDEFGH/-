@@ -27,7 +27,7 @@ const petAtk = a => { const p = a.p, q = petRow(petSv(p), a.kind) || [1, 0, 0]; 
 function ownSave(p) { if (NET) { NET.own = 1; if (p.i === NET.me) saveGame(); } else saveGame(); }
 function cleanPet(s, o, int, obj) { // 匯入存檔時檢查
   for (const k of PETK) { const q = obj(o.pet)[k]; if (!Array.isArray(q)) continue; const l = int(q[0], 1, PETMAX, 1); s.pet[k] = [l, int(q[1], 0, petNeed(PETMAX), 0), int(q[2], 0, l >= PEVL[2] ? 2 : l >= PEVL[1] ? 1 : 0, 0)]; }
-  for (const i of [0, 1]) { const k = Array.isArray(o.pon) ? o.pon[i] : ''; s.pon[i] = typeof k === 'string' && s.pet[k] && !(i && s.pon[0] === k) ? k : ''; } for (const k of FOODK) s.food[k] = int(obj(o.food)[k], 0, 999, 0);
+  for (const i of [0, 1]) { const k = Array.isArray(o.pon) ? o.pon[i] : ''; s.pon[i] = typeof k === 'string' && hasK(s.pet, k) && !(i && s.pon[0] === k) ? k : ''; } for (const k of FOODK) s.food[k] = int(obj(o.food)[k], 0, 999, 0);
 }
 // ---- 抓:剩一口氣的怪物有機會暈頭轉向,丟網子,掙扎三下沒逃走就抓到了 ----
 function petDizzy(e, p) {
