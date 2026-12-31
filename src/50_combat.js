@@ -10,7 +10,7 @@ function hitEnemy(e, d, p, o = {}) { if (OWNA.gg && !o.dot) o = gearO(e, p, o, O
 function hitEnemy1(e, d, p, o) {
   if (e.dead || !p) return 0; if (SCX && TREEND.has(SCX) && !o.own) return pushOnly(e, p, o);
   const s = p.s, big = e.boss || e.elite, d0 = d, raw = o.raw; // d0:還沒算加成的傷害,再打一次要用這個(不然加成會乘兩遍)。raw:已經算好加成的傷害,直接扣
-  if (!raw && s.sp.has('rage') && p.hp < s.hp * 0.5) d *= 1.35; if (!raw && big && s.sp.has('giant')) d *= 1.3; if (e.shieldT > 0) d *= 0.3; if (e.frogT > G.t) d *= 1.5;
+  if (!raw && s.sp.has('rage') && p.hp < s.hp * 0.5) d *= 1.35; if (!raw && big && s.sp.has('giant')) d *= 1.3; if (!raw && big && FZS.has(SCX)) d *= 1.7; /* 合體技能打菁英、頭目更痛 */ if (e.shieldT > 0) d *= 0.3; if (e.frogT > G.t) d *= 1.5;
   if (!o.dot && !raw) { const q = e.hp / e.mhp; d *= 1 + ((big ? s.boss : 0) + (q < 0.3 ? s.exec : q > 0.9 ? s.first : 0) + (p.mx || p.my ? s.run : s.stand) + s.low * (1 - clamp(p.hp / s.hp, 0, 1)) + traitDmg(p) + dmg48(e, p, o)) / 100; d *= treeMul(p); d = treeDmg(e, d, p, o, big); }
   let cr = !o.nc && chance((s.crit + p.tv.c + treeCrit()) / 100); if (cr) { d *= 1 + (s.critD + (inTree() ? treeLv('tcritd') * 10 : 0)) / 100; if (s.sp.has('crit2') && chance(0.2)) d *= 2; }
   const elem = s.fire + s.ice + s.thunder + s.poison; if (!raw) d *= rand(0.9, 1.1) * (1 + elem / 400);
@@ -26,7 +26,7 @@ function hitEnemy1(e, d, p, o) {
     if (cr && s.tr.ember) { e.burn = Math.max(e.burn || 0, d * 0.3 * s.tr.ember / 2.5 * DT); e.burnT = 2.5; e.dotP = p; } if (cr && s.tr.chill) { e.slowT = 1.6; if (!e.boss && chance(0.1 * s.tr.chill)) freeze(e, 1); }
     if (o.stun && !e.boss && !e.still) e.stunT = Math.max(e.stunT || 0, o.stun * (1 - tuf() * 0.6));
     if (o.kb && !e.still) { const k = o.kb * (1 + s.kbk / 100) * (1 - tuf() * 0.55) / (e.boss ? 14 : e.heavy || e.elite ? 3 : 1); e.kx = Math.cos(o.a || 0) * k; e.ky = Math.sin(o.a || 0) * k; }
-    onHit48(e, d, p, o, cr); treeHit(e, d, p, o, cr, d0); dnum(e, d, cr ? '#ffd02e' : o.el ? ELC[o.el] : '#fff', cr ? 1 : 0); sfx(cr ? 'crit' : 'hit', e.x);
+    onHit48(e, d, p, o, cr); treeHit(e, d, p, o, cr, d0); rxMark(e, p, o); dnum(e, d, cr ? '#ffd02e' : o.el ? ELC[o.el] : '#fff', cr ? 1 : 0); sfx(cr ? 'crit' : 'hit', e.x);
     if (!o.nc) { hitFx(e, o.a != null ? o.a : rand(0, TAU), cr); } if (cr || chance(0.4)) burst(e.x, e.y - e.h * 0.45, cr ? 6 : 2, cr ? ['#ffe14d', '#fff'] : '#fff', cr ? 260 : 170, cr ? 6 : 4, 0.25);
     if (!o.np && s.sp.has('double') && chance(0.18)) { o = Object.assign({}, o, { np: 1 }); hitEnemy(e, d0, p, o); }
   }
@@ -284,7 +284,7 @@ const BULP = { pierce: 'shot drive wicon books gems pxls pearl', ric: 'shot driv
 const bulUse = (W, k) => !!W && (BULP[k].split(' ').includes(W.pat) && !(k === 'pierce' && (W.splash || W.pierce > 50)) || bulUse(W.also, k));
 // 對這個人有用的升級卡才發:沒有夥伴就不發「好夥伴」,不會燒也不會毒就不發「餘毒」,屬性已經到上限的也不發
 const SUMA = 'drone h_wolf h_vampire h_electric h_jewel h_bee'.split(' '), SUMK = SUMA.concat('cat h_archer h_florist h_dino snowman slimp h_magician h_tamer whelp h_wukong'.split(' ')), SUMH = ['ninja', 'engineer'];
-const DOTK = 'fring missile trail fskul meteor shroom firebl cloud whelp'.split(' '), DOTH = 'nurse scientist bee firework taoist witch medusa smith weather dragoon hooper chef delivery calli soccer dino golf racer clown mage barber tamer florist steam robot'.split(' ');
+const DOTK = 'fring missile trail fskul meteor shroom firebl cloud whelp f_firet f_shfir f_blimp'.split(' '), DOTH = 'nurse scientist bee firework taoist witch medusa smith weather dragoon hooper chef delivery calli soccer dino golf racer clown mage barber tamer florist steam robot'.split(' ');
 const STCAP = { crit: ['crit', 100], dodge: ['dodge', 55], cdr: ['cdr', 60], red: ['red', 40], life: ['life', 12], dbl: ['dbl', 45] };
 function cardUse(p, k) {
   const s = p.s, C = STCAP[k], sk = l => l.some(q => p.sk[q]), ts = l => treeSlots(p).some(q => l.includes(q));
@@ -292,12 +292,13 @@ function cardUse(p, k) {
     k === 'ally' ? SUMH.includes(p.h) || sk(SUMK) || G.allies.some(a => a.p === p) || ts(['clone']) || ['fairyk', 'army', 'ally2'].some(q => tLv(p, q) > 0) :
     k === 'dot' ? !!(s.fire || s.poison || s.tr.ember || tLv(p, 'tburn')) || DOTH.includes(p.h) || sk(DOTK) || ts(['totem', 'fissure', 'phoenix']) : true;
 }
-function skillPool(p) { const act = Object.keys(p.sk); return Object.keys(SKILLS).filter(k => { const S = SKILLS[k], l = S.act ? p.sk[k] || 0 : p.pas && p.pas[k] || 0; return l < S.max && !(S.h && S.h !== p.h) && !(S.act && !l && act.length >= maxAct()) && cardUse(p, k); }); }
+function skillPool(p) { const act = Object.keys(p.sk); return Object.keys(SKILLS).filter(k => { const S = SKILLS[k], l = S.act ? p.sk[k] || 0 : p.pas && p.pas[k] || 0; return l < S.max && !(S.h && S.h !== p.h) && (S.fz ? fzOk(p, k) : !(S.act && !l && (act.length >= maxAct() || fzHad(p, k)))) && cardUse(p, k); }); }
 function skillChoices(p) {
   const act = Object.keys(p.sk), o = skillPool(p), out = [];
-  while (out.length < 3 + treeLv('choice') && o.length) { const k = weighted(o, k => (SKILLS[k].act ? (p.sk[k] ? 2.8 : 1.8) : 0.85) * (act.length === 0 && SKILLS[k].act ? 1.6 : 1) * (k === 'own' ? 9 : 1) * (SKILLS[k].h ? 2.2 : 1)); out.push(k); o.splice(o.indexOf(k), 1); } return out;
+  const F = o.filter(k => SKILLS[k].fz), M = o.filter(k => fzHint(p, k)), N = M.filter(k => p.sk[k]), g = F.length ? F : N.length ? N : M; let at = -1; if (g.length && (F.length || chance(0.75))) { const k = pick(g); out.push(k); o.splice(o.indexOf(k), 1); at = randi(0, 2 + treeLv('choice')); } // 留一格給合體:可以合體的 > 還沒滿的那一半 > 還沒學的那一半
+  while (out.length < 3 + treeLv('choice') && o.length) { const k = weighted(o, k => (SKILLS[k].act ? (p.sk[k] ? 2.8 : 1.8) : 0.85) * (act.length === 0 && SKILLS[k].act ? 1.6 : 1) * (k === 'own' ? 9 : 1) * (fzHint(p, k) ? 1.5 : 1) * (SKILLS[k].h ? 2.2 : 1)); out.push(k); o.splice(o.indexOf(k), 1); } if (at > 0) out.splice(Math.min(at, out.length - 1), 0, out.shift()); return out;
 }
-function takeSkill(p, k) { const S = SKILLS[k]; p.pas = p.pas || {}; if (S.act) { p.sk[k] = (p.sk[k] || 0) + 1; needFx(); if (p.sk[k] === 6) banner(S.sup, S.n + ' 升到滿級!', '#ff8ad5', 1.8); } else { p.pas[k] = (p.pas[k] || 0) + 1; for (const q of [S.st, S.st2]) if (q) p.run[q[0]] = (p.run[q[0]] || 0) + q[1]; recalc(p); if (k === 'hp') heal(p, p.s.hp * 0.2); if (k === 'own' && p.pas.own >= OWNMAX) { banner('進化!' + p.W.n, p.W.t, '#ffe14d', 2.6); sfx('legend'); pfx('rise', p.x, p.y); ringFx(p.x, p.y, 200, '#ffe14d', 0.5, 12); } } }
+function takeSkill(p, k) { const S = SKILLS[k]; p.pas = p.pas || {}; if (S.fz) { if (fzOk(p, k)) fuse(p, k); return; } if (S.act) { p.sk[k] = (p.sk[k] || 0) + 1; needFx(); if (p.sk[k] === 6) banner(S.sup, S.n + ' 升到滿級!', '#ff8ad5', 1.8); } else { p.pas[k] = (p.pas[k] || 0) + 1; for (const q of [S.st, S.st2]) if (q) p.run[q[0]] = (p.run[q[0]] || 0) + q[1]; recalc(p); if (k === 'hp') heal(p, p.s.hp * 0.2); if (k === 'own' && p.pas.own >= OWNMAX) { banner('進化!' + p.W.n, p.W.t, '#ffe14d', 2.6); sfx('legend'); pfx('rise', p.x, p.y); ringFx(p.x, p.y, 200, '#ffe14d', 0.5, 12); } } }
 
 // ---------- 大招 ----------
 function useUlt(p) {
