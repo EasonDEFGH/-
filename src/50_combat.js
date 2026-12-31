@@ -41,7 +41,7 @@ const tuf = () => G.run ? G.run.tf : 0; // 怪物的韌性(0~1),在 60_run.js �
 function freeze(e, t) { if (e.boss || e.still) return; if (!UC) t *= 1 - tuf() * 0.6; e.freezeT = Math.max(e.freezeT || 0, t * (e.elite ? 0.5 : 1)); }
 function kill(e, p) {
   if (e.dead || !e.caught && (e.net || petDizzy(e, p))) return; e.dead = true; const R = G.run; if (!R) return; petKill(e);
-  R.kills++; for (const s of SVS()) { s.stat.kills++; s.kill[e.kind] = (s.kill[e.kind] || 0) + 1; } p.kills++; rlKill(e, p); if (e.elite && !e.quiet) { R.elK = 1; if (R.endless) relicEndless(e); } onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e); if (e.boss || e.elite || e.still) PAS = 0; // 頭目、菁英、機關倒下的特效不限量
+  R.kills++; for (const s of SVS()) { s.stat.kills++; s.kill[e.kind] = (s.kill[e.kind] || 0) + 1; } p.kills++; rlKill(e, p); if (e.elite && !e.quiet) { R.elK = 1; if (R.endless) relicEndless(e); } onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e); if (R.def) fortKill(e); if (e.boss || e.elite || e.still) PAS = 0; // 頭目、菁英、機關倒下的特效不限量
   if (e.boss) return bossDead(e, p); if (!e.elite && !e.still) { R.kn++; R.kt += Math.min(12, G.t - e.bt); }
   const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; if (!e.caught) { burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); dieSnd(e); }
   if (!e.quiet) {
@@ -73,6 +73,7 @@ function goDown(p) {
   if (G.run && p.s.sp.has('last') && !p.lastU) { p.lastU = 1; p.hp = 1; p.inv = 3; num(p.x, p.y - 96, '不屈!', '#ffb53d', 1); pfx('rise', p.x, p.y); sfx('ult'); return; }
   p.hp = 0; const R = G.run; if (!R) { p.hp = p.s.hp; return; }
   if (R.lives > 0) { R.lives--; startRevive(p, 0.6); G.es.length = 0; return; }
+  if (R.def && !R.over) { p.down = true; p.rev = 0; p.bd = null; p.dfT = 8; sfx('lose'); toast('水晶會把你救回來,等一下下', '#6fe0ff', 4); return; }
   p.down = true; p.rev = 0; sfx('lose');
   if (!alive().length) endRun(false); else if (!NET) toast(HEROES[p.h].n + ' 倒地了!隊友靠近按住互動鍵救人', '#ff6472', 5);
 }
@@ -153,7 +154,7 @@ function updatePlayer(p, dt) {
   for (const o of G.props) if (o.use && !(o.can && !o.can(o, p))) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < 34 && d < bd) { bd = d; p.near = o; } }
   p.dzE = null; if (G.scene === 'run') { let b = 250; for (const e of G.en) if (e.dz > 0 && !e.net && !e.dead) { const d = dist(p, e); if (d < b) { b = d; p.dzE = e; } } if (p.dzE) p.near = null; }
   p.nearItem = null; if (G.scene === 'run' && !p.dzE) for (const q of G.picks) if (q.k === 'item' && !q.gone && q.t > 0.4) { const d = Math.hypot(q.x - p.x, q.y - p.y) - 12; if (d < 40 && d < bd) { bd = d; p.nearItem = q; p.near = null; } }
-  if ((anyPressed(K.act) || p.botAct) && p.mt !== 'save') { if (p.dzE) petThrow(p, p.dzE); else if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); }
+  if (G.run && G.run.def && fortHand(p, K)) { /* 守城:在蓋東西 */ } else if ((anyPressed(K.act) || p.botAct) && p.mt !== 'save') { if (p.dzE) petThrow(p, p.dzE); else if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); }
   if (G.scene === 'run') { if (p.ult > 0) p.ult -= dt; if (p.botUlt) castUlt(p); }
   if (p.gone) return; if (G.scene === 'run') castInput(p, K, dt); attack(p, dt, K); if (G.scene === 'run') updateSkills(p, dt);
 }
@@ -339,7 +340,7 @@ function updateEnemies(dt) {
     if (caged(e)) e.kx = e.ky = 0; if (e.kx || e.ky) { if (moveEnt(e, e.kx * dt, e.ky * dt, Math.min(e.r, 24), e.fly) && e.kp && Math.abs(e.kx) + Math.abs(e.ky) > 130) { treeSmash(e); if (e.dead) continue; } const f = Math.max(0, 1 - 7 * dt); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 8) e.kx = e.ky = 0; }
     if (e.freezeT > 0) { e.freezeT -= dt; continue; } if (e.stunT > 0) continue;
     if (e.boss) { bossAI(e, dt * (e.slowT > 0 ? 0.8 : 1)); contact(e); continue; }
-    const p = e.decoy = goalAim(e) || treeLure(e) || nearestPlayer(e.x, e.y); if (!p) continue; if (e.chT > G.t) { CHE = e; aiStep(e, p, dt); CHE = null; } else { aiStep(e, p, dt); contact(e); }
+    const p = e.decoy = (G.run && G.run.def ? fortAim(e) : goalAim(e)) || treeLure(e) || nearestPlayer(e.x, e.y); if (!p) continue; if (e.chT > G.t) { CHE = e; aiStep(e, p, dt); CHE = null; } else { aiStep(e, p, dt); contact(e); }
   }
   // 敵人互相推開
   for (const e of G.en) { if (e.dead || e.still || e.boss || caged(e)) continue; let c = 0; const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096, a = grid.get(k); if (a) for (const q of a) { if (q === e || q.dead || q.fly !== e.fly) continue; const dx = e.x - q.x, dy = e.y - q.y, R = (e.r + q.r) * 0.82, m = dx * dx + dy * dy; if (m < R * R && m > 0.01) { const d = Math.sqrt(m), f = (R - d) * 0.24 * (e.heavy ? 0.4 : 1); const nx = e.x + dx / d * f, ny = e.y + dy / d * f, b = Math.min(e.r, 24) * 0.8; if (!solidPx(nx - b, ny - b * 0.6) && !solidPx(nx + b, ny - b * 0.6) && !solidPx(nx - b, ny + b * 0.5) && !solidPx(nx + b, ny + b * 0.5)) { e.x = nx; e.y = ny; } if (++c > 5) break; } } }
@@ -357,7 +358,7 @@ function aiStep(e, p, dt) {
   else if (ai === 'shoot') { if (d < 230) { vx *= -0.55; vy *= -0.55; } else if (d < 330) { vx = -uy * S * 0.5; vy = ux * S * 0.5; } if (e.st > 0) { e.st -= dt; vx = vy = 0; if (e.st <= 0) enemyShoot(e, p); } else if (e.cd <= 0 && d < 430) { e.cd = rand(2.4, 3.6); e.st = 0.45; } }
   else if (ai === 'ghost') { e.alpha = 0.3 + 0.7 * clamp(Math.sin(e.t * 1.6) * 1.6 + 0.6, 0, 1); if (e.alpha < 0.5) { vx *= 1.35; vy *= 1.35; } }
   else if (ai === 'hop') { const q = (e.t * 1.7) % 1; e.z = Math.sin(q * Math.PI) * 15; const f = q < 0.72 ? 1.4 : 0.1; vx *= f; vy *= f; }
-  else if (ai === 'bomb') { if (e.st > 0) { e.st -= dt; vx = vy = 0; e.flash = Math.sin(e.st * 34) > 0 ? 0.05 : 0; if (e.st <= 0) { e.quiet = 0; const x = e.x, y = e.y, D = e.dmg; boomFx(x, y, 96); for (const q of G.players) if (q.air <= 0 && Math.hypot(q.x - x, q.y - y) < 92) hurt(q, D, '炸彈怪'); eachNear(x, y, 92, q => { if (q !== e) hitEnemy(q, 40 * enemyHpMul(G.run.lv), G.players[0], { np: 1, a: Math.atan2(q.y - y, q.x - x), kb: 300 }); }); hitProps(x, y, 80, G.players[0]); kill(e, G.players[0]); return; } } else if (d < 62) { e.st = 0.75; sfx('warn'); } }
+  else if (ai === 'bomb') { if (e.st > 0) { e.st -= dt; vx = vy = 0; e.flash = Math.sin(e.st * 34) > 0 ? 0.05 : 0; if (e.st <= 0) { e.quiet = 0; const x = e.x, y = e.y, D = e.dmg; boomFx(x, y, 96); for (const q of G.players) if (q.air <= 0 && Math.hypot(q.x - x, q.y - y) < 92) hurt(q, D, '炸彈怪'); eachNear(x, y, 92, q => { if (q !== e) hitEnemy(q, 40 * enemyHpMul(G.run.lv), G.players[0], { np: 1, a: Math.atan2(q.y - y, q.x - x), kb: 300 }); }); hitProps(x, y, 80, G.players[0]); if (G.run.def) fortBoom(x, y, 60, 90); kill(e, G.players[0]); return; } } else if (d < 62) { e.st = 0.75; sfx('warn'); } }
   else if (ai === 'charge') { if (e.st > 0) { e.st -= dt; vx = vy = 0; if (e.st <= 0) e.lp = 0.55; } else if (e.lp > 0) { e.lp -= dt; vx = e.lx * 400; vy = e.ly * 400; } else if (d < 280 && e.cd <= 0) { e.cd = rand(3.5, 5); e.st = 0.65; e.lx = ux; e.ly = uy; tele({ s: 'line', x: e.x, y: e.y, a: Math.atan2(dy, dx), len: 230, w: 46, T: 0.65 }); } }
   else if (AI2[ai]) { const v = AI2[ai](e, p, dt, { d, ux, uy, S }); if (!v) return; vx = v[0]; vy = v[1]; }
   if ((e.lgT = (e.lgT || 0) + dt) > 2.4) { if (e.lgX != null && !e.def.still && d > (e.def.shot || AI2[ai] ? 440 : 190) && Math.hypot(e.x - e.lgX, e.y - e.lgY) < S * 0.9) { if (e.nvF > G.t) e.ovr = G.t + 1.2; e.nvF = G.t + 4; } e.lgT = 0; e.lgX = e.x; e.lgY = e.y; } // 走很久還在附近:被樹和箱子圍住了,照繞路地圖走出來;還是出不來就從上面跨過去(ovr)
@@ -372,7 +373,7 @@ function spawnBoss(id, x, y, hpM = 1) {
   e.hp = e.mhp = d.hp * enemyHpMul(lv) * R.hpMul * Math.pow(R.hk, 0.75) * coopBoss() * hpM * 1.3 * hard().boss; G.en.push(e); G.boss = e; pfx('gate', x, y + 10); music('boss'); roarSnd(e); shake(14); banner(d.n, d.d, d.c, 2.6); return e;
 }
 function bossAI(e, dt) {
-  const p = nearestPlayer(e.x, e.y); if (!p) return; const d = e.def, D = dist(e, p), a = angTo(e, p); e.tm -= dt; if (Math.abs(p.x - e.x) > 8 && e.st !== 'charge') e.face = p.x > e.x ? 1 : -1;
+  const p = G.run.def && fortAim(e) || nearestPlayer(e.x, e.y); if (!p) return; const d = e.def, D = dist(e, p), a = angTo(e, p); e.tm -= dt; if (Math.abs(p.x - e.x) > 8 && e.st !== 'charge') e.face = p.x > e.x ? 1 : -1;
   if (e.ph === 1 && e.hp < e.mhp * 0.5) { e.ph = 2; e.sig = 1; roarSnd(e, 2); shake(12); banner(d.n + '生氣了!', '使出絕招了,小心紅色區域', '#ff6472', 1.8); ringFx(e.x, e.y, 260, '#ff6472', 0.6, 12); e.shieldT = 1.2; drop('heal', e.x, e.y); }
   const fast = (e.ph === 2 ? 0.74 : 1) * hard().fast * (1 - tuf() * 0.15), dm = e.dmg;
   if (e.st === 'intro') { if (e.tm <= 0) { e.st = 'walk'; e.tm = 0.8; } return; }
@@ -404,5 +405,5 @@ function bossDead(e, p) {
   const R = G.run; for (const q of G.players) q.inv = Math.max(q.inv, 2); /* 頭目倒下的瞬間不會被剩下的小怪換掉 */ statUp('boss'); G.boss = null; G.es.length = 0; G.tele.length = 0; G.zones = G.zones.filter(z => !z.foe); shake(18); later(0.95, () => { boomFx(e.x, e.y, 200); if (BOSSEND[e.kind]) for (const x of BOSSEND[e.kind] === 'emp' ? [0] : [-70, 70]) pfx(BOSSEND[e.kind], e.x + x, e.y + 14, 1, 0, x > 0 ? 1 : 0); }); for (let i = 0; i < 7; i++) later(i * 0.13, () => boomFx(e.x + rand(-70, 70), e.y - rand(0, 110), 80)); banner('打倒' + e.def.n + '!', '', '#ffe14d', 3); roarSnd(e, 4); later(0.7, () => sfx('win'));
   for (const q of G.en) if (!q.dead && !q.boss) { q.quiet = 1; later(rand(0.1, 0.8), () => kill(q, p)); } G.spawns.length = 0;
   for (let i = 0; i < 26; i++) drop('coin', e.x, e.y); for (let i = 0; i < 6; i++) drop('xp3', e.x, e.y, { v: 6 }); for (let i = 0; i < 3; i++) drop('stone', e.x, e.y); drop('heal', e.x, e.y);
-  dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (p.s.sp.has('elite')) dropItem(e.x, e.y - 30, 1); if (R.tower) later(1.6, () => { if (G.room && G.room.state === 'active') { clearRoom(G.room); music('base'); } }); else if (!R.endless) { R.won = true; R.pend = 0; runClear(R); saveGame(); later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
+  dropItem(e.x - 60, e.y + 30, R.diff >= 1 ? 3 : 2); dropItem(e.x, e.y + 50, 1); dropItem(e.x + 60, e.y + 30, 1); if (p.s.sp.has('elite')) dropItem(e.x, e.y - 30, 1); if (R.tower) later(1.6, () => { if (G.room && G.room.state === 'active') { clearRoom(G.room); music('base'); } }); else if (!R.endless && !R.def) { R.won = true; R.pend = 0; runClear(R); saveGame(); later(1.6, () => { const r = G.room; if (r) { r.state = 'clear'; setDoors(r, false); addProp('portal', r.cx, r.cy, { solid: 1 }); toast('傳送門出現了!先撿完東西再離開', '#d9a8ff', 5); music('base'); } }); }
 }

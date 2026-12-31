@@ -115,7 +115,7 @@ function moveEnt(e, dx, dy, r, noSolid) {
   if (!ok(e.x, e.y)) { const q = openAt(e.x, e.y, ok); if (q) { e.x = q[0]; e.y = q[1]; } } // 身體被擠進牆裡的話先移出來,不然會永遠卡住
   let hitWall = false; const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 24)); dx /= n; dy /= n;
   for (let i = 0; i < n; i++) { if (ok(e.x + dx, e.y)) e.x += dx; else hitWall = true; if (ok(e.x, e.y + dy)) e.y += dy; else hitWall = true; }
-  if (!noSolid) for (const s of G.solids) { const rx = e.x - s.x, ry = e.y - s.y, R = r + s.r, q = rx * rx + ry * ry; if (q < R * R && q > 0.01) { const d = Math.sqrt(q), nx = s.x + rx / d * R, ny = s.y + ry / d * R; if (ok(nx, e.y)) e.x = nx; if (ok(e.x, ny)) e.y = ny; hitWall = hitWall || s; } }
+  if (!noSolid) for (const s of G.solids) { if (s.bld6 && (e.s || e.k)) continue; /* 守城:自己人走得過自己蓋的東西 */ const rx = e.x - s.x, ry = e.y - s.y, R = r + s.r, q = rx * rx + ry * ry; if (q < R * R && q > 0.01) { const d = Math.sqrt(q), nx = s.x + rx / d * R, ny = s.y + ry / d * R; if (ok(nx, e.y)) e.x = nx; if (ok(e.x, ny)) e.y = ny; hitWall = hitWall || s; } }
   return hitWall;
 }
 // 房間裡有牆的時候,怪物會繞過去:從目標那一格往外數步數,每隻往步數比較少的格子走。目標換格子才重算

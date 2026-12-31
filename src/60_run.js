@@ -10,10 +10,10 @@ function enterBase() {
   const B = (k, x, y, verb, ui, o) => addProp(k, r.x + x, r.y + y, Object.assign({ solid: 1, r: 60, h: 170, verb, bld: 1, use: (p) => ui === 'stage' ? openUI('stage') : openUI(ui, { p: p.i }) }, o));
   B('b_gate', 960, 250, '選關卡出發', 'stage', { r: 66, h: 205 }); B('b_shop', 400, 330, '買裝備', 'shop'); B('b_smith', 1520, 330, '強化裝備', 'smith'); B('b_store', 260, 620, '換裝備', 'bag'); B('b_room', 1660, 620, '換角色', 'heroes'); B('b_gym', 420, 960, '技能樹(永久變強)', 'tree');
   B('b_save', 1330, 930, '下載/匯入存檔', 'save', { r: 36, h: 118 }); B('b_book', 1530, 930, '看圖鑑和成就', 'book', { r: 34, h: 118 });
-  B('b_play', 1240, 330, '玩小遊戲', 'play', { r: 56, h: 188 });
+  B('b_play', 1240, 330, '玩小遊戲', 'play', { r: 56, h: 188 }); B('b_def', 680, 330, '守城', 'def', { r: 62, h: 190 });
   addProp('sign', r.x + 760, r.y + 560, { verb: '看操作說明' }); addProp('dummy', r.x + 720, r.y + 1010); addProp('dummy', r.x + 830, r.y + 1060); addProp('hoop', r.x + 1130, r.y + 1010); addProp('soccer', r.x + 1010, r.y + 1080); addProp('spring', r.x + 1200, r.y + 560);
   addProp('camp', r.x + 700, r.y + 800, { solid: 1, r: 26 });
-  for (const [x, y] of [[90, 140], [150, 1220], [1800, 160], [1830, 1200], [640, 150], [1260, 140], [90, 850], [1820, 880]]) addProp('tree', r.x + x, r.y + y);
+  for (const [x, y] of [[90, 140], [150, 1220], [1800, 160], [1830, 1200], [540, 140], [1260, 140], [90, 850], [1820, 880]]) addProp('tree', r.x + x, r.y + y);
   baseMore(r); G.room = r; placePlayers(r.x + 960, r.cy + 60); music('base'); saveGame();
   if (!SV.tut.base) { SV.tut.base = 1; openUI('help'); }
   if (treeMoved) { treeMoved = 0; toast('「永久變強」換成技能樹了,你練過的等級都還在!', '#ffe14d', 6); }
@@ -84,7 +84,7 @@ function callAirdrop(r) { const q = freeSpot(r, 130); G.air = { x: q.x, y: q.y, 
 function updateRun(dt) {
   const R = G.run; R.t += dt; G.calmT = calmRun() ? (G.calmT || 0) + dt : 0; if (G.tutT > 0) G.tutT -= dt; if (G.air) { G.air.z -= 240 * dt; if (G.air.z <= 0) { addProp('airdrop', G.air.x, G.air.y); burst(G.air.x, G.air.y, 10, '#d5dae3', 200, 9, 0.4); G.air = null; sfx('crate'); } }
   const need = xpNeed(R.plv); if (R.xp >= need) { R.xp -= need; R.plv++; levelBoom(); rlLevel(); lvFlash(R); } if (pickTick(R, dt)) return;
-  if (R.endless) return endlessTick(dt); let r = G.room; if (R.mods) modTick(R, r, dt); if (R.tower) towerTick(R, r, dt);
+  if (R.endless) return endlessTick(dt); if (R.def) return fortTick(dt); let r = G.room; if (R.mods) modTick(R, r, dt); if (R.tower) towerTick(R, r, dt);
   for (const q of G.map.rooms) if (q.state === 'new' && alive().some(p => inRoom(q, p, 58))) { if (['fight', 'elite', 'boss'].includes(q.type)) { if (pendWait(R) && !R.won) { R.ask = 1; return; } beginRoom(q); } else { q.state = 'clear'; q.seen = true; G.room = q; toast(q.ev ? EVN[q.ev] : ROOMN[q.type], '#ffe14d'); } break; } else if (q.state === 'clear' && alive().some(p => inRoom(q, p, 20)) && G.room !== q && G.room.state !== 'active') G.room = q;
   r = G.room; if (r.state !== 'active' || r.type === 'boss') return; const cnt = G.en.length + G.spawns.length; r.sp -= dt; if (r.airT > 0 && (r.airT -= dt) <= 0) callAirdrop(r);
   if (GOAL[r.goal]) { if (r.gOn && GOAL[r.goal].tick(r, dt)) goalEnd(r); return; }
@@ -101,7 +101,7 @@ function endlessTick(dt) {
   if (!G.boss && Math.floor(t / 150) > R.bossN) { R.bossN++; spawnBoss(STAGES[(R.bossN - 1) % STAGES.length].boss, r.cx, r.cy, 0.6); } else if (!G.boss) music('fight');
 }
 function endRun(win) {
-  const R = G.run; if (!R || R.over) return; if (R.won) win = true; /* 頭目已經打倒:從暫停離開也算過關 */ R.over = true; R.win = win; if (!win && !R.endless && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => { if (R.fin) R.fin(); }); R.fin = () => {
+  const R = G.run; if (!R || R.over) return; if (R.won) win = true; /* 頭目已經打倒:從暫停離開也算過關 */ R.over = true; R.win = win; if (!win && !R.endless && !R.def && hard().lead) adSet(R, hard().lose, hard().lose); later(win ? 0.1 : 1.2, () => { if (R.fin) R.fin(); }); R.fin = () => {
     R.fin = null; bagAll(); G.toasts.length = 0; const xp = Math.round((R.kills * 0.9 + (win ? 90 : 0) + R.bossN * 50) * (1 + R.lv * 0.3)); R.hxp = xp; R.ups = []; for (const p of G.players) R.ups[p.i] = [p.h, asP(p, () => gainHeroXp(p.h, xp))]; if (R.endless) { R.best = SVS().map(s => R.t > s.best); for (const s of SVS()) { s.best = Math.max(s.best, R.t); s.stat.endless = Math.max(s.stat.endless, R.t); } } if (win || R.t > 45) farmGrow();
     if (win && R.daily) dayWin(R); if (win && !R.tower) { runClear(R); const b = Math.round((120 + R.lv * 60) * (R.first ? 2 : 1) * (1 + treeTm('bonus') * 0.08)); SV.coins += b; R.bonus = (R.bonus || 0) + b; sfx('win'); } else sfx('lose'); for (const s of SVS()) s.shop = null; saveGame(); G.ui = null; openUI('result'); music('base');
   };
@@ -126,7 +126,7 @@ function updateCam(dt) {
   if (G.play) { playCam(dt); return; } if (gCam(dt)) return; dramaTick(dt);
   const c = G.cam, P = G.players; let x = 0, y = 0, z = 1; for (const p of P) { x += p.x; y += p.y - 24; } x /= P.length; y /= P.length; if (P.length > 1) { z = clamp(Math.min(VW / (Math.abs(P[0].x - P[1].x) + 420), VH / (Math.abs(P[0].y - P[1].y) + 420)), 0.78, 1); y -= 46; } // 往上多留一點:兩個人的狀態欄在上面,不要蓋到人
   else { x += P[0].mx * 34; y += P[0].my * 26; }
-  if (G.boss) z = Math.min(z, 0.88); if (P.some(p => p.rd)) { z = Math.min(z, 0.92); y -= 26; } const k = Math.min(1, dt * 6); c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (z - c.z) * Math.min(1, dt * 3);
+  if (G.boss) z = Math.min(z, 0.88); if (G.run && G.run.def) z = Math.min(z, 0.84); if (P.some(p => p.rd)) { z = Math.min(z, 0.92); y -= 26; } const k = Math.min(1, dt * 6); c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (z - c.z) * Math.min(1, dt * 3);
 }
 
 // ---------- 畫世界 ----------
