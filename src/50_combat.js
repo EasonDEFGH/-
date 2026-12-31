@@ -14,7 +14,7 @@ function hitEnemy1(e, d, p, o) {
   if (!o.dot && !raw) { const q = e.hp / e.mhp; d *= 1 + ((big ? s.boss : 0) + (q < 0.3 ? s.exec : q > 0.9 ? s.first : 0) + (p.mx || p.my ? s.run : s.stand) + s.low * (1 - clamp(p.hp / s.hp, 0, 1)) + traitDmg(p) + dmg48(e, p, o)) / 100; d *= treeMul(p); d = treeDmg(e, d, p, o, big); }
   let cr = !o.nc && chance((s.crit + p.tv.c + treeCrit()) / 100); if (cr) { d *= 1 + (s.critD + (inTree() ? treeLv('tcritd') * 10 : 0)) / 100; if (s.sp.has('crit2') && chance(0.2)) d *= 2; }
   const elem = s.fire + s.ice + s.thunder + s.poison; if (!raw) d *= rand(0.9, 1.1) * (1 + elem / 400);
-  if (e.freezeT > 0) d *= 1.2; if (p.ctr > G.t && !o.dot && !o.lk) d = dgHit(e, d, p);
+  if (e.freezeT > 0) d *= 1.2; if (p.ctr > G.t && !o.dot && !o.lk && !o.nc) d = dgHit(e, d, p);
   e.hp -= d; e.flash = 0.09; p.dmg += d; p.killer = 0;
   if (!o.dot) {
     if (s.life > 0) { const h = Math.min(d * s.life / 100, s.hp * 0.02); p.lsP = Math.min((p.lsP || 0) + h, s.hp * 0.06); }
@@ -361,7 +361,7 @@ function aiStep(e, p, dt) {
   if ((e.lgT = (e.lgT || 0) + dt) > 2.4) { if (e.lgX != null && !e.def.still && d > (e.def.shot || AI2[ai] ? 440 : 190) && Math.hypot(e.x - e.lgX, e.y - e.lgY) < S * 0.9) { if (e.nvF > G.t) e.ovr = G.t + 1.2; e.nvF = G.t + 4; } e.lgT = 0; e.lgX = e.x; e.lgY = e.y; } // 走很久還在附近:被樹和箱子圍住了,照繞路地圖走出來;還是出不來就從上面跨過去(ovr)
   if (e.jd > 0 && !(e.lp > 0) && !(e.st > 0)) { e.jd -= dt; vx = Math.cos(e.ja) * S; vy = Math.sin(e.ja) * S; }
   if ((e.jt = (e.jt || 0) + dt) > 0.7) { if (e.jw > 0.4 && d > 70 && Math.hypot(e.x - e.jx, e.y - e.jy) < S * 0.18) { e.jd = rand(0.4, 0.8); e.ja = rand(0, TAU); } e.jx = e.x; e.jy = e.y; e.jt = e.jw = 0; } // 被牆和東西夾住沒前進:先往別的方向走一下
-  const w = moveEnt(e, vx * dt, vy * dt, Math.min(e.r, 24), e.fly || e.ovr > G.t); if (w) e.jw += dt; if (w && !e.fly && !(e.lp > 0)) { const s = e.sd || (e.sd = chance(0.5) ? 1 : -1); moveEnt(e, -uy * s * S * dt * 0.8, ux * s * S * dt * 0.8, Math.min(e.r, 24)); if (chance(0.01)) e.sd = -s; }
+  const w = moveEnt(e, vx * dt, vy * dt, Math.min(e.r, 24), e.fly || e.ovr > G.t); if (w) e.jw = (e.jw || 0) + dt; if (w && !e.fly && !(e.lp > 0)) { const s = e.sd || (e.sd = chance(0.5) ? 1 : -1); moveEnt(e, -uy * s * S * dt * 0.8, ux * s * S * dt * 0.8, Math.min(e.r, 24)); if (chance(0.01)) e.sd = -s; }
 }
 
 // ---------- 頭目 ----------

@@ -77,18 +77,21 @@ function relicOpen(p, o) { o.ch = o.ch || {}; if (!o.ch[p.i]) o.ch[p.i] = rlPick
 function relicTake(p, o, i) { // i:選第幾個
   const k = o.ch && o.ch[p.i] && o.ch[p.i][i]; if (!k || o.got && o.got[p.i]) return; (o.got = o.got || {})[p.i] = 1; relicGive(p, k); if (o.fn) o.fn(p); relicLeft(o);
 }
-function relicLeft(o) { if (G.players.every(q => o.got[q.i])) { o.lab = ''; rmProp(o); pfx('poof', o.x, o.y - 20); } }
+function relicLeft(o) { if (G.players.every(q => o.got && o.got[q.i] || !rlOne(q))) { o.lab = ''; rmProp(o); pfx('poof', o.x, o.y - 20); } }
 function relicGive(p, k) {
   p.rl[k] = 1; p.r = p.rl.tiny ? 10 : p.rl.mush ? 18 : 14; asP(p, () => { recalc(p); SV.rls[k] = 1; }); needFx();
   sfx('legend'); vfx(() => { shok(p.x, p.y + 4, 120, ['#fff', '#ffe14d', '#ff9a2a'], 0.4, 14); fxAdd({ k: 'rlget', p, x: p.x, y: p.y, i: RELIC[k][1], T: 1.3 }); }); toast('得到寶物「' + RELIC[k][0] + '」!', '#ffe14d', 4);
 }
 FX3.rlget = (f, k) => { const t = f.T - f.t, u = Math.min(1, t * 6), y = f.p.y - 70 - 46 * ease_(Math.min(1, t * 2.4)); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + t * 1.4, r = 54 * u * (i % 2 ? 1 : 0.8); X.globalAlpha = Math.min(1, k * 2.5); pel(f.p.x + Math.cos(a) * r, y + Math.sin(a) * r, 5, 5, i % 2 ? '#fff6c4' : '#ffe14d'); } X.globalAlpha = Math.min(1, k * 4); ds(icon(f.i), f.p.x, y, 1.05 * (0.3 + 0.7 * u) * (1 + 0.25 * Math.sin(Math.min(1, t * 4) * Math.PI))); X.globalAlpha = 1; };
 // 什麼時候給:菁英房一定有;其他房間打贏菁英怪、而且隔了兩間以上也會有(怪物塔隔四層)。每個人最多 8 個
-const rlOk = () => G.players.some(p => rlN(p) < RLMAX && RELK.some(k => rlCan(p, k)));
+const rlOne = p => rlN(p) < RLMAX && RELK.some(k => rlCan(p, k)), rlOk = () => G.players.some(rlOne);
+function rlGone(me) { // 有人離開:剩下的人都拿過的寶物台收起來。me:只剩自己時原本是第幾個人(記錄要跟著換成第一個)
+  for (const o of G.props.slice()) { if (me > 0) for (const k of ['got', 'ch', 'sp']) if (o[k] && o.k !== 'cage') o[k] = { 0: o[k][me] }; if (o.k === 'relic') relicLeft(o); if (o.k === 'ev_wheel' && o.sp && !(o.spT > G.t) && G.players.every(q => o.sp[q.i])) o.used = 1; }
+}
 function relicAt(x, y, o) { const q = addProp('relic', x, y, o); vfx(() => { shok(x, y, 130, ['#fff', '#ffe14d', '#ff9a2a'], 0.45, 16); spk5(x, y - 50, 110, 'gold'); }); pfx('sbirth', x, y); sfx('item'); return q; }
 function relicRoom(r) {
   const R = G.run, k = R.elK; R.elK = 0; R.rlW = (R.rlW == null ? 1 : R.rlW) + 1; if (!(r.type === 'elite' || k && R.rlW >= (R.tower ? 4 : 3)) || !rlOk()) return; R.rlW = 0; let x = r.cx, y = r.cy - 104; if (r.type !== 'elite' || solidPx(x, y) || solidPx(x - 40, y) || solidPx(x + 40, y)) { const q = freeSpot(r, 170); x = q.x; y = q.y; }
-  later(0.8, () => { if (G.room !== r && !R.endless) return; relicAt(x, y); toast('打倒菁英怪!去選一個寶物', '#ffe14d', 5); });
+  later(0.8, () => { if (!G.map.rooms.includes(r)) { R.rlW = 9; return; } relicAt(x, y); toast('打倒菁英怪!去選一個寶物', '#ffe14d', 5); });
 }
 function relicEndless(e) { const R = G.run; if (R.t - (R.rlT || 0) < 80 || !rlOk() || G.props.some(o => o.k === 'relic')) return; R.rlT = R.t; const q = freeSpot(G.room, 150); relicAt(q.x, q.y); toast('打倒菁英怪!去選一個寶物', '#ffe14d', 5); }
 function rlProp(o) { const b = Math.sin(o.t * 3) * 5, g = Math.min(1, (o.a0 = (o.a0 || 0) + 0.04)); fxDraw('beam5', o.x, o.y - 26, o.t, 0.9); X.globalAlpha = 1; for (let i = 0; i < 5; i++) { const a = o.t * 1.5 + i * TAU / 5; pel(o.x + Math.cos(a) * 36, o.y - 74 + b + Math.sin(a) * 13, 4, 4, i % 2 ? '#fff' : '#ffe14d'); } ds(icon('gift'), o.x, o.y - 76 + b, 0.94 * g); }

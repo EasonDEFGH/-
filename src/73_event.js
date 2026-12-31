@@ -16,7 +16,7 @@ function evRoom(r) {
   const m = G.map; if (!m.evL || !m.evL.length) m.evL = shuffle(Object.keys(EVN)); const k = r.ev = G.evF || m.evL.pop(), x = r.cx, y = r.cy - 30; // evF:指定一種
   if (k === 'altar') addProp('altar', x, y); else if (k === 'lost') { const n = 6, w = randi(0, n - 1); for (let i = 0; i < n; i++) addProp('ev_box', x + (i % 3 - 1) * 190 + (i > 2 ? 46 : -46), r.cy + (i > 2 ? 96 : -76), { me: i === w ? 1 : 0, bad: i === w ? 0 : i % 2, wt: rand(0, 2) }); } else addProp('ev_' + k, x, k === 'wheel' ? y + 40 : y);
 }
-const evProp = (o, r) => G.props.find(q => q.k === o && inRoom(r, q));
+const evR = o => G.map.rooms.find(r => inRoom(r, o)) || G.room; // 東西在哪一間(轉輪盤的時候人可能已經走掉了)
 function evGo(r, g, o) { // 關門開打
   const R = G.run; if (r.state === 'active' || G.room.state === 'active') return false; bagAll(); r.state = 'active'; G.room = r; r.goal = g; R.elK = 0; r.order = Math.min(6, Math.max(1, R.cl || 1)); R.hpMul = (1 + r.order * 0.07) * coopHp() * (R.hpA || 1); r.n = r.total = 0; r.sp = 0.5; r.bad = r.gOn = 0; r.mbT = 0; o.used = 1; setDoors(r, true);
   for (const p of G.players) if (!inRoom(r, p, 30)) { p.x = o.x + rand(-60, 60); p.y = o.y + 80; } for (const a of G.allies) if (!inRoom(r, a, 10)) { a.x = G.players[0].x; a.y = G.players[0].y; }
@@ -37,7 +37,7 @@ Object.assign(GOAL, {
   evo: { ev: 1, n: '一招挑戰', s: '技能只剩抽到的那一招,但是冷卻快很多', start(r, o) { r.evo = o; r.total = evN(20, 5); evAll(p => { const L = Object.keys(p.sk); if (L.length) { p.only = pick(L); p.onT = G.t; p.scd[p.only] = 0; p.tm[p.only] = 1.4; } }); sfx('x_tick', o.x); later(1.1, () => sfx('x_tada', o.x)); r.sp = 1.6; },
     tick(r, dt) { if (r.n < r.total && r.sp <= 0 && G.en.length + G.spawns.length < 22) { const k = Math.min(r.total - r.n, randi(5, 8)); r.n += k; r.sp = 0.9; spawnGroup(r, k); } return r.n >= r.total && !G.en.length && !G.spawns.length; },
     hud: r => '只能用一招!剩 ' + evLeft(r) + ' 隻', end(r, o) { rmPropFx(o); addPend(2); toast('挑戰成功!多升 2 級', '#ffe14d', 4); addProp('chest', o.x, o.y + 10, { n: 2, min: 1 }); } },
-  evg: { ev: 1, n: '會長大的寶箱', s: '等越久東西越好,但是怪也越多。想拿就去打開', start(r, o) { r.evo = o; o.used = 0; o.gw = 0; o.gt = 0; o.on = 1; o.verb = '打開'; r.total = 1; r.sp = 1.2; },
+  evg: { ev: 1, n: '會長大的寶箱', s: '等越久東西越好,但是怪也越多。想拿就去打開', start(r, o) { r.evo = o; o.used = 0; o.gw = 0; o.gt = 0; o.on = 1; o.verb = '打開'; r.total = r.n = 1; r.sp = 1.2; },
     tick(r, dt) { const o = r.evo; if (!o.opn) { if (o.gw < 4) { o.gt += dt; if (o.gt >= 6) { o.gt = 0; o.gw++; o.gT = G.t; sfx('h_pop', o.x); vfx(() => { spk5(o.x, o.y - 30, 90 + o.gw * 16, 'gold'); shok(o.x, o.y, 110 + o.gw * 24, ['#fff', '#b8ff8a', '#4ac85a'], 0.35, 14); }); } } if (r.sp <= 0 && G.en.length + G.spawns.length < 8 + o.gw * 4 && (o.sn || 0) < evN(44, 6)) { const n = 3 + o.gw + G.run.diff; r.sp = 2.4 - o.gw * 0.25; o.sn = (o.sn || 0) + n; spawnGroup(r, n); /* 有上限:不能一直不開,賴著刷經驗 */ } return false; } return !G.en.length && !G.spawns.length; },
     hud: r => { const o = r.evo; return !o ? '' : o.opn ? '打倒剩下的 ' + evLeft(r) + ' 隻!' : o.gw > 3 ? '寶箱長到最大了,快打開!' : '寶箱正在長大…去打開,或是再等等'; }, end(r, o) { rmPropFx(o); } }
 });
@@ -60,7 +60,7 @@ Object.assign(PROPS, {
 });
 function evBlood(p, o) {
   if (p.hp < p.s.hp * 0.42 || !rlOk()) { sfx('no'); if (!NET || p.i === NET.me) toast(rlOk() ? '血不夠,補滿一點再來' : '寶物已經拿滿了', '#ff8a8a'); return; } p.hp -= p.s.hp * 0.4; num(p.x, p.y - 80, '-' + fmt(p.s.hp * 0.4), '#ff5a62', 1); o.used = 1; o.lab = '血之祭壇(用過了)'; sfx('k_bite', o.x); sfx('ult', o.x); p.hurtT = 0.3;
-  vfx(() => { for (let i = 0; i < 16; i++) fxAdd({ k: 'evdrop', x: p.x + rand(-14, 14), y: p.y - rand(14, 50), x2: o.x + rand(-20, 20), y2: o.y - 70, s: rand(-60, 60), d: i * 0.025, T: 0.42 + i * 0.025 }); }); later(0.75, () => { vfx(() => { burst(o.x, o.y - 70, 22, ['#ff3a5a', '#ff8a9a', '#ff2a4a', '#fff'], 330, 9, 0.7, 0, 500); spk5(o.x, o.y - 74, 90, 'gold'); shok(o.x, o.y, 170, ['#fff', '#ff8a9a', '#ff2a4a'], 0.4, 16); }); relicNear(G.room, o); });
+  vfx(() => { for (let i = 0; i < 16; i++) fxAdd({ k: 'evdrop', x: p.x + rand(-14, 14), y: p.y - rand(14, 50), x2: o.x + rand(-20, 20), y2: o.y - 70, s: rand(-60, 60), d: i * 0.025, T: 0.42 + i * 0.025 }); }); later(0.75, () => { vfx(() => { burst(o.x, o.y - 70, 22, ['#ff3a5a', '#ff8a9a', '#ff2a4a', '#fff'], 330, 9, 0.7, 0, 500); spk5(o.x, o.y - 74, 90, 'gold'); shok(o.x, o.y, 170, ['#fff', '#ff8a9a', '#ff2a4a'], 0.4, 16); }); relicNear(evR(o), o); });
 }
 FX3.evdrop = (f, k) => { const t = f.T - f.t - f.d; if (t < 0) return; const u = Math.min(1, t / 0.42), v = u * u, x = lerp(f.x, f.x2, v), y = lerp(f.y, f.y2, v) - Math.sin(u * Math.PI) * 84, w = 7.5 * (1 - u * 0.35); pel(x, y, w + 2, w + 2, '#a01030'); pel(x, y, w, w, '#ff3a5a'); pel(x - 1.5, y - 1.5, 1.6, 1.6, '#ffc0cc'); };
 function evBox(p, o) { // 夥伴躲在其中一個箱子
@@ -73,7 +73,7 @@ const WHI = ['gold', 'heal', 'skull', 'gift', 'bomb', 'chest', 'star', 'skull'],
 function evSpin(p, o) { const i = randi(0, 7); (o.sp = o.sp || {})[p.i] = 1; o.a0 = (o.a1 || 0) % TAU; o.a1 = 5 * TAU + TAU * 0.75 - TAU * (i + 0.5) / 8; o.t0 = G.t; o.spT = G.t + 3.9; o.win = -1; sfx('w_fan', o.x); for (let j = 0; j < 14; j++) later(0.1 + pw(j / 14, 1.8) * 2.8, () => sfx('x_tick', o.x)); later(3.1, () => { o.win = i; o.wT = G.t; evPrize(p, o, i); if (G.players.every(q => o.sp[q.i])) o.used = 1; }); }
 const whAng = o => { if (o.t0 == null) return (o.t || 0) * 0.12; const u = clamp((G.t - o.t0) / 3, 0, 1); return o.a0 + (o.a1 - o.a0) * (1 - pw(1 - u, 3)); };
 function evPrize(p, o, i) { // 轉到什麼
-  const r = G.room, x = o.x, y = o.y, k = WHI[i], good = k !== 'skull' && k !== 'bomb'; sfx(good ? 'x_tada' : 'k_spok', x); if (good) vfx(() => { spk5(x, y - 138 - WHR, 100, 'gold'); popX(x, y - 138, 90, 'conf', 1); });
+  const r = evR(o), x = o.x, y = o.y, k = WHI[i], good = k !== 'skull' && k !== 'bomb'; sfx(good ? 'x_tada' : 'k_spok', x); if (good) vfx(() => { spk5(x, y - 138 - WHR, 100, 'gold'); popX(x, y - 138, 90, 'conf', 1); });
   if (k === 'gold') { toast('金幣雨!', '#ffe14d', 4); for (let j = 0; j < 30; j++) later(j * 0.05, () => { const q = { x: clamp(x + rand(-330, 330), r.x + 50, r.x + r.pw - 50), y: clamp(y + rand(-60, 190), r.y + 60, r.y + r.ph - 30) }; vfx(() => fxAdd({ k: 'evcoin', x: q.x, y: q.y, T: 0.36 })); later(0.34, () => { drop('coin', q.x, q.y); if (j % 3 < 1) sfx('coin', q.x); }); }); }
   else if (k === 'heal') { toast('大家都補滿血了!', '#6fe87a', 4); evAll(q => { heal(q, q.s.hp); vfx(() => popX(q.x, q.y - 20, 90, 'green', 1)); }); }
   else if (k === 'gift') { toast('轉到寶物了!', '#ffe14d', 4); relicNear(r, { x, y: y - 10 }); }

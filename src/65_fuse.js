@@ -28,7 +28,7 @@ const fzOk = (p, k) => !p.sk[k] && FUSE[k].every(q => p.sk[q] > 5), fzHad = (p, 
 const fzHint = (p, k) => { const m = FMATE[k]; return m && p.sk[m[0]] ? m : null; };
 function fuse(p, k) { // 新的一招放在原本第一招的位置,另一格空出來
   const [a, b] = FUSE[k], L = Object.entries(p.sk), i = Math.min(L.findIndex(q => q[0] === a), L.findIndex(q => q[0] === b)); for (const q in p.sk) delete p.sk[q];
-  L.forEach(([q, l], j) => { if (j === i) p.sk[k] = 6; if (q !== a && q !== b) p.sk[q] = l; }); for (const q of [a, b]) for (const o of [p.scd, p.on, p.vol, p.tm, p.aimS]) if (o) delete o[q]; if (p.hold && (p.hold.k === a || p.hold.k === b)) p.hold = null;
+  L.forEach(([q, l], j) => { if (j === i) p.sk[k] = 6; if (q !== a && q !== b) p.sk[q] = l; }); for (const q of [a, b]) for (const o of [p.scd, p.on, p.vol, p.tm, p.aimS]) if (o) delete o[q]; if (p.hold && (p.hold.k === a || p.hold.k === b)) p.hold = null; if (p.only === a || p.only === b) p.only = k;
   needFx(); later(1.25, () => banner(SKILLS[k].n + '!', SKILLS[a].n + ' + ' + SKILLS[b].n + ' 合體成功,還空出一格技能', '#ffe14d', 2.4)); sfx('legend'); vfx(() => { fxAdd({ k: 'fuse', x: p.x, y: p.y - 150, p, a: SKILLS[a].i, b: SKILLS[b].i, c: SKILLS[k].i, T: 1.4 }); });
 }
 FX3.fuse = (f, k) => { // 兩個圖示撞在一起,變成新的一招
