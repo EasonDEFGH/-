@@ -73,7 +73,7 @@ function newMap(w, h, th) { return { w, h, t: new Uint8Array(w * h), rooms: [], 
 const tileAt = (m, x, y) => x < 0 || y < 0 || x >= m.w || y >= m.h ? 0 : m.t[y * m.w + x];
 const solidPx = (x, y) => { const t = tileAt(G.map, Math.floor(x / TILE), Math.floor(y / TILE)); return t === 0 || t === 2; };
 function carve(m, x, y, w, h, v) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (v === 1 || !m.t[j * m.w + i]) m.t[j * m.w + i] = v; }
-const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [17, 13], fun: [15, 11], arena: [32, 24], base: [30, 21], play: [22, 13] };
+const RSIZE = { start: [13, 10], fight: [22, 16], elite: [22, 16], boss: [26, 18], shop: [13, 10], treasure: [13, 10], altar: [17, 13], fun: [15, 11], arena: [32, 24], base: [46, 21], play: [22, 13], race: [94, 13] };
 const ROOMN = { start: '起點', fight: '戰鬥房', elite: '菁英房', boss: '頭目房', shop: '商人', treasure: '寶箱房', altar: '神祕房', fun: '遊樂場' };
 function addRoom(m, type, cx, cy) { const [w, h] = RSIZE[type], x = Math.round(cx - w / 2), y = Math.round(cy - h / 2), r = { type, tx: x, ty: y, w, h, x: x * TILE, y: y * TILE, pw: w * TILE, ph: h * TILE, cx: (x + w / 2) * TILE, cy: (y + h / 2) * TILE, state: 'new', seen: false, doors: [], links: [], id: m.rooms.length }; carve(m, x, y, w, h, 1); m.rooms.push(r); return r; }
 const PITX = 30, PITY = 22; // 房間和房間的距離(格):走道短一點,不用一直走路
@@ -115,7 +115,7 @@ function moveEnt(e, dx, dy, r, noSolid) {
   if (!ok(e.x, e.y)) { const q = openAt(e.x, e.y, ok); if (q) { e.x = q[0]; e.y = q[1]; } } // 身體被擠進牆裡的話先移出來,不然會永遠卡住
   let hitWall = false; const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 24)); dx /= n; dy /= n;
   for (let i = 0; i < n; i++) { if (ok(e.x + dx, e.y)) e.x += dx; else hitWall = true; if (ok(e.x, e.y + dy)) e.y += dy; else hitWall = true; }
-  if (!noSolid) for (const s of G.solids) { const rx = e.x - s.x, ry = e.y - s.y, R = r + s.r, q = rx * rx + ry * ry; if (q < R * R && q > 0.01) { const d = Math.sqrt(q), nx = s.x + rx / d * R, ny = s.y + ry / d * R; if (ok(nx, e.y)) e.x = nx; if (ok(e.x, ny)) e.y = ny; hitWall = hitWall || s; } }
+  if (!noSolid) for (const s of G.solids) { if (s.bld6 && (e.s || e.k)) continue; /* 守城:自己人走得過自己蓋的東西 */ const rx = e.x - s.x, ry = e.y - s.y, R = r + s.r, q = rx * rx + ry * ry; if (q < R * R && q > 0.01) { const d = Math.sqrt(q), nx = s.x + rx / d * R, ny = s.y + ry / d * R; if (ok(nx, e.y)) e.x = nx; if (ok(e.x, ny)) e.y = ny; hitWall = hitWall || s; } }
   return hitWall;
 }
 // 房間裡有牆的時候,怪物會繞過去:從目標那一格往外數步數,每隻往步數比較少的格子走。目標換格子才重算
@@ -207,7 +207,7 @@ function updateProps(dt) {
     if (o.spin > 0) { o.spin -= dt; if (o.spin <= 0) o.done(); }
     if (o.fuse != null) { o.fuse -= dt; o.x += o.vx * dt; o.y += o.vy * dt; part(o.x, o.y - 40, rand(-30, 30), -60, 0.3, 6, '#ffb53d'); let h = o.fuse <= 0 || solidPx(o.x, o.y); eachNear(o.x, o.y - 14, 12, () => h = true); if (h) { breakProp(o, o.by); } continue; }
     if (o.ball) { const v = Math.hypot(o.vx || 0, o.vy || 0); if (v > 5) { const ox = o.x, oy = o.y; if (solidPx(o.x + o.vx * dt, o.y)) o.vx *= -0.8; if (solidPx(o.x, o.y + o.vy * dt)) o.vy *= -0.8; o.x += o.vx * dt; o.y += o.vy * dt; if (solidPx(o.x, o.y)) { o.x = ox; o.y = oy; } o.rot = (o.rot || 0) + v * dt * 0.03; o.vx *= 1 - 0.9 * dt; o.vy *= 1 - 0.9 * dt; if (v > 180) eachNear(o.x, o.y - 10, 14, e => { if ((e.ballT || 0) < G.t) { e.ballT = G.t + 0.4; hitEnemy(e, (o.by || G.players[0]).s.atk * 2.2, o.by || G.players[0], { a: Math.atan2(o.vy, o.vx), kb: 380, np: 1 }); } }); } for (const p of G.players) if (!p.down && Math.hypot(p.x - o.x, p.y - o.y) < 32) { const a = Math.atan2(o.y - p.y, o.x - p.x), s = p.dashT > 0 ? 900 : 560; o.vx = Math.cos(a) * s; o.vy = Math.sin(a) * s; o.by = p; sfx('bounce'); } }
-    if (o.touch) for (const p of G.players) if (!p.down && !p.gi && !p.tf && Math.hypot(p.x - o.x, p.y - o.y) < o.r + 6) o.touch(p, o);
+    if (o.touch) for (const p of G.players) if (!p.down && !p.gi && !p.tf && Math.hypot(p.x - o.x, p.y - o.y) < o.r + 6) asP(p, () => o.touch(p, o));
     if (o.k in TRAPS) { const c = o.t % 3.2, up = c > 2.1; if (up && !o.up) { o.up = 1; o.hitS = new Set(); } if (!up) o.up = 0; if (up) { const D = 13 * enemyDmgMul(G.run ? G.run.lv : 1); for (const p of G.players) if (!o.hitS.has(p) && Math.hypot(p.x - o.x, p.y - o.y + 14) < 32) { o.hitS.add(p); hurt(p, D, PROPS[o.k].lab); } if (G.en.length) eachNear(o.x, o.y - 20, 26, e => { if (!o.hitS.has(e) && !e.fly) { o.hitS.add(e); hitEnemy(e, 26 * enemyHpMul(G.run.lv), G.players[0], { np: 1, el: o.k === 'vent' ? 'fire' : o.k === 'zapfl' ? 'thunder' : '' }); } }); if (o.k === 'vent' && c60(0.6)) part(o.x + rand(-12, 12), o.y - 20, rand(-20, 20), -rand(150, 280), 0.4, 10, pick(['#ff7a1a', '#ffe14d', '#ff4a2a'])); } }
     if (o.k === 'fountain' && !o.used && c60(0.1)) part(o.x + rand(-20, 20), o.y - 60, rand(-30, 30), -60, 0.6, 4, '#d0f2ff', 0, 300);
   }

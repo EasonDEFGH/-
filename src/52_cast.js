@@ -29,6 +29,7 @@ function castSkill1(p, k) {
 // 按住:顯示範圍;放開:施放。按住時滑鼠有動就照滑鼠瞄準(單人),按互動鍵或滑鼠右鍵取消
 function castInput(p, K, dt) {
   for (const o of [p.scd, p.on]) for (const k in o) if (o[k] > 0) o[k] -= dt;
+  if (p.bd != null) { p.hold = null; return; }
   const solo = G.players.length === 1, A = manSkill() ? slots(p) : [], begin = (k, ks) => holdOn(p, k, ks, solo, holdGo);
   if (solo && mouse.down) G.mUse = G.t;
   A.forEach((k, i) => { if (!(k in p.scd)) p.scd[k] = 0; begin(k, K.sk[i]); if (p.botSk && p.scd[k] <= 0) { p.aimS[k] = null; castSkill(p, k); } }); begin('ult', K.ult); treeSlots(p).forEach((k, i) => { if (k) begin('t_' + k, K.tk[i]); });
@@ -64,8 +65,8 @@ const uAims = S => S.s || S.as || S.L, ulS = (S, am) => S && Object.assign({}, S
 const uAuto = (p, R) => { const t = spotOf(p, R); return { x: t.x, y: t.y, h: 0, a: Math.atan2(t.y - p.y + 10, t.x - p.x) }; };
 function aimU(p, P) { p.uP = null; const S = shapeOf(p, 'ult'); if (P) { const [x, y] = openTo(p, P); p.uP = { x, y }; p.aim = P.a; if (Math.abs(x - p.x) > 4) p.face = x < p.x ? -1 : 1; } else if (S.as) p.aim = uAuto(p, S.R).a; }
 function drawRange(p) {
-  if (p.down || p.tf) return; const H = p.hold, gs = p.gi && H && GSK[H.k]; if (p.gi && !gs) return;
-  if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey((NET || G.players.length === 1 ? KMSOLO : KM[p.i]).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
+  if (p.down || p.tf || p.ai) return; const H = p.hold, gs = p.gi && H && GSK[H.k]; if (p.gi && !gs) return;
+  if (!H) { if (manAtk() && (mouse.down && G.players.length === 1 || anyKey(NET ? KMSOLO.atk : keyMap(p).atk))) { X.globalAlpha = 0.35; const R = p.W.r * areaMul(p); pel(p.x, p.y - 10, R, R, null, '#ff8a5a', 1); X.globalAlpha = 1; } return; }
   const ult = H.k === 'ult', tk = H.k.startsWith('t_') ? H.k.slice(2) : ''; if (!gs && !ult && !tk && !p.sk[H.k]) return; const S = gs ? gShape(H.k) : shapeOf(p, H.k), R = S.R || S.c, ok = gs ? !(p.gcd[H.k] > 0) : ult ? ultOk(p) : (tk ? p.tcd[tk] || 0 : p.scd[H.k]) <= 0, c = !ok ? '#a89fc0' : ult ? '#ffe14d' : '#4ac8ff', y = p.y - 10, f = 0.13 + Math.sin(G.t * 8) * 0.03;
   if (gs && S.c) hardPoly(gArea(p, H.k), c, 0.3, 1, c); else { X.globalAlpha = S.R ? f * 0.6 : f * 1.5; pel(p.x, y, R, R, c); X.globalAlpha = 0.95; pel(p.x, y, R, R, null, c, 2); }
   if (uAims(S)) { const T = ult && !H.m && !holdVec(H) ? uAuto(p, S.R) : aimAt(p, H, S.R); if (S.L) { const u = S.px ? p.x : T.x, L = S.L, h = S.H; hardPoly([u - L, T.y - h, u + L, T.y - h, u + L, T.y + h, u - L, T.y + h], c, 0.4, 1, '#fff'); } else if (S.s) { X.globalAlpha = 0.35; pel(T.x, T.y, S.s, S.s, '#fff'); X.globalAlpha = 1; pel(T.x, T.y, S.s, S.s, null, '#fff', 2); X.globalAlpha = 0.7; pline([p.x, y, T.x, T.y], c, 1); } else for (const q of S.as) { const a = Math.cos(T.a + q), b = Math.sin(T.a + q), w = S.w / 2, at = (u, v) => [p.x + a * u - b * v, y + b * u + a * v]; hardPoly([].concat(at(18, -w), at(S.R, -w), at(S.R, w), at(18, w)), c, 0.4, 1, '#fff'); } }
