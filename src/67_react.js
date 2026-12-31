@@ -44,7 +44,7 @@ const RXN = {
   icewater(p, x, y, A, L, am) {
     const V = rxOk(L).concat(G.en.filter(e => !e.dead && !e.still && !L.includes(e) && Math.hypot(e.x - x, e.y - y) < 175 * am)).slice(0, 14); sfx('k_frost', x); shok(x, y, 200 * am, ['#fff', '#c8f2ff', '#6fc8ff'], 0.42, 18);
     for (const e of V) { if (e.boss) { e.slowT = Math.max(e.slowT || 0, 1.6); continue; } e.rxi = G.t; e.rxj = G.t + 1.05; e.stunT = Math.max(e.stunT || 0, 1.05); vfx(() => spk5(e.x, e.y - e.h * 0.4, 54, 'ice')); }
-    later(1.05, () => { const W = rxOk(V); sfx('t_icecof', x); W.forEach((e, i) => { e.rxj = 0; if (i < 8) vfx(() => iceBreak(e.x, e.y - 4, clamp(e.h / 60, 0.8, 1.6))); hitEnemy(e, A * 3, p, { np: 1, a: Math.atan2(e.y - y, e.x - x), kb: 300 }); }); if (W.length) { popX(x, y, 125 * am, 'snow', 1); rxBig(W.length); } });
+    later(1.05, () => { const W = rxOk(V); sfx('k_frontb', x); W.forEach((e, i) => { e.rxj = 0; if (i < 8) vfx(() => iceBreak(e.x, e.y - 4, clamp(e.h / 60, 0.8, 1.6))); hitEnemy(e, A * 3, p, { np: 1, a: Math.atan2(e.y - y, e.x - x), kb: 300 }); }); if (W.length) { popX(x, y, 125 * am, 'snow', 1); rxBig(W.length); } });
   },
   // 冰 + 雷:冰晶往四面八方射出去
   icethunder(p, x, y, A, L, am) { rxShard(p, x, y, A, L, am, 'icesp', 'ice'); },
@@ -72,7 +72,7 @@ function rxSteam(p, x, y, A, L, am, ice) { // 火 + 冰、火 + 水:一大團熱
   const r = (ice ? 185 : 165) * am; sfx('k_geyz', x); sfx('b_bomb', x); if (ice) vfx(() => { for (const e of rxOk(L).slice(0, 5)) iceBreak(e.x, e.y - 4, 0.7); }); vfx(() => { puff6(x, y, r, 'steam', 1.05, { hd: 0.32 }); fxAdd({ k: 'spike', x, y: y - 20, r: r * 0.8, T: 0.18, s: randi(0, 9), P: slP('snow') }); shok(x, y, r * 1.05, ['#fff', '#cdefff', '#8fd8ff'], 0.45, 22); if (nCr() < 6) craterAt(x, y + 6, 66 * am, 1); }); rxHit(x, y, r, A * 2.7, p, { kb: 780, stun: 0.6 }); rxBig(L.length);
 }
 function rxShard(p, x, y, A, L, am, sp, c, po) { // 冰 + 雷、冰 + 毒:炸成一圈冰晶
-  const n = 12; sfx('t_icecof', x); vfx(() => { iceBreak(x, y - 6, 1.2); spk5(x, y - 20, 120 * am, c === 'mint' ? 'green' : 'ice'); shok(x, y, 130 * am, po ? ['#fff', '#c4ffb0', '#4ac85a'] : ['#fff', '#c8f2ff', '#6fc8ff'], 0.34, 14); if (po) puff6(x, y, 80 * am, 'gas', 0.7, { n: 12 }); }); rxHit(x, y, 105 * am, A * 1.5, p, { kb: 160, stun: 0.3 });
+  const n = 12; sfx('k_frontb', x); vfx(() => { iceBreak(x, y - 6, 1.2); spk5(x, y - 20, 120 * am, c === 'mint' ? 'green' : 'ice'); shok(x, y, 130 * am, po ? ['#fff', '#c4ffb0', '#4ac85a'] : ['#fff', '#c8f2ff', '#6fc8ff'], 0.34, 14); if (po) puff6(x, y, 80 * am, 'gas', 0.7, { n: 12 }); }); rxHit(x, y, 105 * am, A * 1.5, p, { kb: 160, stun: 0.3 });
   for (let i = 0; i < n; i++) shoot(p, x, y - 18, (i + 0.5) * TAU / n, 640, { d: A * 0.85, sp, r: 13, pierce: 3, life: 0.55 * am, kb: 80, sc: 1, on: po ? e => { e.poi = Math.max(e.poi || 0, A * 0.4); e.poiT = 4; e.dotP = p; } : null });
 }
 // 頭上的屬性圖示:剛出現時彈一下。要反應的那一瞬間兩個圖示撞在一起。凍住的怪外面包一層冰

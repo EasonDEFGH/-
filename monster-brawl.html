@@ -70,7 +70,7 @@ function resize() {
 function setRes(s) { if (s !== resScale) { resScale = s; resize(); } }
 
 // ---------- 輸入 ----------
-const BUILD = 'c075e2'; // 版本號,打包時填進來
+const BUILD = '905595'; // 版本號,打包時填進來
 let NET = null, NSIM = 0; // NET:連線中的資料(76_net.js),沒連線就是 null;NSIM=1:連線時正在算遊戲(不是在畫圖)
 const VRND = Math.random, vfx = fn => NSIM ? netVis(fn) : fn(); // 只跟畫面、聲音有關的東西包在 vfx 裡:用自己的亂數,不影響連線的結果
 let keys = Object.create(null), pressed = Object.create(null);
@@ -9215,7 +9215,7 @@ const RXN = {
   icewater(p, x, y, A, L, am) {
     const V = rxOk(L).concat(G.en.filter(e => !e.dead && !e.still && !L.includes(e) && Math.hypot(e.x - x, e.y - y) < 175 * am)).slice(0, 14); sfx('k_frost', x); shok(x, y, 200 * am, ['#fff', '#c8f2ff', '#6fc8ff'], 0.42, 18);
     for (const e of V) { if (e.boss) { e.slowT = Math.max(e.slowT || 0, 1.6); continue; } e.rxi = G.t; e.rxj = G.t + 1.05; e.stunT = Math.max(e.stunT || 0, 1.05); vfx(() => spk5(e.x, e.y - e.h * 0.4, 54, 'ice')); }
-    later(1.05, () => { const W = rxOk(V); sfx('t_icecof', x); W.forEach((e, i) => { e.rxj = 0; if (i < 8) vfx(() => iceBreak(e.x, e.y - 4, clamp(e.h / 60, 0.8, 1.6))); hitEnemy(e, A * 3, p, { np: 1, a: Math.atan2(e.y - y, e.x - x), kb: 300 }); }); if (W.length) { popX(x, y, 125 * am, 'snow', 1); rxBig(W.length); } });
+    later(1.05, () => { const W = rxOk(V); sfx('k_frontb', x); W.forEach((e, i) => { e.rxj = 0; if (i < 8) vfx(() => iceBreak(e.x, e.y - 4, clamp(e.h / 60, 0.8, 1.6))); hitEnemy(e, A * 3, p, { np: 1, a: Math.atan2(e.y - y, e.x - x), kb: 300 }); }); if (W.length) { popX(x, y, 125 * am, 'snow', 1); rxBig(W.length); } });
   },
   // 冰 + 雷:冰晶往四面八方射出去
   icethunder(p, x, y, A, L, am) { rxShard(p, x, y, A, L, am, 'icesp', 'ice'); },
@@ -9243,7 +9243,7 @@ function rxSteam(p, x, y, A, L, am, ice) { // 火 + 冰、火 + 水:一大團熱
   const r = (ice ? 185 : 165) * am; sfx('k_geyz', x); sfx('b_bomb', x); if (ice) vfx(() => { for (const e of rxOk(L).slice(0, 5)) iceBreak(e.x, e.y - 4, 0.7); }); vfx(() => { puff6(x, y, r, 'steam', 1.05, { hd: 0.32 }); fxAdd({ k: 'spike', x, y: y - 20, r: r * 0.8, T: 0.18, s: randi(0, 9), P: slP('snow') }); shok(x, y, r * 1.05, ['#fff', '#cdefff', '#8fd8ff'], 0.45, 22); if (nCr() < 6) craterAt(x, y + 6, 66 * am, 1); }); rxHit(x, y, r, A * 2.7, p, { kb: 780, stun: 0.6 }); rxBig(L.length);
 }
 function rxShard(p, x, y, A, L, am, sp, c, po) { // 冰 + 雷、冰 + 毒:炸成一圈冰晶
-  const n = 12; sfx('t_icecof', x); vfx(() => { iceBreak(x, y - 6, 1.2); spk5(x, y - 20, 120 * am, c === 'mint' ? 'green' : 'ice'); shok(x, y, 130 * am, po ? ['#fff', '#c4ffb0', '#4ac85a'] : ['#fff', '#c8f2ff', '#6fc8ff'], 0.34, 14); if (po) puff6(x, y, 80 * am, 'gas', 0.7, { n: 12 }); }); rxHit(x, y, 105 * am, A * 1.5, p, { kb: 160, stun: 0.3 });
+  const n = 12; sfx('k_frontb', x); vfx(() => { iceBreak(x, y - 6, 1.2); spk5(x, y - 20, 120 * am, c === 'mint' ? 'green' : 'ice'); shok(x, y, 130 * am, po ? ['#fff', '#c4ffb0', '#4ac85a'] : ['#fff', '#c8f2ff', '#6fc8ff'], 0.34, 14); if (po) puff6(x, y, 80 * am, 'gas', 0.7, { n: 12 }); }); rxHit(x, y, 105 * am, A * 1.5, p, { kb: 160, stun: 0.3 });
   for (let i = 0; i < n; i++) shoot(p, x, y - 18, (i + 0.5) * TAU / n, 640, { d: A * 0.85, sp, r: 13, pierce: 3, life: 0.55 * am, kb: 80, sc: 1, on: po ? e => { e.poi = Math.max(e.poi || 0, A * 0.4); e.poiT = 4; e.dotP = p; } : null });
 }
 // 頭上的屬性圖示:剛出現時彈一下。要反應的那一瞬間兩個圖示撞在一起。凍住的怪外面包一層冰
@@ -10554,13 +10554,13 @@ function evBlood(p, o) {
 }
 FX3.evdrop = (f, k) => { const t = f.T - f.t - f.d; if (t < 0) return; const u = Math.min(1, t / 0.42), v = u * u, x = lerp(f.x, f.x2, v), y = lerp(f.y, f.y2, v) - Math.sin(u * Math.PI) * 84, w = 7.5 * (1 - u * 0.35); pel(x, y, w + 2, w + 2, '#a01030'); pel(x, y, w, w, '#ff3a5a'); pel(x - 1.5, y - 1.5, 1.6, 1.6, '#ffc0cc'); };
 function evBox(p, o) { // 夥伴躲在其中一個箱子
-  o.used = 1; sfx('crate', o.x); vfx(() => burst(o.x, o.y - 20, 12, ['#c98a4a', '#e0a868', '#f0d08a'], 260, 9, 0.5, 0, 300)); rmProp(o); if (o.me) { sfx('win', o.x); popX(o.x, o.y - 10, 90, 'conf'); const h = pick(HEROK.filter(h => !G.players.some(p => p.h === h))); G.allies.push({ k: 'comp', h, x: o.x, y: o.y, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.6 }); statUp('rescue'); toast('找到' + HEROES[h].n + '了!會跟著你打到過關,還送你謝禮', '#6fe87a', 5); dropItem(o.x, o.y + 40, 2); drop('heal', o.x + 30, o.y + 30); for (let i = 0; i < 8; i++) drop('coin', o.x, o.y + 20); for (const q of G.props) if (q.k === 'ev_box' && !q.gone) later(rand(0.2, 0.7), () => { vfx(() => burst(q.x, q.y - 20, 8, ['#c98a4a', '#e0a868'], 200, 8, 0.4)); rmProp(q); }); return; }
+  o.used = 1; sfx('crate', o.x); vfx(() => burst(o.x, o.y - 20, 12, ['#c98a4a', '#e0a868', '#f0d08a'], 260, 9, 0.5, 0, 300)); rmProp(o); if (o.me) { sfx('win', o.x); popX(o.x, o.y - 10, 90, 'conf'); const h = pick(HEROK.filter(h => !G.players.some(p => p.h === h))); G.allies.push({ k: 'comp', h, x: o.x, y: o.y, p, cd: 0, walk: 0, face: 1, wid: ownId(h), mul: 0.45 }); statUp('rescue'); toast('找到' + HEROES[h].n + '了!會跟著你打到過關,還送你謝禮', '#6fe87a', 5); dropItem(o.x, o.y + 40, 2); drop('heal', o.x + 30, o.y + 30); for (let i = 0; i < 8; i++) drop('coin', o.x, o.y + 20); for (const q of G.props) if (q.k === 'ev_box' && !q.gone) later(rand(0.2, 0.7), () => { vfx(() => burst(q.x, q.y - 20, 8, ['#c98a4a', '#e0a868'], 200, 8, 0.4)); rmProp(q); }); return; }
   if (o.bad) { toast('不是這個…是怪物!', '#ff8a8a'); for (let i = 0; i < 3; i++) queueSpawn(pick(G.map.th.en), o.x + rand(-50, 50), o.y + rand(-40, 40)); } else { toast('不是這個,不過有金幣', '#ffe14d'); for (let i = 0; i < 6; i++) drop('coin', o.x, o.y + 10); }
 }
 
 // ---- 輪盤 ----
 const WHI = ['gold', 'heal', 'skull', 'gift', 'bomb', 'chest', 'star', 'skull'], WHC = ['#ffd12e', '#e8465a', '#5a3a9a', '#3a9ad8', '#e8743b', '#c98a3a', '#4caf50', '#5a3a9a'], WHR = 92;
-function evSpin(p, o) { const i = randi(0, 7); (o.sp = o.sp || {})[p.i] = 1; o.a0 = (o.a1 || 0) % TAU; o.a1 = 5 * TAU + TAU * 0.75 - TAU * (i + 0.5) / 8; o.t0 = G.t; o.spT = G.t + 3.9; o.win = -1; sfx('w_fan', o.x); for (let j = 0; j < 14; j++) later(0.1 + pw(j / 14, 1.8) * 2.8, () => sfx('x_tick', o.x)); later(3.1, () => { o.win = i; o.wT = G.t; evPrize(p, o, i); }); }
+function evSpin(p, o) { const i = randi(0, 7); (o.sp = o.sp || {})[p.i] = 1; o.a0 = (o.a1 || 0) % TAU; o.a1 = 5 * TAU + TAU * 0.75 - TAU * (i + 0.5) / 8; o.t0 = G.t; o.spT = G.t + 3.9; o.win = -1; sfx('w_fan', o.x); for (let j = 0; j < 14; j++) later(0.1 + pw(j / 14, 1.8) * 2.8, () => sfx('x_tick', o.x)); later(3.1, () => { o.win = i; o.wT = G.t; evPrize(p, o, i); if (G.players.every(q => o.sp[q.i])) o.used = 1; }); }
 const whAng = o => { if (o.t0 == null) return (o.t || 0) * 0.12; const u = clamp((G.t - o.t0) / 3, 0, 1); return o.a0 + (o.a1 - o.a0) * (1 - pw(1 - u, 3)); };
 function evPrize(p, o, i) { // 轉到什麼
   const r = G.room, x = o.x, y = o.y, k = WHI[i], good = k !== 'skull' && k !== 'bomb'; sfx(good ? 'x_tada' : 'k_spok', x); if (good) vfx(() => { spk5(x, y - 138 - WHR, 100, 'gold'); popX(x, y - 138, 90, 'conf', 1); });
@@ -11481,7 +11481,7 @@ function mateBar(q, x, y, w, h) { // 頭像、血、大招
   hudC('mate' + q.i, [sprId(face), Math.round(hp * 86), q.down, ur, G.run ? Math.round(q.ult / ultMax(q) * 43) : 0, isBig(q), q.down && bk, y, w].join(), x - 4, y - 4, w + 8, h + 8, () => { box(x, y, w, h, 'rgba(36,28,52,.88)', 12); X.lineWidth = 3; X.strokeStyle = c; rr(X, x + 5, y + 5, f, f, 8, q.down ? '#6a2438' : '#51466e'); X.save(); X.beginPath(); X.rect(x + 7, y + 7, f - 4, f - 4); X.clip(); ds(face, x + 5 + f / 2, y + h + (big ? 6 : 4), big ? 0.72 : 0.54); X.restore(); if (q.down) { gauge(gx, y + 7, gw, h - 14, 0, '#ff3a4a'); txt(big ? '倒地了!快去救' : '倒地!快去救', gx + gw / 2, y + h / 2 + 1, big ? 20 : 18, bk ? '#ff6472' : '#fff'); } else { gauge(gx, y + 7, gw, G.run ? t : h - 14, hp, hp < 0.3 ? '#ff3a4a' : '#ff5a62'); if (G.run) gauge(gx, y + 7 + t + 3, gw, h - 17 - t, 1 - clamp(q.ult / ultMax(q), 0, 1), ur ? '#e0a020' : '#7a48c8'); } });
   if (q.emo) { const k = Math.min(1, (q.emo.T - q.emo.t) * 7, q.emo.t * 6); ds(icon('e_' + q.emo.k), x + 5 + f / 2, y + h / 2, (big ? 0.8 : 0.6) * k); }
 }
-function mateHUD() {
+function mateHUD() { if (G.play) return;
   const N = NET, me = ME(); if (!me || G.players.length < 2) return; const L = mates(me), n = L.length, HS = hudScale(); TK = PX * HS; X.setTransform(PX * HS, 0, 0, PX * HS, 0, 0); const W = VW / HS, H = VH / HS, bk = Math.sin(G.t0 * 9) > 0, [x, y, w] = mateBox(H, 0, n), h = n < 2 ? 56 : 44; L.forEach((q, k) => { const b = mateBox(H, k, n); mateBar(q, ...b); });
   if (!G.ui) { const A = []; for (const q of L) mateArrow(q, W, H, NPC[q.i], A); for (const z of G.zones) if (z.k === 'flag' && z.by !== me) edgeArrow(z, NPC[z.by.i], W, H); }
   const by0 = G.banner ? H * 0.27 + 94 : 0; /* 有大字的時候往下讓 */ if (me.down && !G.ui) { txt('你倒下了!隊友可以救你', W / 2, by0 || H * 0.3, 34, '#ff6472'); if (me.rev > 0) gauge(W / 2 - 130, (by0 || H * 0.3) + 30, 260, 24, me.rev, '#6fe87a'); }
@@ -11510,7 +11510,7 @@ function rlHud(p, W, H, duo) { // 這一場拿到的寶物(只有圖示)
 }
 NACT.rel = (p, a, mine) => { const o = G.run && Array.isArray(a) && nProp(a[0], a[1], 'relic'); if (o && p) { NET.own = 1; relicTake(p, o, a[2]); if (mine) saveGame(); } };
 P.rlist = () => { // 暫停選單裡:這一場拿到的寶物是做什麼的
-  const p = G.arg.p, L = Object.keys(p.rl), two = L.length > 4, w = two ? 540 : 680; dim(); panel(60, 60, 1160, 600, '這一場的寶物'); L.forEach((k, i) => { const x = two ? 90 + (i % 2) * 560 : 300, y = 112 + (two ? Math.floor(i / 2) : i) * 114, [n, ic, c, d] = RELIC[k], u = p.rl[k] === 2; box(x, y, w, 104, c); if (u) X.globalAlpha = 0.45; ds(icon(ic), x + 56, y + 52, 1.12); X.globalAlpha = 1; txt(n + (u ? '(用過了)' : ''), x + 110, y + 26, 24, '#ffe14d', 0); para(d, x + 110, y + 54, fitP(d, 20, w - 130, 46, 1.2), '#fff', w - 130, 0, 1.2); }); btn('back', 540, 590, 200, 52, '返回', closeUI, { c: '#c0455a' });
+  const p = G.arg.p, L = Object.keys(p.rl || {}), two = L.length > 4, w = two ? 540 : 680; dim(); panel(60, 60, 1160, 600, '這一場的寶物'); L.forEach((k, i) => { const x = two ? 90 + (i % 2) * 560 : 300, y = 112 + (two ? Math.floor(i / 2) : i) * 114, [n, ic, c, d] = RELIC[k], u = p.rl[k] === 2; box(x, y, w, 104, c); if (u) X.globalAlpha = 0.45; ds(icon(ic), x + 56, y + 52, 1.12); X.globalAlpha = 1; txt(n + (u ? '(用過了)' : ''), x + 110, y + 26, 24, '#ffe14d', 0); para(d, x + 110, y + 54, fitP(d, 20, w - 130, 46, 1.2), '#fff', w - 130, 0, 1.2); }); btn('back', 540, 590, 200, 52, '返回', closeUI, { c: '#c0455a' });
 };
 function rlPause(p, x, y, w) { const L = Object.keys(p.rl); if (!L.length) return; const W = L.length * 38 + 84; btn('rl', x + w - W - 8, y, W, 42, '', () => pushUI('rlist', { p }), { flat: 1, c: '#6a5acd' }); txt('寶物', x + w - W + 8, y + 22, 19, '#fff', 0); L.forEach((k, i) => { if (p.rl[k] === 2) X.globalAlpha = 0.4; ds(icon(RELIC[k][1]), x + w - W + 74 + i * 38, y + 21, 0.46); X.globalAlpha = 1; }); }
 function rlBook(cell, cx, iw) { // 圖鑑
