@@ -101,7 +101,7 @@ function sfx(name, x) { // x:在世界裡的哪裡,聲音會偏向那一邊
   const M = SCX && SMAP[SCX]; if (M && M[name] !== undefined) name = M[name]; if (!name || !SFX[name]) return;
   const d = now - (sfxLast[name] === undefined ? -9 : sfxLast[name]); if (d < (GAPS[name] || 0.045)) return; sfxLast[name] = now;
   const big = /^[uxt]_/.test(name), rp = sfxRep[name] = Math.max(0, (sfxRep[name] || 0) - d * 2) + 1; SX.r = Math.ceil(rp); SX.x = x === undefined ? 0 : Math.max(-0.6, Math.min(0.6, (x - G.cam.x) / 900)); SX.heat *= Math.exp(-(now - SX.t) / 0.3); SX.t = now; // 同一個聲音一直重複,或同時有很多聲音,就越來越小聲
-  SX.v = Math.max(big ? 0.75 : 0.36, 1 / (1 + (rp - 1) * 0.16) / (1 + SX.heat * 0.09)) * (TRIM[name] || 1); SX.heat += big ? 1.5 : 1; SFX[name]();
+  SX.v = Math.max(big ? 0.75 : 0.36, 1 / (1 + (rp - 1) * 0.16) / (1 + SX.heat * 0.09)) * (TRIM[name] || 1) * SXQ; SX.heat += big ? 1.5 : 1; SFX[name]();
   const tm = Math.round(Math.max(0, Math.min(6, (SX.heat - 4) * 0.8))); if (sndTame && (tm !== SX.tm || now > SX.te)) { const g = sndTame.gain; SX.tm = tm; SX.te = now + 0.3; g.cancelScheduledValues(now); g.setTargetAtTime(-tm, now, 0.04); if (tm) g.setTargetAtTime(0, now + 0.45, 0.35); } // 大混戰時高音自動收一點,久玩不刺耳;單發的時候保持清脆
   if (name.startsWith('u_') && !VOL.mute) { const g = musGain.gain, m = VOL.mus * 0.6; g.cancelScheduledValues(now); g.setTargetAtTime(m * 0.55, now, 0.05); g.setTargetAtTime(m, now + 0.9, 0.4); } // 放大招時音樂先讓一下
 }

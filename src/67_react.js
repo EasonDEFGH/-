@@ -8,7 +8,7 @@ const rxPair = (a, b) => { const o = 'fire ice water thunder poison'.split(' ');
 const rxA = p => p.s.atk * (1 + p.s.skd / 100) * (1 + (p.s.fire + p.s.ice + p.s.thunder + p.s.poison) / 300);
 function rxMark(e, p, o) { // 打中的時候叫一次
   if (e.still || !p || e.rxC > G.t) return; let k = o.rk || RXK[SCX]; if (k === 0) return; const s = p.s;
-  if (!k) { k = !o.np && (!SCX || SCX[0] === 'w') && RXW[p.h] ? 'water' : o.el; if (!k) { const t = s.fire + s.ice + s.thunder + s.poison; if (!t || !chance(Math.min(0.2, t / 500))) return; k = weighted(['fire', 'ice', 'thunder', 'poison'], q => s[q]); } } // 裝備和詞條給的屬性:偶爾才有
+  if (!k && p.rl.prism && !o.np && !o.dot) k = PRSM[(p.prN || 0) % 4]; if (!k) { k = !o.np && (!SCX || SCX[0] === 'w') && RXW[p.h] ? 'water' : o.el; if (!k) { const t = s.fire + s.ice + s.thunder + s.poison; if (!t || !chance(Math.min(0.2, t / 500))) return; k = weighted(['fire', 'ice', 'thunder', 'poison'], q => s[q]); } } // 裝備和詞條給的屬性:偶爾才有
   rxPut(e, k, p);
 }
 function rxPut(e, k, p) {

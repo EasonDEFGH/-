@@ -37,7 +37,7 @@ FX3.fuse = (f, k) => { // 兩個圖示撞在一起,變成新的一招
 };
 // 抓得動的敵人;讓敵人飄在 z 的高度(停手後會自己落地);移到新的位置,不會穿牆
 const grabO = e => !(e.dead || e.boss || e.still || e.under), hangE = (e, z) => { e.bub = G.t + 0.08; e.z = Math.max(0, z); e.stunT = Math.max(e.stunT || 0, 0.25); }, putE = (e, x, y) => { if (!solidPx(x, e.y)) e.x = x; if (!solidPx(e.x, y)) e.y = y; };
-const ibR = (R, j, t) => R * (0.7 + 0.3 * Math.sin(t * 4.2 + j * 2.4)); // 冰刃忽遠忽近,不是一個死板的圓
+const ibR = (R, j, t) => R * (0.7 + 0.3 * Math.sin(t * 4.2 + j * 2.4)); // 冰刃一下遠一下近,不是一個死板的圓
 const flingE = (e, a, T, h) => { e.bub = 0; e.z = 0; lift(e, T, h); };
 Object.assign(SK2, {
   f_firet(p, o) { // 火龍捲

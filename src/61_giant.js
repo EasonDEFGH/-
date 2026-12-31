@@ -250,7 +250,7 @@ function updateGiant(p, dt, K, mx, my) { // 變身中、或已經是巨人的時
   const lock = s.jp >= 0 || s.st >= 0 && s.st < 0.42 || s.rk >= 0 && s.rk < 0.5, v = lock ? 0 : 212 * 0.64 * (1 + (p.s.mspd + 6 * gLv('gn_spd')) / 100) * (p.fast > 0 ? 1.45 : 1) * (p.slow > 0 ? 0.55 : 1) * (fight ? 1 : 1.5) * (s.at >= 0 || s.sw >= 0 ? 0.6 : 1), go = v > 0 && !!(mx || my);
   if (go) { if (mx) p.face = mx > 0 ? 1 : -1; moveEnt(p, mx * v * dt, my * v * dt, p.r, 1); }
   if (s.jp < 0) for (const e of G.en) if (!e.boss && !e.still && !e.under && Math.abs(e.x - p.x) < 62 && Math.abs(e.y - p.y) < 40) { const a = Math.atan2(e.y - p.y, e.x - p.x || 0.01); moveEnt(e, Math.cos(a) * 170 * dt, Math.sin(a) * 170 * dt, e.r); } // 不讓怪物躲在腳底下
-  let bd = 1e9; for (const o of G.props) if (o.use && !(o.can && !o.can(o))) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < 70 && d < bd) { bd = d; p.near = o; } } for (const q of G.picks) if (q.k === 'item' && !q.gone && q.t > 0.4) { const d = Math.hypot(q.x - p.x, q.y - p.y) - 12; if (d < 76 && d < bd) { bd = d; p.nearItem = q; p.near = null; } }
+  let bd = 1e9; for (const o of G.props) if (o.use && !(o.can && !o.can(o, p))) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < 70 && d < bd) { bd = d; p.near = o; } } for (const q of G.picks) if (q.k === 'item' && !q.gone && q.t > 0.4) { const d = Math.hypot(q.x - p.x, q.y - p.y) - 12; if (d < 76 && d < bd) { bd = d; p.nearItem = q; p.near = null; } }
   if (!p.hold && (anyPressed(K.act) || p.botAct)) { if (p.nearItem) equipPick(p, p.nearItem); else if (p.near) p.near.use(p, p.near); } if (p.gone || G.ui) return;
   inSnd('g_mount', () => { gWalk(p, go, dt, v * Math.hypot(mx, my)); gInput(p, K, dt, fight); if (p.tf) return; gFistTick(p, K, dt, fight); gTick(p, dt); });
 }

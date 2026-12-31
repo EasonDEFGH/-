@@ -151,7 +151,7 @@ function eachNear(x, y, r, fn) { // fn 回傳 true 可中止
 // ---------- 場景物件 ----------
 function addProp(k, x, y, o = {}) { const p = Object.assign({ k, x, y, r: 20, art: k, t: rand(0, 9), h: 40 }, PROPS[k] || {}, o); G.props.push(p); if (p.solid) G.solids.push(p); return p; }
 function rmProp(p) { p.gone = true; G.solids = G.solids.filter(s => s !== p); }
-const KEEPP = { cage: 1, airdrop: 1, chest: 1 };
+const KEEPP = { cage: 1, airdrop: 1, chest: 1, relic: 1 };
 function clearAt(r, bad, all) { // 空出目標或樓梯要用的地方(bad:哪裡不能有東西)。夥伴的籠子、空投、寶箱搬到旁邊,不能清掉
   for (const o of G.props) { if (o.goal || o.gone || !all && !o.solid || !bad(o)) continue; if (!KEEPP[o.k]) { rmProp(o); continue; } for (let i = 0; i < 40; i++) { const q = freeSpot(r, 110, 80); if (bad(q)) continue; o.x = q.x; o.y = q.y; pfx('poof', o.x, o.y - 14); break; } }
 }
