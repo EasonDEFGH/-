@@ -16,7 +16,7 @@ function farmGrow() { for (const s of SVS()) { s.fsh = FSHN; s.farm.forEach(q =>
 // ---- 菜園 ----
 function plotUse(p, o) {
   const F = SV.farm, q = F[o.j], me = !NET || p.i === NET.me; if (q && q[1] >= 3) return; const X0 = o.x, Y0 = o.y;
-  if (!q) { if (!SV.sd) { openUI('seed', { p: p.i }); return; } if (SV.coins < SEEDC) { sfx('no'); if (me) toast('買種子的金幣不夠(需要 ' + SEEDC + ')', '#ff8a8a'); return; } SV.coins -= SEEDC; F[o.j] = [SV.sd, 0, 0]; sfx('k_sprout', X0); o.sq = 0.3; vfx(() => { burst(X0, Y0 - 6, 8, ['#8a5a34', '#b87a48', '#6a4028'], 210, 8, 0.4, 0, 600); }); ownSave(p); return; }
+  if (!q) { if (!SV.sd) { openUI('seed', { p: p.i }); return; } const fr = SV.big.seed > 0; if (!fr && SV.coins < SEEDC) { sfx('no'); if (me) toast('買種子的金幣不夠(需要 ' + SEEDC + ')', '#ff8a8a'); return; } if (fr) SV.big.seed--; else SV.coins -= SEEDC; F[o.j] = [SV.sd, 0, 0]; sfx('k_sprout', X0); o.sq = 0.3; vfx(() => { burst(X0, Y0 - 6, 8, ['#8a5a34', '#b87a48', '#6a4028'], 210, 8, 0.4, 0, 600); }); ownSave(p); return; }
   if (q[2]) { if (me) toast('澆過水了,打完一場就會長大', '#9fe4ff'); return; } sfx('w_water', X0); G.props.forEach(k => { if (k.k === 'plot' && Math.hypot(k.x - X0, k.y - Y0) < 122 && F[k.j] && F[k.j][1] < 3) { F[k.j][2] = 1; k.sq = 0.3; } }); vfx(() => { fxAdd({ k: 'can6', x: X0, y: Y0, T: 0.8 }); for (let i = 0; i < 22; i++) part(X0 + rand(-64, 64), Y0 - rand(50, 84), rand(-30, 30), rand(20, 90), rand(0.3, 0.5), rand(6, 10), pick(['#bfe8ff', '#6fc0f8', '#fff']), 0, 900); }); ownSave(p);
 }
 function plotPick(p, o) { // 成熟了,走過去就收
@@ -75,7 +75,7 @@ Object.assign(ART_P, {
   arrow6: [130, 110, g => { rr(g, -6, -46, 12, 48, 2, '#8a5a2c'); po(g, [-50, -84, 26, -84, 52, -62, 26, -40, -50, -40], '#e8c690'); po(g, [-44, -79, 24, -79, 32, -72, -44, -72], '#fbe4b8', 0); g.save(); g.translate(-28, -60); g.scale(0.44, 0.44); FOODC.c(g); g.translate(70, 0); FOODC.f(g); g.restore(); }],
   pier6: [150, 80, g => { for (const x of [-50, 0, 50]) rr(g, x - 5, -20, 10, 30, 2, '#8a5a34'); for (let i = 0; i < 6; i++) rr(g, -68 + i * 23, -32, 22, 26, 2, i % 2 ? '#c98a4a' : '#d89a5a'); }],
 });
-Object.assign(PROPS, { plot: { r: 40, h: 30, flat6: 1, can: o => { const q = SV.farm[o.j]; return !q || q[1] < 3; }, verb: o => { const q = SV.farm[o.j]; return !q ? SV.sd ? '種' + FOODN[SV.sd] + '(' + SEEDC + ' 金幣)' : '種東西' : q[2] ? '澆過水了' : '澆水'; }, use(p, o) { plotUse(p, o); }, touch(p, o) { plotPick(p, o); } } });
+Object.assign(PROPS, { plot: { r: 40, h: 30, flat6: 1, can: o => { const q = SV.farm[o.j]; return !q || q[1] < 3; }, verb: o => { const q = SV.farm[o.j]; return !q ? SV.sd ? '種' + FOODN[SV.sd] + (SV.big.seed ? '(種子還有 ' + SV.big.seed + ' 包)' : '(' + SEEDC + ' 金幣)') : '種東西' : q[2] ? '澆過水了' : '澆水'; }, use(p, o) { plotUse(p, o); }, touch(p, o) { plotPick(p, o); } } });
 function baseMore(r) { // 基地右邊多出來的一大塊
   const at = (k, x, y, o) => addProp(k, r.x + x, r.y + y, o); at('b_pet', 2230, 330, { solid: 1, r: 56, h: 186, verb: '看寵物', bld: 1, use: p => openUI('pet', { p: p.i }) }); at('b_cook', 2790, 330, { solid: 1, r: 58, h: 190, verb: '煮料理', bld: 1, use: p => openUI('cook', { p: p.i }) });
   for (let i = 0; i < FARMN; i++) { const [x, y] = FARMX(i); at('plot', x, y, { j: i, art: 'crate' }); } at('scare6', 1965, 1000, { solid: 1, r: 16, h: 124, verb: '換種子', use: p => openUI('seed', { p: p.i }) }); at('pier6', POND[0] - 158, POND[1] + 10, { r: 52, h: 50, flat6: 1, verb: '釣魚', use: (p, o) => fishStart(p, o) }); at('arrow6', 1790, 690, { r: 8, h: 80, solid: 1 });

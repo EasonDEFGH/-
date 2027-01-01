@@ -15,7 +15,7 @@ function touchStart(e) {
   for (const t of e.changedTouches) {
     const q = touchHud(t), o = { sx: q.x, sy: q.y };
     if (G.ui) { o.ui = 1; mousePos(t); mouse.moved = true; o.ux = mouse.x; o.uy = mouse.y; TCH.set(t.identifier, o); continue; }
-    let b = null, bd = 1e9; for (const c of TBTN) { const d = Math.hypot(c.x - q.x, c.y - q.y) - c.r; if (d < 10 && d < bd) { bd = d; b = c; } }
+    if (bigTap(q)) continue; let b = null, bd = 1e9; for (const c of TBTN) { const d = Math.hypot(c.x - q.x, c.y - q.y) - c.r; if (d < 10 && d < bd) { bd = d; b = c; } }
     if (b) { o.k = b.k; delete TV[b.k]; if (!keys[b.k]) pressed[b.k] = true; keys[b.k] = true; }
     else if (q.x < VW / hudScale() * 0.5 && !JOY) { o.joy = 1; JOY = { bx: q.x, by: q.y, x: 0, y: 0 }; }
     TCH.set(t.identifier, o);

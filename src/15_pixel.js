@@ -40,10 +40,11 @@ function pixelize(s, kx, ky, a) {
   x0 = Math.floor(x0) - 1; y0 = Math.floor(y0) - 1; const W = Math.ceil(x1) + 1 - x0, H = Math.ceil(y1) + 1 - y0, F = W * H > 24000 ? 3 : 4, w = W * F, h = H * F;
   if (scr.width < w || scr.height < h) { scr.width = Math.max(scr.width, w); scr.height = Math.max(scr.height, h); }
   const g = SG; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(kx * ca * F, kx * sa * F, -ky * sa * F, ky * ca * F, -x0 * F, -y0 * F); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = OUT; g.globalAlpha = 1; SIGN = s.key && s.key.startsWith('p_b_') ? s.labs = [] : null; s.fn(g); SIGN = null; g.restore();
-  const im = crunch(g.getImageData(0, 0, w, h).data, W, H, F), p = SPA.put(W, H, (q, x, y) => q.putImageData(im, x, y)); p.ox = -x0; p.oy = -y0; return p;
+  const im = crunch(g.getImageData(0, 0, w, h).data, W, H, F, s.flat, s.flat), p = SPA.put(W, H, (q, x, y) => q.putImageData(im, x, y)); p.ox = -x0; p.oy = -y0; return p;
 }
 const OUTC = (255 << 24 | 0x24 << 16 | 0x14 << 8 | 0x1c) >>> 0, SR = new Uint8Array(16), SGN = new Uint8Array(16), SB = new Uint8Array(16), SK = new Uint16Array(16);
-function crunch(D, W, H, F, flat) { // F×F 個取樣點變成 1 個像素:挑最多的顏色,不混色,邊緣才會乾淨
+function crunch(D, W, H, F, flat, raw) { // flat:不打光;raw:也不補外框(整片的地板用)
+  // F×F 個取樣點變成 1 個像素:挑最多的顏色,不混色,邊緣才會乾淨
   const img = new ImageData(W, H), O = new Uint32Array(img.data.buffer), w = W * F, N = F * F, lum = new Uint8Array(W * H);
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     let sa = 0, ma = 0, n = 0, m = 0, dr = 0, dg = 0, db = 0, dn = 0, tr = 0, tg = 0, tb = 0;
@@ -55,7 +56,7 @@ function crunch(D, W, H, F, flat) { // F×F 個取樣點變成 1 個像素:挑�
     let bk = 0, bn = 0; for (let k = 0; k < m; k++) { let t = 0; for (let l = 0; l < m; l++) if (SK[l] === SK[k]) t++; if (t > bn) { bn = t; bk = SK[k]; } }
     let r = 0, g = 0, b = 0; for (let k = 0; k < m; k++) if (SK[k] === bk) { r += SR[k]; g += SGN[k]; b += SB[k]; } O[i] = (255 << 24 | b / bn << 16 | g / bn << 8 | r / bn) >>> 0; lum[i] = 2;
   }
-  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (!O[i] && (x && lum[i - 1] === 2 || x < W - 1 && lum[i + 1] === 2 || y && lum[i - W] === 2 || y < H - 1 && lum[i + W] === 2)) O[i] = OUTC; // 補上外框
+  if (!raw) for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (!O[i] && (x && lum[i - 1] === 2 || x < W - 1 && lum[i + 1] === 2 || y && lum[i - W] === 2 || y < H - 1 && lum[i + W] === 2)) O[i] = OUTC; // 補上外框
   if (!flat) shade(O, W, H, lum); return img;
 }
 // 打光:每一塊顏色都當成立體的,左上受光、右下是偏紫的陰影,外框換成同色系的深色。這樣角色和特效才像同一套

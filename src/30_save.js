@@ -5,7 +5,7 @@ function newSave() {
   const s = {
     ver: SAVE_VER, coins: 100, stones: 5, nid: 1, items: [], eq: {}, lv: {}, own: {}, tree: {}, gtr: {}, glook: {}, tsl: [['', '', '', ''], ['', '', '', '']], clear: DIFF.map(() => STAGES.map(() => 0)), best: 0, tw: 0, fw: 0, trl: 0, day: 0, dayN: 0, ad: {}, kit: Array(KITN).fill(null), wt: {},
     p: ['batter', 'archer'], coop: false, seen: {}, rls: {}, kill: {}, ach: {}, shop: null, tut: {}, time: 0,
-    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0, playm: 0, catch: 0, evo: 0, crop: 0, fish: 0, cook: 0, ride: 0, build: 0, lord: 0 }, lb: {}, pet: {}, pon: ['', ''], food: { t: 0, c: 0, g: 0, f: 0 }, farm: Array(8).fill(null), dish: '', sd: '', fsh: 6,
+    stat: { kills: 0, boss: 0, crates: 0, chests: 0, rescue: 0, legend: 0, forge: 0, barrels: 0, endless: 0, runs: 0, play: 0, playw: 0, playm: 0, catch: 0, evo: 0, crop: 0, fish: 0, cook: 0, ride: 0, build: 0, lord: 0, big: 0, bigw: 0 }, big: bigNew(), lb: {}, pet: {}, pon: ['', ''], food: { t: 0, c: 0, g: 0, f: 0 }, farm: Array(8).fill(null), dish: '', sd: '', fsh: 6,
   };
   for (const h of HEROK) { s.lv[h] = { l: 1, x: 0 }; s.own[h] = HEROES[h].cost ? 0 : 1; s.eq[h] = bareGear(); }
   starter(s, s.p[0]); return s;
@@ -36,7 +36,7 @@ function cleanSave(o) {
     const L = obj(obj(o.lv)[h]); s.lv[h] = { l: int(L.l, 1, 60, 1), x: int(L.x, 0, 1e7, 0) }; s.own[h] = HEROES[h].cost ? (obj(o.own)[h] ? 1 : 0) : 1; s.eq[h] = bareGear();
     if (s.own[h]) for (const [sl] of SLOTS) { const id = obj(obj(o.eq)[h])[sl], it = s.items.find(i => i.id === id); if (sl === 'weapon' && id === -1) s.eq[h][sl] = -1; else if (it && BASE[it.b].slot === sl) s.eq[h][sl] = id; else if (o.kit && id == null) delete s.eq[h][sl]; } // 沒有 kit 的是舊存檔:空的格子等上場時補
   }
-  cleanTree(s, o, int); cleanGiant(s, o, int, obj);
+  cleanTree(s, o, int); cleanGiant(s, o, int, obj); cleanBig(s, o, int, obj);
   for (let d = 0; d < 3; d++) for (let i = 0; i < STAGES.length; i++) s.clear[d][i] = obj(obj(o.clear)[d])[i] ? 1 : 0;
   for (const k of HEROK.concat('co')) { const a = obj(o.ad)[k]; if (Array.isArray(a) && a.length === 2) s.ad[k] = a.map(v => num(v, -2, 60, 0)); }
   s.tw = int(o.tw, 0, 9999, 0); s.fw = int(o.fw, 0, 9999, 0); if (o.lb && typeof o.lb === 'object') for (const g of STAGES) { const v = int(o.lb[g.boss], 0, 5, 0); if (v) s.lb[g.boss] = v; } s.trl = int(o.trl, 0, 10, 0); if (s.trl * 10 > s.tw) s.trl = 0; s.day = int(o.day, 0, 1e8, 0); s.dayN = int(o.dayN, 0, 1e5, 0); s.best = num(o.best, 0, 1e6, 0); s.time = num(o.time, 0, 1e9, 0); s.coop = !!o.coop;

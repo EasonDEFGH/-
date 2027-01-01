@@ -31,7 +31,7 @@ function netWrap() {
   set({ leash }, k => netPut(k, () => { })); set({ updateCam }, (k, f) => netPut(k, nvis(dt => netSolo(() => { const p = G.players[0], q = p && p.down && !p.lord ? netFol(p) : null; if (q) G.players[0] = q; try { f(dt); } finally { G.players[0] = p; } })))); set({ castUlt }, (k, f) => netPut(k, nctx(p => { const r = f(p); if (r) netUlt(p); return r; }, 0)));
   set({ addItem }, (k, f) => netPut(k, function (it) { const r = f(it); if (NSIM && !NET.own) { const c = NET.c; try { for (const i of NET.L) if (i !== c) { netCx(i); f(JSON.parse(JSON.stringify(it))); } } finally { netCx(c); } } return r; })); // 撿到的裝備每個人都有一份
   set({ openUI }, (k, f) => netPut(k, function (n, a) { if (!NSIM) return f(n, a); if (n === 'merchant') stockMerchant(a.o); if (n === 'result' || n === 'levelup' || NET.c === NET.me) NET.uiq.push([n, a]); }));
-  set({ startRun, startTower, startDay, startDef, startLord }, (k, f) => netPut(k, function (...a) { if (!NSIM) return netAsk(k, a); NET.uiq.push([null]); return f(...a); })); set({ enterBase }, (k, f) => netPut(k, function () { if (!NSIM) return netSay('home'); NET.uiq.push([null]); f(); netBase(); }));
+  set({ startRun, startTower, startDay, startDef, startLord, startBig }, (k, f) => netPut(k, function (...a) { if (!NSIM) return netAsk(k, a); NET.uiq.push([null]); return f(...a); })); set({ enterBase }, (k, f) => netPut(k, function () { if (!NSIM) return netSay('home'); NET.uiq.push([null]); f(); netBase(); }));
   set({ toTitle }, (k, f) => netPut(k, function () { NET.bye = 'title'; })); set({ endRun }, (k, f) => netPut(k, function (w) { return NSIM ? f(w) : netSay('quit'); })); set({ travelTo }, (k, f) => netPut(k, function (r) { return NSIM ? f(r) : netSay('tp', r.id); })); set({ setHard }, (k, f) => netPut(k, function (v) { return NSIM ? f(v) : netSay('hard', v); }));
 }
 // 函式宣告可以直接換掉;名字固定寫在這裡,不用 eval
@@ -42,7 +42,7 @@ function netPut(k, f) {
     case 'gSpike': gSpike = f; break; case 'gFling': gFling = f; break; case 'gAsm': gAsm = f; break; case 'gNuke': gNuke = f; break; case 'gBolt': gBolt = f; break; case 'trlTick': trlTick = f; break; case 'gFlyTick': gFlyTick = f; break; case 'slamFx': slamFx = f; break; case 'hitstop': hitstop = f; break; case 'pfx': pfx = f; break;
     case 'hitEnemy': hitEnemy = f; break; case 'kill': kill = f; break; case 'fire': fire = f; break; case 'castUlt': castUlt = f; break; case 'startRevive': startRevive = f; break; case 'reviveP': reviveP = f; break; case 'goDown': goDown = f; break; case 'takeSkill': takeSkill = f; break; case 'updateGiant': updateGiant = f; break;
     case 'recalc': recalc = f; break; case 'collect': collect = f; break; case 'placePlayers': placePlayers = f; break; case 'hurt': hurt = f; break; case 'toast': toast = f; break; case 'banner': banner = f; break; case 'leash': leash = f; break; case 'updateCam': updateCam = f; break; case 'addItem': addItem = f; break; case 'openUI': openUI = f; break;
-    case 'startRun': startRun = f; break; case 'startTower': startTower = f; break; case 'startDay': startDay = f; break; case 'startDef': startDef = f; break; case 'startLord': startLord = f; break; case 'enterBase': enterBase = f; break; case 'endRun': endRun = f; break; case 'travelTo': travelTo = f; break; case 'setHard': setHard = f; break; case 'toTitle': toTitle = f; break;
+    case 'startRun': startRun = f; break; case 'startTower': startTower = f; break; case 'startDay': startDay = f; break; case 'startDef': startDef = f; break; case 'startLord': startLord = f; break; case 'startBig': startBig = f; break; case 'enterBase': enterBase = f; break; case 'endRun': endRun = f; break; case 'travelTo': travelTo = f; break; case 'setHard': setHard = f; break; case 'toTitle': toTitle = f; break;
     default: throw new Error('netPut ' + k);
   }
 }
@@ -107,7 +107,7 @@ function netStep(dt) {
   while (N.adds && N.adds.length) { const a = N.adds.shift(); try { netRun(() => netAdd(a)); } catch (e) { bad(e); } } // 等這一格每個人的事都做完,才讓新的人進來
   N.T++; if (NET !== N) return; if (T % 30 === 0) { N.hs[N.me].set(T, netHash()); netCheck(T); }
 }
-function netHash() { let h = NET.seed ^ NET.rn; const v = x => { h = Math.imul(h ^ (x * 64 | 0), 16777619); }; for (const p of G.players) { v(p.x); v(p.y); v(p.hp); v(p.ult * 9); } for (const e of G.en) { v(e.x); v(e.y); v(e.hp); } v(G.shots.length); v(G.picks.length); v(G.run ? G.run.kills : 0); return h >>> 0; }
+function netHash() { let h = NET.seed ^ NET.rn; const v = x => { h = Math.imul(h ^ (x * 64 | 0), 16777619); }; for (const p of G.players) { v(p.x); v(p.y); v(p.hp); v(p.ult * 9); } for (const e of G.en) { v(e.x); v(e.y); v(e.hp); } v(G.shots.length); v(G.picks.length); v(G.run ? G.run.kills : 0); const S = G.play; if (S) { for (const L of [S.A, S.E]) if (L) for (const a of L) { v(a.x); v(a.y); v(a.hp || 0); v(a.n || 0); } v(S.T); v(S.C.length); } return h >>> 0; }
 function netTurn(p, dt) { const N = NET; if (!p) { N.pl = -1; netCx(0); netTick(dt); return; } netCx(p.i); N.pl = p.i; netMove(p, dt); updatePlayer(p, dt); N.pl = -1; }
 // ---------- 自己的按鍵 ----------
 function netLocal() { // 這一格我按了什麼
