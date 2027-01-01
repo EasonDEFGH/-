@@ -94,12 +94,14 @@ function bigTap(q) { // 點到畫面上的按鈕了沒
   if (!G.play || !G.play.big || G.ui) return 0; for (let i = BTAP.length - 1; i >= 0; i--) { const b = BTAP[i]; if (q.x < b.x || q.x > b.x + b.w || q.y < b.y || q.y > b.y + b.h) continue; if (b.fn) { b.fn(); return 1; } if (b.k) { pressed[b.k] = true; return 1; } } return 0;
 }
 addEventListener('mousedown', e => { if (e.button !== 0 || TOUCH || !BTAP.length || !G.play) return; const [fx, fy] = scrPos(e.clientX, e.clientY), s = hudScale(); if (bigTap({ x: fx * VW / s, y: fy * VH / s })) { mouse.down = false; mouse.click = false; } });
+const bigMv = (q, up) => { const g = G.play && G.play.big && BIG[G.play.k]; if (g && g.drop && !G.ui) g[up ? 'drop' : 'move'](q); }, bigXY = e => { const [fx, fy] = scrPos(e.clientX, e.clientY), s = hudScale(); return { x: fx * VW / s, y: fy * VH / s }; }; // 拖曳(怪物棋)
+addEventListener('mousemove', e => { if (!TOUCH && e.buttons & 1) bigMv(bigXY(e), 0); }); addEventListener('mouseup', e => { if (!TOUCH) bigMv(bigXY(e), 1); });
 // ---- 畫面 ----
 function bigEnts(D) { const S = G.play, g = BIG[S.k]; if (!g.own) { for (const a of S.A) if (!a.out && !a.hid) D.push([a.y, PLD, { o: a, d: g.drA || bDrawA }]); for (const e of S.E) if (bVis(e.x, e.y, e.B ? 360 : 200)) D.push([e.y + (e.zo || 0), PLD, { o: e, d: e.dr || bDrawE }]); for (const b of S.B) D.push([b.y + 2, PLD, { o: b, d: b.dr || bDrawB }]); } if (g.ents) g.ents(S, D); }
 const bVis = (x, y, p = 120) => { const c = G.cam; return Math.abs(x - c.x) < VW / 2 / c.z + p && y > c.y - VH / 2 / c.z - p && y < c.y + VH / 2 / c.z + p + 60; };
 function bigHUD(W, H) {
   const S = G.play, g = BIG[S.k]; BTAP.length = 0; if (G.ui) return; g.hud(S, W, H); bMates(S, W, H); if (S.st === 3) { bigEndHud(S, W, H); return; }
-  if (S.st === 0 && !g.nocd) { const n = Math.ceil(S.t); if (n > 0 && n < 4) txt(String(n), W / 2, H / 2 - 60, 110, '#ffe14d'); } else if (S.go > G.t && !g.nocd) txt('開始!', W / 2, H / 2 - 60, 80, '#6fe87a'); if (S.st === 0 || S.st === 1 && S.T < (g.tip || 5)) { const L = g.s, w = Math.min(W - 40, 690), h = 26 + L.length * 31, v = H - h - (TOUCH ? 12 : 46), x = TOUCH ? W / 2 - 40 : W / 2; box(x - w / 2, v, w, h, 'rgba(36,28,52,.9)', 14); L.forEach((s, i) => txt(s, x, v + 29 + i * 31, fitS(s, 23, w - 30), '#ffe9a8')); }
+  if (S.st === 0 && !g.nocd) { const n = Math.ceil(S.t); if (n > 0 && n < 4) txt(String(n), W / 2, H / 2 - 60, 110, '#ffe14d'); } else if (S.go > G.t && !g.nocd) txt('開始!', W / 2, H / 2 - 60, 80, '#6fe87a'); if (S.st === 0 || S.st === 1 && S.T < (g.tip || 5) && !(S.Q && S.Q[0].did)) { const L = g.s, w = Math.min(W - 40, 690), h = 26 + L.length * 31, v = H - h - (g.ty || (TOUCH ? 12 : 46)), x = TOUCH ? W / 2 - 40 : W / 2; box(x - w / 2, v, w, h, 'rgba(36,28,52,.9)', 14); L.forEach((s, i) => txt(s, x, v + 29 + i * 31, fitS(s, 23, w - 30), '#ffe9a8')); }
   if (!TOUCH && g.keys) { const t = g.keys(S, G.players.length > 1 && !NET); if (t) txt(t, W / 2, H - 20, fitS(t, 18, W - 30), '#fff'); } const m = S.msg; if (m && m[2] > G.t) txt(m[0], W / 2, 150, fitS(m[0], 34, W - 60), m[1]);
 }
 const bSay = (S, s, c = '#ffe14d', T = 2.4) => { S.msg = [s, c, G.t + T]; };

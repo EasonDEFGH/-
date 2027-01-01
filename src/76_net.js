@@ -82,7 +82,7 @@ function netReset() { // 之前玩過的東西不要影響結果
   G.t = 0; G.hs = G.hsc = 0; G.dr = null; G.mUse = 0; navR = null; NAVF.clear(); tkB = tkT = 0; CHE = null; popN = popT = 0; blLow = 0; blQ.length = 0; UC = null; OWNA = PAS = 0; SCX = null; TRL = []; IRIS = null; G.calmT = 0; G.lure = [];
 }
 function netEnd(solo) { // solo:留下來自己繼續玩
-  const N = NET; if (!N) return; const me = N.me, p = PLN(me); roomClose(); if (G.scene === 'run' && G.run && (G.run.over || !solo || solo === 'title')) netRun(runFin); netSync(1); netUnwrap(); netMath(0); NET = null; NSIM = 0; Math.random = NRND; Q = N.q; OPT = N.lo; SV = N.sv[me]; applyFx();
+  const N = NET; if (!N) return; const me = N.me, p = PLN(me); roomClose(); if (G.scene === 'run' && G.run && (G.run.over || !solo || solo === 'title')) netRun(runFin); netSync(1); netUnwrap(); netMath(0); NET = null; NSIM = 0; Math.random = NRND; Q = N.q; OPT = N.lo; SV = N.sv[me]; plainMe(me); applyFx();
   for (const K of [...N.K, ...N.ms]) if (K && !K.byed) K.close(); if (G.ui === 'netask' || G.ui === 'netwait' || G.ui === 'netroom') { G.ui = null; resetUI(); } G.toasts = G.toasts.filter(t => t.t > 0);
   if (G.scene === 'run' && solo && p && !(G.run && G.run.over)) { const R = G.run, h = coopHp(), b = coopBoss(); G.players = [p]; coopCut(h, b); if (R.lord) { if (R.lord.e.pl !== p) R.lord.e.pl = null; else R.lord.who = 0; } for (const o of G.props) if (o.goods) for (const g of o.goods) if (g.sb && g.sb[me]) g.sold = true; p.i = 0; rlGone(me); if (R.tower) R.tower.old = [R.tower.old[me]]; R.pend = p.pd || 0; R.lives++; if (p.down && !p.lord) { p.down = false; goDown(p); } G.allies = G.allies.filter(a => a.p === p); G.shots = G.shots.filter(b => b.p === p); G.lobs = []; G.zones = G.zones.filter(z => !z.p || z.p === p); recalc(p); for (const z of G.zones) if (z.ut && z.ut !== p) z.ut = null; for (const t of timers) if (t.ut && t.ut !== p) t.ut = null; }
   else if (G.scene !== 'title' && solo !== 'title') { G.ui = null; enterBase(); }
@@ -92,7 +92,7 @@ function netEnd(solo) { // solo:留下來自己繼續玩
 function netRun(fn) {
   const N = NET, k = keys, pr = pressed, m = mouse, sv = SV, op = OPT, u = G.ui, a = G.arg, q = Q, M = N.sv.map(s => s && [s.coins, s.stones]); N.q = Q; NSIM = 1; N.c = -1; N.pl = -1; netCx(0); keys = N.vk; pressed = N.vp; mouse = N.vm; G.ui = null; Q = NQ; Math.random = netRnd;
   try { fn(); } finally {
-    NSIM = 0; Math.random = NRND; Q = N.q; keys = k; pressed = pr; mouse = m; SV = sv; OPT = op; G.ui = u; G.arg = a; N.c = N.me; for (const c in N.vp) delete N.vp[c];
+    NSIM = 0; Math.random = NRND; Q = N.q; keys = k; pressed = pr; mouse = m; SV = N.svX ? N.sv[N.me] : sv; N.svX = 0; OPT = op; G.ui = u; G.arg = a; N.c = N.me; for (const c in N.vp) delete N.vp[c];
     if (!N.own) { const d = N.sv.map((s, i) => s && M[i] ? [Math.max(0, s.coins - M[i][0]), Math.max(0, s.stones - M[i][1])] : [0, 0]), c = d.reduce((a, q) => a + q[0], 0), t = d.reduce((a, q) => a + q[1], 0); if (c || t) N.sv.forEach((s, i) => { if (s) { s.coins += c - d[i][0]; s.stones += t - d[i][1]; } }); } N.own = 0; // 賺到的金幣、強化石大家都拿
   }
   for (const [n, o] of N.uiq.splice(0)) if (n === null) { G.ui = null; ui.stack = []; resetUI(); } else if (NET === N) netSolo(() => openUI(n, n === 'levelup' ? {} : o));
@@ -107,7 +107,7 @@ function netStep(dt) {
   while (N.adds && N.adds.length) { const a = N.adds.shift(); try { netRun(() => netAdd(a)); } catch (e) { bad(e); } } // 等這一格每個人的事都做完,才讓新的人進來
   N.T++; if (NET !== N) return; if (T % 30 === 0) { N.hs[N.me].set(T, netHash()); netCheck(T); }
 }
-function netHash() { let h = NET.seed ^ NET.rn; const v = x => { h = Math.imul(h ^ (x * 64 | 0), 16777619); }; for (const p of G.players) { v(p.x); v(p.y); v(p.hp); v(p.ult * 9); } for (const e of G.en) { v(e.x); v(e.y); v(e.hp); } v(G.shots.length); v(G.picks.length); v(G.run ? G.run.kills : 0); const S = G.play; if (S) { for (const L of [S.A, S.E]) if (L) for (const a of L) { v(a.x); v(a.y); v(a.hp || 0); v(a.n || 0); } v(S.T); v(S.C.length); } return h >>> 0; }
+function netHash() { let h = NET.seed ^ NET.rn; const v = x => { h = Math.imul(h ^ (x * 64 | 0), 16777619); }; for (const p of G.players) { v(p.x); v(p.y); v(p.hp); v(p.ult * 9); } for (const e of G.en) { v(e.x); v(e.y); v(e.hp); } v(G.shots.length); v(G.picks.length); v(G.run ? G.run.kills : 0); if (G.run && G.run.push) for (const u of G.run.push.U) { v(u.x); v(u.hp); } const S = G.play; if (S) { for (const L of [S.A, S.E]) if (L) for (const a of L) { v(a.x); v(a.y); v(a.hp || 0); v(a.n || 0); } v(S.T); v(S.C.length); } return h >>> 0; }
 function netTurn(p, dt) { const N = NET; if (!p) { N.pl = -1; netCx(0); netTick(dt); return; } netCx(p.i); N.pl = p.i; netMove(p, dt); updatePlayer(p, dt); N.pl = -1; }
 // ---------- 自己的按鍵 ----------
 function netLocal() { // 這一格我按了什麼
