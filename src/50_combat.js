@@ -10,7 +10,7 @@ function hitEnemy(e, d, p, o = {}) { if (p && p.ai && SV !== AISV) return aiCx((
 function hitEnemy1(e, d, p, o) {
   if (e.dead || !p) return 0; if (SCX && TREEND.has(SCX) && !o.own) return pushOnly(e, p, o);
   const s = p.s, big = e.boss || e.elite, d0 = d, raw = o.raw; // d0:還沒算加成的傷害,再打一次要用這個(不然加成會乘兩遍)。raw:已經算好加成的傷害,直接扣
-  if (!raw && s.sp.has('rage') && p.hp < s.hp * 0.5) d *= 1.35; if (!raw && big && s.sp.has('giant')) d *= 1.3; if (!raw && big && FZS.has(SCX)) d *= 1.7; /* 合體技能打菁英、頭目更痛 */ if (e.shieldT > 0) d *= 0.3; if (e.frogT > G.t) d *= 1.5;
+  if (!raw && s.sp.has('rage') && p.hp < s.hp * 0.5) d *= 1.35; if (!raw && big && s.sp.has('giant')) d *= 1.3; if (!raw && big && FZS.has(SCX)) d *= 1.7; /* 合體技能打菁英、頭目更痛 */ if (e.shieldT > 0) d *= 0.3; if (e.frogT > G.t) d *= 1.5; if (e.pu && e.still) d *= G.run.push.rg;
   if (!o.dot && !raw) { const q = e.hp / e.mhp; d *= 1 + ((big ? s.boss : 0) + (q < 0.3 ? s.exec : q > 0.9 ? s.first : 0) + (p.mx || p.my ? s.run : s.stand) + s.low * (1 - clamp(p.hp / s.hp, 0, 1)) + traitDmg(p) + dmg48(e, p, o)) / 100; d *= treeMul(p); d = treeDmg(e, d, p, o, big); }
   let cr = !o.nc && chance((s.crit + p.tv.c + treeCrit()) / 100); if (cr) { d *= 1 + (s.critD + (inTree() ? treeLv('tcritd') * 10 : 0)) / 100; if (s.sp.has('crit2') && chance(0.2)) d *= 2; }
   const elem = s.fire + s.ice + s.thunder + s.poison; if (!raw) d *= rand(0.9, 1.1) * (1 + elem / 400);
