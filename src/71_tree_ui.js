@@ -68,5 +68,5 @@ P.tree = function () {
 // 關卡裡的 Z X C V 按鈕
 function treePads(p, x, y, W, H) {
   const A = treeSlots(p); if (!A.some(Boolean)) return; const solo = G.players.length === 1, tp = TOUCH ? touchPad(W, H) : null, N = TOUCH ? ['', '', '', ''] : TKEYS[solo ? 0 : p.i], y1 = y + padRow(p);
-  A.forEach((k, i) => { if (!k) return; const [a, b] = tp ? tp.tk[i] : solo ? [W / 2 + (i - 1.5) * 76, H - 88] : [x + 28 + i * 56, y1], r = tp ? 29 : solo ? 31 : 24; padBtn(a, b, r, icon(TNODE[k].i), N[i], p.tcd[k] || 0, treeCd(p, k), TREEB[TNODE[k].b][2], { on: tbOn(p, k), no: p.only }); });
+  A.forEach((k, i) => { if (!k) return; const [a, b] = tp ? tp.tk[i] : solo && G.run && G.run.def ? NET ? [W / 2 + (i - 1.5) * 76, H - 205] : [46 + i * 68, H - 112] /* 守城:中間是建築卡片,連線時左下角是隊友的血條 */ : solo ? [W / 2 + (i - 1.5) * 76, H - 88] : [x + 28 + i * 56, y1], r = tp ? 29 : solo ? 31 : 24; padBtn(a, b, r, icon(TNODE[k].i), N[i], p.tcd[k] || 0, treeCd(p, k), TREEB[TNODE[k].b][2], { on: tbOn(p, k), no: p.only || p.bd != null }); });
 }

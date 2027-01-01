@@ -26,7 +26,7 @@ function cleanSave(o) {
   };
   s.items = []; const ids = new Set();
   for (const it of o.items.slice(0, BAGMAX * 2)) {
-    if (!it || typeof it.b !== 'string' || !has(BASE, it.b) || !Number.isInteger(it.id) || it.id < 1 || ids.has(it.id)) continue;
+    if (!it || typeof it.b !== 'string' || !has(BASE, it.b) || !Number.isInteger(it.id) || it.id < 1 || it.id > 1e12 || ids.has(it.id)) continue;
     ids.add(it.id); s.items.push(one(it, it.id));
   }
   for (const it of s.items) growTrait(it); // 舊存檔裡已經強化過的裝備補上被動
@@ -104,7 +104,7 @@ if (/Android/i.test(navigator.userAgent)) fileEl.removeAttribute('accept'); // �
 fileEl.addEventListener('change', () => { readSaveFile(fileEl.files[0]); fileEl.value = ''; });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (G.scene !== 'run') readSaveFile(e.dataTransfer.files[0]); });
-function applyImport() { try { const cur = localStorage.getItem(SAVE_KEY); if (cur) localStorage.setItem(SAVE_BAK, cur); } catch (e) { } SV = importPending; importPending = null; saveGame(); }
+function applyImport() { try { const cur = localStorage.getItem(SAVE_KEY); if (cur) localStorage.setItem(SAVE_BAK, cur); } catch (e) { } SV = importPending; importPending = null; if (SV.coop && TOUCH && !matchMedia('(any-pointer: fine)').matches) setParty(() => { SV.coop = false; }); /* 手機沒有第二組按鍵:雙人的存檔改成單人 */ saveGame(); }
 function undoImport() { try { const t = localStorage.getItem(SAVE_BAK); if (!t) return false; SV = unpackSave(t); localStorage.removeItem(SAVE_BAK); saveGame(); return true; } catch (e) { return false; } }
 const hasUndo = () => { try { return !!localStorage.getItem(SAVE_BAK); } catch (e) { return false; } };
 
