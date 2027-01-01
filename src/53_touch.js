@@ -15,7 +15,7 @@ function touchStart(e) {
   for (const t of e.changedTouches) {
     const q = touchHud(t), o = { sx: q.x, sy: q.y };
     if (G.ui) { o.ui = 1; mousePos(t); mouse.moved = true; o.ux = mouse.x; o.uy = mouse.y; TCH.set(t.identifier, o); continue; }
-    let b = null, bd = 1e9; for (const c of TBTN) { const d = Math.hypot(c.x - q.x, c.y - q.y) - c.r; if (d < 10 && d < bd) { bd = d; b = c; } }
+    if (bigTap(q)) { TCH.set(t.identifier, { big: 1 }); continue; } let b = null, bd = 1e9; for (const c of TBTN) { const d = Math.hypot(c.x - q.x, c.y - q.y) - c.r; if (d < 10 && d < bd) { bd = d; b = c; } }
     if (b) { o.k = b.k; delete TV[b.k]; if (!keys[b.k]) pressed[b.k] = true; keys[b.k] = true; }
     else if (q.x < VW / hudScale() * 0.5 && !JOY) { o.joy = 1; JOY = { bx: q.x, by: q.y, x: 0, y: 0 }; }
     TCH.set(t.identifier, o);
@@ -24,7 +24,7 @@ function touchStart(e) {
 function touchMove(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
-    const o = TCH.get(t.identifier); if (!o) continue; const q = touchHud(t), dx = q.x - o.sx, dy = q.y - o.sy;
+    const o = TCH.get(t.identifier); if (!o) continue; if (o.big) { bigMv(touchHud(t), 0); continue; } const q = touchHud(t), dx = q.x - o.sx, dy = q.y - o.sy;
     const two = o.ui && [...TCH.values()].filter(c => c.ui); if (two && two.length === 2) { // 兩指:張開放大、捏合縮小,兩指一起移就是拖曳
       const c = two[0] === o ? two[1] : two[0], d0 = Math.hypot(o.ux - c.ux, o.uy - c.uy); mousePos(t); const d1 = Math.hypot(mouse.x - c.ux, mouse.y - c.uy); o.drag = c.drag = 1; if (d0 > 20 && d1 > 20) mouse.pz = (mouse.pz || 1) * d1 / d0; mouse.zx = (mouse.x + c.ux) / 2; mouse.zy = (mouse.y + c.uy) / 2; mouse.pan = (mouse.pan || 0) + (o.uy - mouse.y) / 2; mouse.panx = (mouse.panx || 0) + (o.ux - mouse.x) / 2; o.ux = mouse.x; o.uy = mouse.y; o.sx = q.x; o.sy = q.y; }
     else if (o.ui) { mousePos(t); if (o.drag) { mouse.pan = (mouse.pan || 0) + o.uy - mouse.y; mouse.panx = (mouse.panx || 0) + o.ux - mouse.x; } if (o.drag || Math.abs(o.uy - mouse.y) > 14 || Math.abs(o.ux - mouse.x) > 14) { o.uy = mouse.y; o.ux = mouse.x; } if (Math.abs(dy) > 60) { mouse.wheel -= Math.sign(dy); o.sy = q.y; o.drag = 1; } else if (Math.hypot(dx, dy) > 30) o.drag = 1; }
@@ -35,7 +35,7 @@ function touchMove(e) {
 function touchEnd(e) {
   e.preventDefault(); initAudio(); const off = e.type === 'touchcancel';
   for (const t of e.changedTouches) {
-    const o = TCH.get(t.identifier); if (!o) continue; TCH.delete(t.identifier);
+    const o = TCH.get(t.identifier); if (!o) continue; TCH.delete(t.identifier); if (o.big) { bigMv(touchHud(t), 1); continue; }
     if (o.ui) { if (G.ui && !o.drag && !off) { mousePos(t); mouse.moved = true; mouse.click = true; uiNow(); } }
     else if (o.joy) { JOY = null; if (!off) cmdTap(o); }
     else if (o.k) { if ((o.cancel || off) && G.players[0]) { const H = G.players[0].hold; if (NET) NET.can = 1; else if (H && H.ks.includes(o.k)) G.players[0].hold = null; delete pressed[o.k]; } keys[o.k] = false; }

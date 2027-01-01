@@ -10,7 +10,7 @@ const PETS = { // 種類: [進化成哪個頭目('' = 自己變大隻), 專屬�
   alien: ['overlord', 'volley', 't'], ufo: ['overlord', 'zap', 'c'], blinker: ['', 'scare', 'c'], kasa: ['', 'wind', 'g'], kappa: ['', 'heal', 'g'], kitsubi: ['kyubi', 'fire', 't'],
   raptor: ['trex', 'dash', 'f'], trice: ['', 'dash', 'g'], ptero: ['', 'wind', 'f'], mole: ['', 'dig', 'c'], cgolem: ['golem', 'stomp', 'c'], cart: ['', 'boom', 'c'],
   tofu: ['bobak', 'pois', 'g'], tako: ['kraken', 'boom', 'g'], tang: ['', 'heal', 't'], tinsol: ['jack', 'volley', 'c'], wmouse: ['', 'dig', 'c'], blocky: ['', 'split', 't'],
-  speaker: ['djking', 'sound', 't'], vinyl: ['djking', 'sound', 'c'], note: ['', 'sound', 'g'],
+  gemdrg: ['', 'volley', 'c'], speaker: ['djking', 'sound', 't'], vinyl: ['djking', 'sound', 'c'], note: ['', 'sound', 'g'],
 };
 const PETK = Object.keys(PETS), PSH = { skeleton: 'bone', imp: 'evil', puffer: 'spine', robot: 'plasb', cobra: 'poisonb', monkey: 'banana', alien: 'plasb', ufo: 'plasb', blinker: 'evil', kitsubi: 'fireb', tinsol: 'cball', cloudy: 'note', note: 'note', speaker: 'note', vinyl: 'vinyb', cart: 'rockb', tang: 'haw', kappa: 'water', tako: 'inkball' }; delete PSH.cloudy; // 會射東西的射什麼
 const PMV = { // 招式: 名字、圖示、說明、冷卻、敵人多近才用

@@ -10,7 +10,7 @@ function hitEnemy(e, d, p, o = {}) { if (p && p.ai && SV !== AISV) return aiCx((
 function hitEnemy1(e, d, p, o) {
   if (e.dead || !p) return 0; if (SCX && TREEND.has(SCX) && !o.own) return pushOnly(e, p, o);
   const s = p.s, big = e.boss || e.elite, d0 = d, raw = o.raw; // d0:還沒算加成的傷害,再打一次要用這個(不然加成會乘兩遍)。raw:已經算好加成的傷害,直接扣
-  if (!raw && s.sp.has('rage') && p.hp < s.hp * 0.5) d *= 1.35; if (!raw && big && s.sp.has('giant')) d *= 1.3; if (!raw && big && FZS.has(SCX)) d *= 1.7; /* 合體技能打菁英、頭目更痛 */ if (e.shieldT > 0) d *= 0.3; if (e.frogT > G.t) d *= 1.5;
+  if (!raw && s.sp.has('rage') && p.hp < s.hp * 0.5) d *= 1.35; if (!raw && big && s.sp.has('giant')) d *= 1.3; if (!raw && big && FZS.has(SCX)) d *= 1.7; /* 合體技能打菁英、頭目更痛 */ if (e.shieldT > 0) d *= 0.3; if (e.frogT > G.t) d *= 1.5; if (e.pu && e.still) d *= G.run.push.rg;
   if (!o.dot && !raw) { const q = e.hp / e.mhp; d *= 1 + ((big ? s.boss : 0) + (q < 0.3 ? s.exec : q > 0.9 ? s.first : 0) + (p.mx || p.my ? s.run : s.stand) + s.low * (1 - clamp(p.hp / s.hp, 0, 1)) + traitDmg(p) + dmg48(e, p, o)) / 100; d *= treeMul(p); d = treeDmg(e, d, p, o, big); }
   let cr = !o.nc && chance((s.crit + p.tv.c + treeCrit()) / 100); if (cr) { d *= 1 + (s.critD + (inTree() ? treeLv('tcritd') * 10 : 0)) / 100; if (s.sp.has('crit2') && chance(0.2)) d *= 2; }
   const elem = s.fire + s.ice + s.thunder + s.poison; if (!raw) d *= rand(0.9, 1.1) * (1 + elem / 400);
@@ -41,7 +41,7 @@ const tuf = () => G.run ? G.run.tf : 0; // 怪物的韌性(0~1),在 60_run.js �
 function freeze(e, t) { if (e.boss || e.still) return; if (!UC) t *= 1 - tuf() * 0.6; e.freezeT = Math.max(e.freezeT || 0, t * (e.elite ? 0.5 : 1)); }
 function kill(e, p) {
   if (e.dead || !e.caught && (e.net || petDizzy(e, p))) return; e.dead = true; const R = G.run; if (!R) return; petKill(e); if (R.lord) return lordKill(e, p);
-  R.kills++; for (const s of SVS()) { s.stat.kills++; s.kill[e.kind] = (s.kill[e.kind] || 0) + 1; } p.kills++; rlKill(e, p); if (e.elite && !e.quiet) { R.elK = 1; if (R.endless) relicEndless(e); } onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e); if (R.def) fortKill(e); if (e.boss || e.elite || e.still) PAS = 0; // 頭目、菁英、機關倒下的特效不限量
+  R.kills++; for (const s of SVS()) { s.stat.kills++; s.kill[e.kind] = (s.kill[e.kind] || 0) + 1; } p.kills++; rlKill(e, p); if (e.elite && !e.quiet) { R.elK = 1; if (R.endless) relicEndless(e); } onKill48(e, p); treeKill(e, p); if (R.mods) modKill(e); if (R.def) fortKill(e); if (R.push) pushKill(e, p); if (e.boss || e.elite || e.still) PAS = 0; // 頭目、菁英、機關倒下的特效不限量
   if (e.boss) return bossDead(e, p); if (!e.elite && !e.still) { R.kn++; R.kt += Math.min(12, G.t - e.bt); }
   const c = e.def.c ? e.def.c[0] : '#fff', col = c[0] === '#' ? c : '#a5672b'; if (!e.caught) { burst(e.x, e.y - e.h * 0.4, e.heavy ? 14 : 7, [col, '#fff'], 230, e.heavy ? 10 : 7, 0.45); dieSnd(e); }
   if (!e.quiet) {
@@ -75,6 +75,7 @@ function goDown(p) {
   p.hp = 0; const R = G.run; if (!R) { p.hp = p.s.hp; return; } if (R.lord) return lordDown(p);
   if (R.lives > 0) { R.lives--; startRevive(p, 0.6); G.es.length = 0; return; }
   if (R.def && !R.over) { p.down = true; p.rev = 0; p.bd = null; p.dfT = 8; sfx('lose'); toast('水晶會把你救回來,等一下下', '#6fe0ff', 4); return; }
+  if (R.push && !R.over) { const P = R.push; p.down = true; p.rev = 0; p.dfT = 5 + pLv(P) * 0.6; P.k[1]++; sfx('lose'); vfx(() => { burst(p.x, p.y - 24, 14, ['#fff', NPC[p.i], '#ffe14d'], 300, 9, 0.5); shok(p.x, p.y, 90, ['#fff', NPC[p.i], '#fff'], 0.3, 9); }); toast('水晶會把你救回來,等一下下', '#6fe0ff', 4); return; }
   p.down = true; p.rev = 0; sfx('lose');
   if (!alive().length) endRun(false); else if (!NET) toast(HEROES[p.h].n + ' 倒地了!隊友靠近按住互動鍵救人', '#ff6472', 5);
 }
@@ -340,7 +341,7 @@ function updateEnemies(dt) {
     if (e.burnT > 0) { e.burnT -= dt; dot(e, e.burn * dt); if (c60(0.12)) part(e.x + rand(-e.r, e.r), e.y - rand(0, e.h), 0, -70, 0.35, 7, pick(['#ff8a2a', '#ffe14d'])); } else e.burn = 0; if (e.dead) continue;
     if (e.poiT > 0) { e.poiT -= dt; dot(e, e.poi * dt); if (c60(0.06)) part(e.x + rand(-e.r, e.r), e.y - rand(0, e.h), 0, -50, 0.5, 6, '#8ff04a'); } else e.poi = 0; if (e.dead) continue;
     if (caged(e)) e.kx = e.ky = 0; if (e.kx || e.ky) { if (moveEnt(e, e.kx * dt, e.ky * dt, Math.min(e.r, 24), e.fly) && e.kp && Math.abs(e.kx) + Math.abs(e.ky) > 130) { treeSmash(e); if (e.dead) continue; } const f = Math.max(0, 1 - 7 * dt); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 8) e.kx = e.ky = 0; }
-    if (e.freezeT > 0) { e.freezeT -= dt; continue; } if (e.stunT > 0) continue;
+    if (e.freezeT > 0) { e.freezeT -= dt; continue; } if (e.stunT > 0) continue; if (e.pu) { pStep(e, dt); continue; }
     if (e.boss) { bossAI(e, dt * (e.slowT > 0 ? 0.8 : 1)); contact(e); continue; }
     const p = e.decoy = (G.run && G.run.def ? fortAim(e) : goalAim(e)) || treeLure(e) || nearestPlayer(e.x, e.y); if (!p) continue; if (e.chT > G.t) { CHE = e; aiStep(e, p, dt); CHE = null; } else { aiStep(e, p, dt); contact(e); }
   }

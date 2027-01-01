@@ -8,6 +8,7 @@ function spr(key, w, h, fn, ox = 0.5, oy = 0.5) {
     const g = c.getContext('2d'); g.scale(SPK, SPK); g.translate(this.ox, this.oy); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = OUT; fn(g); return c;
   } }; sprCache.set(key, s); return s;
 }
+const flat7 = s => { s.flat = 1; return s; }; // 一整片的地板、跑道:不要打光
 function tinted(key, s, color, alpha = 1) {
   const k = key + '#' + color; let r = sprCache.get(k); if (r) return r;
   r = { base: s, tint: color, ta: alpha, w: s.w, h: s.h, ox: s.ox, oy: s.oy }; sprCache.set(k, r); return r;

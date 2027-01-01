@@ -11,7 +11,7 @@ Object.assign(PLAYG, {
 }); PLAYK.push('paint', 'bomb', 'hide', 'tag', 'race');
 const dust6 = (x, y, n = 5) => { for (let i = 0; i < n; i++) part(x + rand(-14, 14), y - rand(0, 6), rand(-90, 90), -rand(20, 90), rand(0.3, 0.55), rand(9, 15), pick(['#fff', '#efe4cc', '#d8c8a4'])); }, conf6 = (x, y, n = 40) => { for (let i = 0; i < n; i++) part(x + rand(-20, 20), y, rand(-420, 420), -rand(180, 560), rand(0.7, 1.3), rand(8, 12), pick(['#ff5a7a', '#ffd12e', '#5cb4ff', '#7fdc4a', '#fff']), 0, 700); };
 const puffC = (x, y, r, c, T = 0.8) => fxAdd({ k: 'puff6', x, y, r, c, T, s: randi(0, 99) });
-const playHid = p => { const S = G.play, a = S && S.k === 'hide' && S.A.find(a => a.p === p); return !!a && a !== S.K && !a.out; }; // 躲貓貓躲起來的人:名字不能露出來
+const playHid = p => { const S = G.play; if (S && S.big) { const q = S.A.find(a => a.p === p); return !q || q.out || q.hid || q.safe || q.cg || BIG[S.k].own; } const a = S && S.k === 'hide' && S.A.find(a => a.p === p); return !!a && a !== S.K && !a.out; }; // 躲貓貓躲起來的人:名字不能露出來
 const bitN = v => { let n = 0; for (v |= 0; v; v &= v - 1) n++; return n; };
 const liveA = S => S.A.filter(a => !a.out), nearA = (a, L) => { let b = null, m = 1e9; for (const o of L) { if (o === a) continue; const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < m) { m = d; b = o; } } return b; };
 
@@ -84,14 +84,14 @@ const PLAYS = {
   race(S, a) { a.y = clamp(a.y, S.y - S.hh + 26, S.y + S.hh - 8); a.x = clamp(a.x, S.xa - 60, S.xb + 110); }
 };
 function playWalk(S, a, dt) { // 自己的走路方式。回傳 1:已經走好了
-  S.dt = dt; if (S.k === 'hide') { if (S.st !== 1) { a.w = 0; return 1; } if (a === S.K || a.out) { if (a.out) { a.w = 0; return 1; } if (a.go && !(a.down > G.t) && G.t > a.cd) hideHit(S, a); a.go = 0; return 0; } const l = Math.hypot(a.mx, a.my), v = a.run > G.t ? 300 : 118; if (a.go && G.t > a.cd) { a.cd = G.t + 5; a.run = G.t + 0.8; sfx('dash', a.x); } a.go = 0; a.x += a.mx * v * dt; a.y += a.my * v * dt; a.w = l > 0.1 ? a.w + dt * 11 : 0; PLAYS.hide(S, a); return 1; }
+  S.dt = dt; if (PLAYW[S.k]) return PLAYW[S.k](S, a, dt); if (S.k === 'hide') { if (S.st !== 1) { a.w = 0; return 1; } if (a === S.K || a.out) { if (a.out) { a.w = 0; return 1; } if (a.go && !(a.down > G.t) && G.t > a.cd) hideHit(S, a); a.go = 0; return 0; } const l = Math.hypot(a.mx, a.my), v = a.run > G.t ? 300 : 118; if (a.go && G.t > a.cd) { a.cd = G.t + 5; a.run = G.t + 0.8; sfx('dash', a.x); } a.go = 0; a.x += a.mx * v * dt; a.y += a.my * v * dt; a.w = l > 0.1 ? a.w + dt * 11 : 0; PLAYS.hide(S, a); return 1; }
   if (S.k === 'race') { const go = a.go; a.go = 0; if (S.st !== 1) { a.w = 0; return 1; } if (a.fin) { a.vx7 = (a.vx7 || 0) * Math.exp(-3 * dt); a.x += a.vx7 * dt; a.w = Math.abs(a.vx7) > 20 ? a.w + dt * 9 : 0; a.z = Math.max(0, a.z + (a.vz -= 1500 * dt) * dt); if (!a.z) a.vz = a.fin === 1 && G.t - a.ft > 0.6 ? 430 : 0; PLAYS.race(S, a); return 1; }
     if (a.kx) { a.x += a.kx * dt; a.kx *= Math.exp(-5 * dt); if (Math.abs(a.kx) < 20) a.kx = 0; } if (a.z > 0 || a.vz) { a.vz -= 1500 * dt; a.z += a.vz * dt; a.x += 430 * dt; a.y += a.my * 160 * dt; a.vx7 = 330; if (a.z <= 0) { a.z = a.vz = 0; vfx(() => dust6(a.x, a.y)); } a.w = 0; PLAYS.race(S, a); return 1; } if (a.down > G.t) { a.w = 0; PLAYS.race(S, a); return 1; }
     const ice = S.ice.some(q => a.x > q[0] && a.x < q[1]), lead = Math.max(...S.A.filter(o => o.p).map(o => o.x)), sp = PSPD * 1.1 * (a.ai ? clamp(0.94 + (lead - a.x) / 4200, 0.84, 1.02) : 1), k = ice ? 1.7 : 11; if (go && G.t > a.cd) { const l = Math.hypot(a.mx, a.my); a.dx = l > 0.1 ? a.mx / l : 1; a.dy = l > 0.1 ? a.my / l : 0; a.dash = G.t + 0.19; a.cd = G.t + 1.1; sfx('dash', a.x); } if (a.dash > G.t) { a.vx7 = a.dx * 600; a.vy7 = a.dy * 600; } else { const e = 1 - Math.exp(-k * dt); a.vx7 = (a.vx7 || 0) + (a.mx * sp * (ice ? 1.25 : 1) - (a.vx7 || 0)) * e; a.vy7 = (a.vy7 || 0) + (a.my * sp - (a.vy7 || 0)) * e; }
     a.x += a.vx7 * dt; a.y += a.vy7 * dt; a.w = Math.hypot(a.mx, a.my) > 0.1 ? a.w + dt * 11 : 0; if (Math.abs(a.mx) > 0.1) a.face = a.mx > 0 ? 1 : -1; if (ice && T60) vfx(() => { if (Math.random() < 0.3) part(a.x - 14, a.y, -rand(40, 120), -rand(10, 60), 0.3, rand(5, 9), pick(['#fff', '#c8f0ff'])); }); PLAYS.race(S, a); return 1; }
   if (S.k === 'bomb' && a.out) { if (!a.bz) a.w = 0; return 1; } return 0;
 }
-const playSpd = (S, a) => S.k === 'bomb' && S.H === a ? 1.14 : S.k === 'tag' && a.gh ? a.gh > 1 ? 0.84 : 0.97 : S.k === 'hide' ? 0.98 : 1;
+const playSpd = (S, a) => S.k === 'bomb' && S.H === a ? 1.14 : S.k === 'tag' && a.gh ? a.gh > 1 ? 0.84 : 0.97 : S.k === 'hide' ? 0.98 : S.k === 'flag' && a.fg ? 0.9 : 1;
 // ---- 電腦 ----
 Object.assign(PLAYB, {
   paint(S, a) {
@@ -147,7 +147,7 @@ const PLAYE = {
   tag(S, D) { for (const [x, y] of S.TR) D.push([y, PLD, { o: [x, y], d: ([x, y], sh) => { ds(sh, x, y, 1.6, 1.3); ds(prop('tree'), x, y, 1.05); } }]); },
   race(S, D) { const vis = o => Math.abs(o.x - G.cam.x) < VW / 2 / G.cam.z + 80; for (const p of S.pad) if (vis(p)) D.push([p.y - 30, PLD, { o: p, d: p => ds6('pad', p.x, p.y, 1.1, 1.1 * (p.sq > 0 ? 0.6 + Math.sin(p.sq * 20) * 0.5 : 1)) }]); for (const b of S.box) if (!b.hit && vis(b)) D.push([b.y, PLD, { o: b, d: (b, sh) => { ds(sh, b.x, b.y, 1.4, 1.1); ds(prop('crate'), b.x, b.y, 1.1); } }]); for (const r of S.C) if (vis(r)) D.push([r.y, PLD, { o: r, d: (r, sh) => { ds(sh, r.x, r.y + 4, 1.7, 1.2); ds6('log', r.x, r.y - 24, 1.15, 1.15, r.a || 0.001); } }]); }
 };
-const playDraw = (S, a) => S.k === 'hide' && a.it && !a.out && a !== S.K || S.k === 'bomb' && a.gone ? null : S.k === 'tag' && a.gh ? drawGhostA : drawPlayer6;
+const playDraw = (S, a) => S.k === 'hide' && a.it && !a.out && a !== S.K || a.gone ? null : PDRAW3[S.k] ? PDRAW3[S.k] : S.k === 'tag' && a.gh ? drawGhostA : drawPlayer6;
 // ---- 上面的分數 ----
 function pie6(x, y, u, c) { X.fillStyle = OUT; X.beginPath(); X.arc(x, y, 25, 0, TAU); X.fill(); X.fillStyle = '#4a3f63'; X.beginPath(); X.arc(x, y, 21, 0, TAU); X.fill(); X.fillStyle = c; X.beginPath(); X.moveTo(x, y); X.arc(x, y, 21, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(u, 0, 1)); X.fill(); }
 const PLAYH = {
