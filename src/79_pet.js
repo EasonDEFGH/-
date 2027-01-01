@@ -36,7 +36,7 @@ function petDizzy(e, p) {
   sfx('q_star1', e.x); sfx('q_char', e.x); vfx(() => { spk5(e.x, e.y - e.h * 0.5, 60, 'gold'); }); const s = petSv(p); if (!s.tut.net) { s.tut.net = 1; if (!NET || p.i === NET.me) toast('怪物暈頭轉向了!走過去按互動鍵丟網子,抓回家養', '#ffe14d', 6); } return 1;
 }
 function dizzyTick(e, dt) {
-  const N = e.net, p = N ? N.p : null; e.hp = Math.max(1, e.hp); e.under = 1; if (G.room && G.room.state === 'active' && !N && !G.players.some(q => !q.down)) e.dz -= dt;
+  const N = e.net, p = N ? N.p : null; e.hp = Math.max(1, e.hp); e.under = 1; if (e.z > 0) e.z = Math.max(0, e.z - 170 * dt); /* 在半空中暈倒的會掉下來 */ if (G.room && G.room.state === 'active' && !N && !G.players.some(q => !q.down)) e.dz -= dt;
   if (!N) { e.dz -= dt; if (e.dz <= 0) { e.dz = e.under = 0; const q = G.players.includes(e.dzP) ? e.dzP : G.players[0]; e.hp = 0; kill(e, q); } return; }
   if (!G.players.includes(p)) { e.net = null; e.dz = 0.1; return; } N.t += dt; if (N.t < 0.34) return; if (!N.on) { N.on = 1; sfx('k_lasso', e.x); vfx(() => { spk5(e.x, e.y - e.h * 0.4, 80, 'gold'); dust6(e.x, e.y, 8); }); }
   const u = (N.t - 0.34) / 0.52, i = Math.floor(u); N.jit = i < 3 && u % 1 > 0.35 && u % 1 < 0.75 ? 1 : 0; if (i > N.n) { N.n = i; const safe = !G.room || !G.run.endless && G.room.state !== 'active'; if (!safe && chance(0.07 + (e.heavy ? 0.05 : 0) + (e.elite ? 0.05 : 0))) { petFlee(e); return; } sfx('gem', e.x); vfx(() => dust6(e.x, e.y, 5)); if (i >= 3) petCaught(e, p); }
