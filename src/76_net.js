@@ -85,6 +85,7 @@ function netEnd(solo) { // solo:留下來自己繼續玩
   const N = NET; if (!N) return; const me = N.me, p = PLN(me); roomClose(); if (G.scene === 'run' && G.run && (G.run.over || !solo || solo === 'title')) netRun(runFin); netSync(1); netUnwrap(); netMath(0); NET = null; NSIM = 0; Math.random = NRND; Q = N.q; OPT = N.lo; SV = N.sv[me]; plainMe(me); applyFx();
   for (const K of [...N.K, ...N.ms]) if (K && !K.byed) K.close(); if (G.ui === 'netask' || G.ui === 'netwait' || G.ui === 'netroom') { G.ui = null; resetUI(); } G.toasts = G.toasts.filter(t => t.t > 0);
   if (G.scene === 'run' && solo && p && !(G.run && G.run.over)) { const R = G.run, h = coopHp(), b = coopBoss(); G.players = [p]; coopCut(h, b); if (R.lord) { if (R.lord.e.pl !== p) R.lord.e.pl = null; else R.lord.who = 0; } for (const o of G.props) if (o.goods) for (const g of o.goods) if (g.sb && g.sb[me]) g.sold = true; p.i = 0; rlGone(me); if (R.tower) R.tower.old = [R.tower.old[me]]; R.pend = p.pd || 0; R.lives++; if (p.down && !p.lord) { p.down = false; goDown(p); } G.allies = G.allies.filter(a => a.p === p); G.shots = G.shots.filter(b => b.p === p); G.lobs = []; G.zones = G.zones.filter(z => !z.p || z.p === p); recalc(p); for (const z of G.zones) if (z.ut && z.ut !== p) z.ut = null; for (const t of timers) if (t.ut && t.ut !== p) t.ut = null; }
+  else if (G.play && G.scene === 'base' && solo && solo !== 'title' && p) { G.players = [p]; p.i = 0; p.thr = null; } // 玩到一半:自己接著玩,別人的位子由電腦接手
   else if (G.scene !== 'title' && solo !== 'title') { G.ui = null; enterBase(); }
   saveGame();
 }
