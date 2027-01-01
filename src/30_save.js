@@ -69,7 +69,7 @@ function winMine() { const w = lget(WINK); if (w && w !== WIN) asleep = true; re
 addEventListener('storage', e => { if (e.key === WINK) winMine(); });
 function wakeWin() { // 改回這個視窗玩:別的視窗有新進度就讀新的,沒有就從剛才的地方接著玩
   const t = lget(SAVE_KEY); takeWin(); clearInput(); if (AC && AC.state === 'suspended') AC.resume();
-  if (t && t !== lastS) { SV = loadGame() || SV; toTitle(); loadSay(); } else { ui.focus = null; onBlur(); }
+  if (t && t !== lastS) { plainOut(); SV = loadGame() || SV; toTitle(); loadSay(); } else { ui.focus = null; onBlur(); }
 }
 const SVS = () => NET && NSIM ? NET.sv : [SV], statUp = k => { for (const s of SVS()) s.stat[k]++; }; // 一起打的進度:連線時每個人的存檔都要記
 function saveGame() { const S = NET && (NSIM || G.scene === 'run') ? NET.sv[NET.me] : SV; if (!S || S.ai || !winMine()) return; const p = packSave(S); /* 連線時只存自己的,不會存到隊友的 */ if (p === lastP && saveOK && lget(SAVE_KEY) === lastS) return; try { localStorage.setItem(SAVE_KEY, p); lastS = lastP = p; saveOK = true; } catch (e) { saveOK = false; } }

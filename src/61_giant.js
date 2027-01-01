@@ -72,7 +72,7 @@ const gBig = p => !!(p.gi || p.tf && (p.tf.big || p.tf.k === 'out' && p.tf.t < 0
 const gAtk = p => p.s.atk * (1 + (p.pas && p.pas.ult || 0) * 0.15) * (1 + p.s.ultd / 100) * (1 + 0.04 * gLv('gn_atk')) * GDM, gCdOf = (p, k) => GSK[k].cd * (1 - 0.04 * gLv('gn_cd')) * (1 - Math.min(50, p.s.cdr) / 100);
 const gState = () => ({ t: rand(0, 9), w: 0, wk: 0, st: -1, ro: -1, at: -1, av: 1, ai: 0, aa: 0, sw: -1, si: 0, rk: -1, ra: 0, jp: -1, ht: 0, sm: 0, ask: -9, ext: 0, wait: 0, q: null });
 function gFling(e, a, v) { // 被打倒的怪物整隻飛出去
-  if (GFLY.length > 110) return; GFLY.push({ mon: 1, s: enSpr(e.def.art, 0, e.def.c, e.kind), x: e.x, y: e.y, z: 6 + (e.z || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4, vz: rand(480, 720), rot: 0, sp: (Math.cos(a) > 0 ? 1 : -1) * rand(9, 14), sc: e.sc, g: 900, t: 1.5 });
+  if (GFLY.length > 110) return; GFLY.push({ mon: 1, s: foeS0(e), x: e.x, y: e.y, z: 6 + (e.z || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4, vz: rand(480, 720), rot: 0, sp: (Math.cos(a) > 0 ? 1 : -1) * rand(9, 14), sc: e.sc, g: 900, t: 1.5 });
 }
 // 範圍傷害。o:{kb 擊退, stun 暈多久, fall 越遠越輕, set 打過的不再打, f 篩選, a 固定方向, pw 打倒時飛多快}
 function gHitArea(p, x, y, R, m, o = {}) {
@@ -262,9 +262,10 @@ function gHuman(p, sh, hot, jx = 0) { // 變身前,人被雷光越照越白
 function gCharge(p, t, P) { // 光一條一條被吸進身體裡
   if (t > 0.72) return; wPix(); for (let i = 0; i < 16; i++) { const u = (t * 2.3 + hash(i, 21)) % 1, a = i / 16 * TAU + hash(i, 5), d = 210 * pw(1 - u, 1.4) + 16, l = 46 * (1 - u) + 10, c = Math.cos(a), s = Math.sin(a) * 0.8, w = 3.2 * u + 0.6; if (t < 0.1) continue; const x = gx(p.x + c * d), y = gy(p.y - 26 + s * d); ppoly([x - s * w, y + c * w, x + c * l * ART, y + s * l * ART, x + s * w, y - c * w], P[i % 3 ? 1 : 0]); } wBase();
 }
+const foeS0 = e => e.boss ? bossSpr(e.kind, 0) : e.pu && e.k !== 'mob' ? e.h7 ? heroSpr(e.h7, 0) : bspr('prtow') : enSpr(e.def.art, 0, e.def.c, e.kind); // 怪物站著的樣子(推塔的對手是角色、砲塔)
 function gGhosts(p) { // 被巨人擋住的怪物和隊友:用淡淡的影子畫在上面,才看得到牠們在哪
   const inB = o => o.y < p.y && o.y > p.y - 440 && Math.abs(o.x - p.x) < (o.y > p.y - 150 ? 130 : 220); let n = 0; X.globalAlpha = 0.4;
-  for (const e of G.en) if (!e.dead && !e.under && !e.alpha && inB(e) && n++ < 24) ds(tinted('gs' + e.kind, e.boss ? bossSpr(e.kind, 0) : enSpr(e.def.art, 0, e.def.c, e.kind), '#ff5a6a', 1), e.x, e.y - (e.z || 0), e.sc * e.face, e.sc);
+  for (const e of G.en) if (!e.dead && !e.under && !e.alpha && inB(e) && n++ < 24) ds(tinted('gs' + e.kind, foeS0(e), '#ff5a6a', 1), e.x, e.y - (e.z || 0), e.sc * e.face, e.sc);
   for (const q of G.players) if (q !== p && !q.down && !gBig(q) && inB(q)) ds(tinted('gs' + q.h, heroSpr(q.h, 0), NPC[q.i], 1), q.x, q.y, q.face, 1); X.globalAlpha = 1;
 }
 function drawGiant(p, sh) {
